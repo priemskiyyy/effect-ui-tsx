@@ -2,6 +2,16 @@
   "name": "@effect-ui-tsx/compiler",
   "version": "0.1.0",
   "description": "Generates the module that assembles an effect-ui-tsx feature from its model, controller and view.",
+  "keywords": [
+    "compiler",
+    "effect",
+    "effect-ui",
+    "esbuild-plugin",
+    "tsx",
+    "vite-plugin"
+  ],
+  "homepage": "https://github.com/priemskiyyy/effect-ui-tsx/tree/main/packages/compiler#readme",
+  "bugs": "https://github.com/priemskiyyy/effect-ui-tsx/issues",
   "license": "MIT",
   "repository": {
     "type": "git",

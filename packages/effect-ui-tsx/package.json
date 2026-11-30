@@ -9,6 +9,8 @@
     "jsx",
     "tsx"
   ],
+  "homepage": "https://github.com/priemskiyyy/effect-ui-tsx#readme",
+  "bugs": "https://github.com/priemskiyyy/effect-ui-tsx/issues",
   "license": "MIT",
   "repository": "github:priemskiyyy/effect-ui-tsx",
   "files": [

@@ -7,6 +7,8 @@
     "oxlint",
     "oxlintplugin"
   ],
+  "homepage": "https://github.com/priemskiyyy/effect-ui-tsx/tree/main/packages/oxlint-plugin#readme",
+  "bugs": "https://github.com/priemskiyyy/effect-ui-tsx/issues",
   "license": "MIT",
   "repository": {
     "type": "git",
