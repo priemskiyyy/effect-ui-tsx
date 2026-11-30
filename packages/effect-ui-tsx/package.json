@@ -1,0 +1,45 @@
+{
+  "name": "effect-ui-tsx",
+  "version": "0.1.0",
+  "description": "Write Effect UI components as a model, a controller and a plain TSX view.",
+  "keywords": [
+    "effect",
+    "effect-ui",
+    "elm-architecture",
+    "jsx",
+    "tsx"
+  ],
+  "license": "MIT",
+  "repository": "github:priemskiyyy/effect-ui-tsx",
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./jsx-runtime": {
+      "types": "./dist/runtime/jsx-runtime.d.ts",
+      "import": "./dist/runtime/jsx-runtime.js"
+    },
+    "./jsx-dev-runtime": {
+      "types": "./dist/runtime/jsx-dev-runtime.d.ts",
+      "import": "./dist/runtime/jsx-dev-runtime.js"
+    }
+  },
+  "scripts": {
+    "prepack": "cp ../../README.md ../../LICENSE ."
+  },
+  "devDependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560",
+    "effect": "4.1.7"
+  },
+  "peerDependencies": {
+    "@effect/ui": "0.0.0",
+    "effect": "^4.1.7"
+  }
+}
