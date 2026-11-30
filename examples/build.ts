@@ -2,7 +2,7 @@ import { effectUiTsx } from "@effect-ui-tsx/compiler/esbuild"
 import { HtmlServer } from "@effect/ui/html"
 import { Effect } from "effect"
 import { build, context, type BuildOptions } from "esbuild"
-import { readFileSync, writeFileSync } from "node:fs"
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import type * as Prerender from "./prerender"
@@ -57,4 +57,6 @@ if (process.argv.includes("--serve")) {
       .replace('<div id="app"></div>', `<div id="app">${page.html}</div>\n    ${state}`)
       .replace('src="./dist/main.js"', 'src="./main.js"'),
   )
+  // The card a shared link unfurls into.
+  copyFileSync(".github/social-preview.png", "examples/dist/social-preview.png")
 }
