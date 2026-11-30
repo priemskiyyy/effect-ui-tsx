@@ -1,0 +1,4 @@
+@import "tailwindcss";
+
+/* Dark mode follows a class the shell sets, not the system setting. */
+@custom-variant dark (&:where(.dark, .dark *));
