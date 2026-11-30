@@ -59,6 +59,14 @@ const CasesView: View<typeof casesController> = ({ state, action }) => (
     <input id="started" defaultValue="start" />
     <input id="boxed" type="checkbox" defaultChecked />
     <p id="nested">{() => <b>from a function child</b>}</p>
+    {/* Elements with nothing on them, or only attributes that are left out. */}
+    <p id="empty">
+      <span />
+      <svg>
+        <path />
+      </svg>
+      <i class={undefined} />
+    </p>
     <span id="checks">{state.checks}</span>
   </main>
 )

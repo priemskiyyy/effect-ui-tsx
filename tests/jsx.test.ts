@@ -284,6 +284,8 @@ test("cases an independent review found: silent events, custom elements, spreads
         assert.equal(select("#rows").innerHTML, "<li>a</li><li>b</li>")
         // A function child may return JSX.
         assert.equal(select("#nested").innerHTML, "<b>from a function child</b>")
+        // An element with no props and no children renders empty, as HTML and as SVG.
+        assert.equal(select("#empty").innerHTML, "<span></span><svg><path></path></svg><i></i>")
 
         // A field with a starting value keeps what the user types when the view renders again.
         const started = container.querySelector<HTMLInputElement>("#started")

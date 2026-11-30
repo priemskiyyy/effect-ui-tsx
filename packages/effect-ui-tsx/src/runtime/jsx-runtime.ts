@@ -10,6 +10,8 @@ export const Fragment = Symbol("effect-ui-tsx.fragment")
 interface Builder {
   [method: string]: (...args: unknown[]) => Builder
 }
+// A container tag starts as a shorthand: its builder, callable to add children.
+type Shorthand = Builder & ((...children: unknown[]) => Builder)
 type Props = Record<string, unknown> & { children?: JSX.Child }
 
 // Props that call the builder method of the same name. An array supplies several arguments.
@@ -64,7 +66,7 @@ function renderChild(child: JSX.Child, host: Host): unknown {
 function intrinsic(tag: Tag, props: Props, key: string | number | undefined): JSX.Element {
   return (host, inherited) => {
     // A name with a hyphen is a custom element, which the host builds by name.
-    let element = (tag.includes("-") ? host.el(tag) : host[tag]) as unknown as Builder
+    let element = (tag.includes("-") ? host.el(tag) : host[tag]) as unknown as Builder | Shorthand
     // The key a list gives a function view identifies the row, so it wins over the view's own.
     const ownKey = inherited ?? key
     if (ownKey !== undefined) {
@@ -102,7 +104,9 @@ function intrinsic(tag: Tag, props: Props, key: string | number | undefined): JS
       }
     }
     if (props.children === undefined) {
-      return element
+      // A shorthand that no prop has called a method on is not a view yet. Called with no
+      // children, it is an empty element.
+      return typeof element === "function" ? element() : element
     }
     return element.children(renderChild(props.children, host))
   }
