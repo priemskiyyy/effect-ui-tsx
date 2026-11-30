@@ -1,5 +1,6 @@
 import type { View, ViewProps } from "../module"
 import type { Todo } from "../model/model"
+import { Close } from "../../ui/icons"
 
 type Action = ViewProps["action"]
 
@@ -12,21 +13,26 @@ const TodoRow = ({ todo, action }: { todo: Todo; action: Action }) => (
     </label>
     <button
       type="button"
+      class="remove"
       aria-label={`Remove ${todo.title}`}
       onClick={() => action.remove({ id: todo.id })}
     >
-      ×
+      <Close />
     </button>
   </li>
 )
 
 export const TodosView: View = ({ state, action }) => (
-  <form onSubmit={action.add}>
+  <form class="todos" onSubmit={action.add}>
     <label>
       New todo
-      <input value={state.draft} onInput={({ value }) => action.changeDraft(value)} />
+      <input
+        value={state.draft}
+        placeholder="What needs doing?"
+        onInput={({ value }) => action.changeDraft(value)}
+      />
     </label>
-    <button type="submit" disabled={state.draft.trim() === ""}>
+    <button type="submit" class="primary" disabled={state.draft.trim() === ""}>
       Add
     </button>
     <ul>
