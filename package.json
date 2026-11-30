@@ -1,0 +1,68 @@
+{
+  "name": "effect-ui-tsx-workspace",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#support": "./tests/support.ts"
+  },
+  "scripts": {
+    "build": "rm -rf packages/*/dist && node node_modules/typescript-check/bin/tsc -b tsconfig.build.json && node scripts/rewrite-imports.ts",
+    "generate": "pnpm build && node packages/compiler/dist/cli/cli.js examples/clock examples/dashboard examples/facts examples/filter-field examples/filtered-list examples/log examples/panel examples/preferences examples/todos examples/search examples/site",
+    "dev": "pnpm build && node examples/build.ts --serve",
+    "build:examples": "pnpm build && node examples/build.ts",
+    "typecheck": "pnpm generate && node node_modules/typescript-check/bin/tsc --noEmit && tsc --noEmit --skipLibCheck && pnpm --filter tasks-example typecheck && pnpm --filter react-host-example typecheck",
+    "lint": "pnpm build && oxlint --deny-warnings . && eslint .",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "test": "pnpm generate && c8 node --test tests/*.test.ts",
+    "check": "pnpm typecheck && pnpm format:check && pnpm lint && pnpm test",
+    "build:app": "pnpm build && pnpm --filter tasks-example build",
+    "dev:app": "pnpm build && pnpm --filter tasks-example dev",
+    "dev:react": "pnpm build && pnpm --filter react-host-example dev"
+  },
+  "devDependencies": {
+    "@effect-ui-tsx/compiler": "workspace:*",
+    "@effect/platform-node": "4.1.7",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560",
+    "@happy-dom/global-registrator": "21.0.4",
+    "@types/node": "26.6.11",
+    "@typescript-eslint/parser": "8.74.0",
+    "c8": "12.0.0",
+    "effect": "4.1.7",
+    "effect-ui-tsx": "workspace:*",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "eslint-plugin-effect-ui-tsx": "workspace:*",
+    "jiti": "^2.6.1",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "oxlint-plugin-effect-ui-tsx": "workspace:*",
+    "typescript": "6.0.3",
+    "typescript-check": "npm:typescript@7.0.2",
+    "vite": "8.4.0"
+  },
+  "c8": {
+    "all": true,
+    "branches": 100,
+    "check-coverage": true,
+    "exclude": [
+      "packages/effect-ui-tsx/dist/runtime/jsx.js",
+      "packages/effect-ui-tsx/dist/controller/queries.js"
+    ],
+    "functions": 100,
+    "include": [
+      "packages/*/dist/**/*.js"
+    ],
+    "lines": 100,
+    "per-file": true,
+    "reporter": [
+      "text",
+      "lcov"
+    ],
+    "statements": 100
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.33.0"
+}

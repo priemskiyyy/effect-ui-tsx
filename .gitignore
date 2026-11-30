@@ -1,0 +1,12 @@
+node_modules/
+coverage/
+dist/
+.cache/
+# Written by the compiler. Run `pnpm generate` after checkout.
+*.effect-ui.ts
+.effect-ui-tsx.lock/
+.effect-ui-stage-*/
+.idea/
+# Copied into each package when it is packed.
+packages/*/LICENSE
+packages/effect-ui-tsx/README.md
