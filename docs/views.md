@@ -104,4 +104,4 @@ The other kinds of Effect UI component are tags as well:
 
 `apply` gives an element the attributes and handlers a headless part holds.
 
-A function child, `{(host) => Rating(host, { … })}`, still receives the Effect UI host for anything a tag does not cover. The [composition fixture](../tests/fixtures/composition.tsx) has both directions in full.
+A function child, `{(host) => Rating(host, { … })}`, still receives the Effect UI host for anything a tag does not cover. What it embeds is checked as a tag is: a component that still requires a service is a type error until its Layers are provided. The [composition fixture](../tests/fixtures/composition.tsx) has both directions in full.
