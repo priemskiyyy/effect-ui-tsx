@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>effect-ui-tsx examples</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+      }
+      body {
+        max-width: 40rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      .card {
+        margin-block: 1rem;
+        padding: 1rem;
+        border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+        border-radius: 0.5rem;
+      }
+      h2 {
+        margin: 0 0 0.5rem;
+        font-size: 1rem;
+      }
+      h2 button {
+        all: unset;
+        cursor: pointer;
+      }
+      h2 button::before {
+        content: "▾ ";
+      }
+      h2 button[aria-expanded="false"]::before {
+        content: "▸ ";
+      }
+      label,
+      button {
+        margin-inline-end: 0.5rem;
+      }
+      input:not([type="checkbox"]) {
+        margin-inline-start: 0.5rem;
+      }
+      ul {
+        padding: 0;
+        list-style: none;
+      }
+      .compact .card {
+        margin-block: 0.25rem;
+        padding: 0.5rem;
+      }
+      .log {
+        margin: 0;
+        padding-inline-start: 1.5rem;
+        list-style: decimal;
+        font-size: 0.85rem;
+      }
+      .done label {
+        text-decoration: line-through;
+        opacity: 0.6;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>effect-ui-tsx examples</h1>
+    <div id="app"></div>
+    <script type="module" src="./dist/main.js"></script>
+  </body>
+</html>
