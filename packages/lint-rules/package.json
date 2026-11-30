@@ -1,0 +1,28 @@
+{
+  "name": "@effect-ui-tsx/lint-rules",
+  "version": "0.1.0",
+  "description": "The effect-ui-tsx lint rules shared by its ESLint and Oxlint plugins.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/priemskiyyy/effect-ui-tsx.git",
+    "directory": "packages/lint-rules"
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "prepack": "cp ../../LICENSE ."
+  },
+  "dependencies": {
+    "@typescript-eslint/types": "8.74.0"
+  }
+}
