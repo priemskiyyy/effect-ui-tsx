@@ -198,8 +198,13 @@ type ChildProps<C> =
         : never
 
 export declare namespace JSX {
-  /** A view awaiting its host. Write one by hand to reach the Effect UI builder directly. */
-  type Element = (host: Host, key?: string) => unknown
+  /**
+   * A view awaiting its host. Write one by hand to reach the Effect UI builder directly. What it
+   * returns needs nothing from its parent: a component it embeds is provided first, as for a tag.
+   */
+  interface Element {
+    (host: Host, key?: string): Child | View.Input<ActionMessage, never>
+  }
   type Child =
     | Element
     // The place a feature's view puts one of its slots.

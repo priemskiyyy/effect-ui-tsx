@@ -13,6 +13,13 @@ interface Builder {
 // A container tag starts as a shorthand: its builder, callable to add children.
 type Shorthand = Builder & ((...children: unknown[]) => Builder)
 type Props = Record<string, unknown> & { children?: JSX.Child }
+// An element as the runtime builds it. TypeScript cannot follow the builder calls, so what it returns
+// is unknown here. jsx and createElement assert that it is a JSX.Element, which needs no service
+// from its parent. The assertion holds because the props types already check each way in where the
+// view writes it: a tag or a function child that still needs a service is a type error, and a
+// declared component adds what it needs to the feature. `satisfies` cannot replace the assertion:
+// the runtime only sees "any component", so TypeScript cannot prove it.
+type Built = (host: Host, key?: string) => unknown
 
 // Props that call the builder method of the same name. An array supplies several arguments.
 const methods = new Set([
@@ -63,7 +70,7 @@ function renderChild(child: JSX.Child, host: Host): unknown {
   return child
 }
 
-function intrinsic(tag: Tag, props: Props, key: string | number | undefined): JSX.Element {
+function intrinsic(tag: Tag, props: Props, key: string | number | undefined): Built {
   return (host, inherited) => {
     // A name with a hyphen is a custom element, which the host builds by name.
     let element = (tag.includes("-") ? host.el(tag) : host[tag]) as unknown as Builder | Shorthand
@@ -162,7 +169,7 @@ function child(component: AnyComponent, props: Props, key: string | number | und
   }
 }
 
-function element(tag: AnyTag, props: Props, key: string | number | undefined): JSX.Element {
+function element(tag: AnyTag, props: Props, key: string | number | undefined): Built {
   if (tag === Fragment) {
     return (host) => renderChild(props.children, host)
   }
@@ -193,7 +200,8 @@ export function jsx<K extends Tag>(
   key?: string | number,
 ): JSX.Element
 export function jsx(tag: AnyTag, props: Props, key?: string | number): JSX.Element {
-  return element(tag, props, key)
+  // Asserted, not checked. See Built for why it holds.
+  return element(tag, props, key) as JSX.Element
 }
 
 /**
@@ -208,7 +216,12 @@ export function createElement(
   // Children written between the tags replace any that came in the spread. Without them the
   // spread's own children stay.
   const written = children.length > 1 ? children : children[0]
-  return element(tag, written === undefined ? props : { ...props, children: written }, key)
+  // Asserted, not checked. See Built for why it holds.
+  return element(
+    tag,
+    written === undefined ? props : { ...props, children: written },
+    key,
+  ) as JSX.Element
 }
 
 export { jsx as jsxs }

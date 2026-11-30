@@ -53,6 +53,18 @@ export const rejected = (
   </main>
 )
 
+// A function child reaches the builder, and what it embeds is checked as a tag is.
+export const builderChildren = (
+  <main>
+    {(host) => host.em("from the builder")}
+    {(host) => ProvidedSearch(host, { key: "provided" })}
+  </main>
+)
+export const builderSearch = (
+  // @ts-expect-error Search still needs its catalog, through the builder as through a tag.
+  <main>{(host) => Search(host, { key: "search" })}</main>
+)
+
 // A prop may not be named like the things a tag already takes.
 controller(model({ text: "" })).props({ once: Schema.Boolean, online: Schema.Boolean })
 // @ts-expect-error A prop named like an event handler would be read as one.
