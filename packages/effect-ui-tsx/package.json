@@ -1,6 +1,6 @@
 {
   "name": "effect-ui-tsx",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Write Effect UI components as a model, a controller and a plain TSX view.",
   "keywords": [
     "effect",
