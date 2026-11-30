@@ -149,51 +149,50 @@ Two applications show the package in an ordinary stack. [apps/react-host](apps/r
 
 ## Author a feature
 
-With the compiler, a feature is a folder: a declaration plus three files found by convention.
+With the compiler, a feature is a module folder. You write a one-line declaration and three files. The compiler finds them by convention, reads what each one exports, and writes the wiring next to them:
 
 ```text
 filter-field/
-  module.ts                        module({ name: "FilterField" })
-  model/model.ts                   the state and its schemas
-  controller/filterController.ts   props, events and actions
-  view/FilterFieldView.tsx         the markup
+  module.ts                               you write: module({ name: "FilterField" })
+  model/
+    model.ts                              you write: the state and its schemas
+  controller/
+    filterController.ts                   you write: props, events and actions
+    filterController.effect-ui.ts         generated: the controller, bound to the model
+  view/
+    FilterFieldView.tsx                   you write: the markup
+  bindings.effect-ui.ts                   generated: controller() for this model
+  module.effect-ui.ts                     generated: FilterField, View and ViewProps
 ```
 
-An application is a folder of features next to the code they share. This is [apps/tasks](apps/tasks/src/):
+| From                        | The compiler takes                                         |
+| --------------------------- | ---------------------------------------------------------- |
+| `module.ts`                 | The component's name, and which controller and view to use |
+| `model/model.ts`            | The exported model, so `controller()` needs no argument    |
+| `controller/*Controller.ts` | The exported controller, so `View` needs no type argument  |
+| `view/FilterFieldView.tsx`  | The exported view, matched to the declaration's name       |
 
-```text
-src/
-  main.ts            mounts Shell and provides the Layers
-  routes.ts          the routes and their links
-  api/tasks.ts       queries and commands, and the Layer behind them
-  ui/Button.tsx      a function view every feature uses
-  shell/             the layout and the router
-    module.ts
-    model/model.ts
-    controller/shellController.ts
-    view/ShellView.tsx
-  board/             the list of tasks
-    module.ts
-    model/model.ts
-    controller/boardController.ts
-    view/BoardView.tsx
-  task/              one task's page
-    module.ts
-    model/model.ts
-    controller/taskController.ts
-    view/TaskPageView.tsx
+The generated module is the wiring you would otherwise write in every feature:
+
+```ts
+// module.effect-ui.ts, generated
+import { component, type View as ViewOf, type ViewProps as ViewPropsOf } from "effect-ui-tsx"
+import { filterController as featureController } from "./controller/filterController.effect-ui"
+import { FilterFieldView as featureView } from "./view/FilterFieldView"
+
+export { controller } from "./bindings.effect-ui"
+
+export type View = ViewOf<typeof featureController>
+export type ViewProps = ViewPropsOf<typeof featureController>
+
+export const FilterField = component({
+  name: "FilterField",
+  controller: featureController,
+  view: featureView,
+})
 ```
 
-The compiler writes three files into each feature. Git ignores them, and your code never names them: `./module` resolves to `module.effect-ui.ts`.
-
-```text
-board/
-  module.effect-ui.ts                       exports Board, and this feature's controller() and View
-  bindings.effect-ui.ts                     controller() bound to the feature's model
-  controller/boardController.effect-ui.ts   the controller, as the module reads it
-```
-
-The four files of the filter field:
+Git ignores the generated files, and your code never names them: `./module` resolves to `module.effect-ui.ts`. The four files you write:
 
 ```ts
 // module.ts
