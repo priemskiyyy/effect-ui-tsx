@@ -1,9 +1,9 @@
-# @effect-ui-tsx/compiler
+# @priemskiyyy/effect-ui-tsx-compiler
 
 The optional compiler for [effect-ui-tsx](https://github.com/priemskiyyy/effect-ui-tsx). It reads a feature's `module({ name })` declaration, finds its model, controller and view by convention, and writes the module that assembles them.
 
 ```sh
-pnpm add -D @effect-ui-tsx/compiler
+pnpm add -D @priemskiyyy/effect-ui-tsx-compiler
 ```
 
 Add the suffix of the generated files to `tsconfig.json`, and ignore `*.effect-ui.ts` in Git:
@@ -14,26 +14,26 @@ Add the suffix of the generated files to `tsconfig.json`, and ignore `*.effect-u
 
 ## Run it
 
-| How           | Use                                                               |
-| ------------- | ----------------------------------------------------------------- |
-| In Vite       | `effectUiTsx()` from `@effect-ui-tsx/compiler/vite`               |
-| In esbuild    | `effectUiTsx()` from `@effect-ui-tsx/compiler/esbuild`            |
-| Once          | `effect-ui-tsx src/filter-field src/search`                       |
-| While editing | `effect-ui-tsx --watch src/filter-field src/search`               |
-| From a script | `compileFeature(directory)`, or `compileFeatureEffect(directory)` |
+| How           | Use                                                                |
+| ------------- | ------------------------------------------------------------------ |
+| In Vite       | `effectUiTsx()` from `@priemskiyyy/effect-ui-tsx-compiler/vite`    |
+| In esbuild    | `effectUiTsx()` from `@priemskiyyy/effect-ui-tsx-compiler/esbuild` |
+| Once          | `effect-ui-tsx src/filter-field src/search`                        |
+| While editing | `effect-ui-tsx --watch src/filter-field src/search`                |
+| From a script | `compileFeature(directory)`, or `compileFeatureEffect(directory)`  |
 
 Both plugins find every feature below the project root: each folder with a `module.ts` that declares one. Pass `{ features: ["src/filter-field"] }` to the Vite plugin, or a list to the esbuild plugin, to name them instead.
 
 ```ts
 // vite.config.ts
-import { effectUiTsx } from "@effect-ui-tsx/compiler/vite"
+import { effectUiTsx } from "@priemskiyyy/effect-ui-tsx-compiler/vite"
 import { defineConfig } from "vite"
 
 export default defineConfig({ plugins: [effectUiTsx()] })
 ```
 
 ```ts
-import { effectUiTsx } from "@effect-ui-tsx/compiler/esbuild"
+import { effectUiTsx } from "@priemskiyyy/effect-ui-tsx-compiler/esbuild"
 import { build } from "esbuild"
 
 await build({

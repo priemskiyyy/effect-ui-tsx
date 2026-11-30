@@ -1,5 +1,5 @@
 {
-  "name": "@effect-ui-tsx/compiler",
+  "name": "@priemskiyyy/effect-ui-tsx-compiler",
   "version": "0.1.0",
   "description": "Generates the module that assembles an effect-ui-tsx feature from its model, controller and view.",
   "keywords": [

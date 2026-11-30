@@ -30,7 +30,7 @@
     "prepack": "cp ../../LICENSE ."
   },
   "dependencies": {
-    "@effect-ui-tsx/lint-rules": "workspace:*"
+    "@priemskiyyy/effect-ui-tsx-lint-rules": "workspace:*"
   },
   "peerDependencies": {
     "eslint": ">=9"

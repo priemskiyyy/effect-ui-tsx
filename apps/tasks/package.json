@@ -17,10 +17,10 @@
     "effect-ui-tsx": "workspace:*"
   },
   "devDependencies": {
-    "@effect-ui-tsx/compiler": "workspace:*",
     "@effect/platform-node": "4.1.7",
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@df04560",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560",
+    "@priemskiyyy/effect-ui-tsx-compiler": "workspace:*",
     "@tailwindcss/vite": "^4.0.0",
     "tailwindcss": "^4.0.0",
     "vite": "8.4.0"

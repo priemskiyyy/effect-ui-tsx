@@ -1,4 +1,4 @@
-# @effect-ui-tsx/lint-rules
+# @priemskiyyy/effect-ui-tsx-lint-rules
 
 The [effect-ui-tsx](https://github.com/priemskiyyy/effect-ui-tsx) lint rules, shared by its two plugins. Install a plugin instead of this package:
 

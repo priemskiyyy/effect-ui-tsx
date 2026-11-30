@@ -10,7 +10,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator"
 import type { FilterField as ExampleFilter } from "../examples/filter-field/module"
 import { Effect } from "effect"
 import { BrowserHost } from "@effect/ui/html"
-import { effectUiTsx } from "@effect-ui-tsx/compiler/esbuild"
+import { effectUiTsx } from "@priemskiyyy/effect-ui-tsx-compiler/esbuild"
 
 test("the public module and standalone controller load, and DOM events update the real Effect UI model", async (t) => {
   const directory = mkdtempSync(join(process.cwd(), ".integration-"))

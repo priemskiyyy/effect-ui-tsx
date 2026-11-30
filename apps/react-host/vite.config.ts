@@ -1,4 +1,4 @@
-import { effectUiTsx } from "@effect-ui-tsx/compiler/vite"
+import { effectUiTsx } from "@priemskiyyy/effect-ui-tsx-compiler/vite"
 import { DevToolsVite } from "@effect/ui-devtools/node"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"

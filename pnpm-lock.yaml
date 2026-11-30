@@ -8,9 +8,6 @@ importers:
 
   .:
     devDependencies:
-      '@effect-ui-tsx/compiler':
-        specifier: workspace:*
-        version: link:packages/compiler
       '@effect/platform-node':
         specifier: 4.1.7
         version: 4.1.7(effect@4.1.7)(redis@6.4.0)
@@ -26,6 +23,9 @@ importers:
       '@happy-dom/global-registrator':
         specifier: 21.0.4
         version: 21.0.4
+      '@priemskiyyy/effect-ui-tsx-compiler':
+        specifier: workspace:*
+        version: link:packages/compiler
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
@@ -93,9 +93,6 @@ importers:
         specifier: ^7.0.0
         version: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
-      '@effect-ui-tsx/compiler':
-        specifier: workspace:*
-        version: link:../../packages/compiler
       '@effect/platform-node':
         specifier: 4.1.7
         version: 4.1.7(effect@4.1.7)(redis@6.4.0)
@@ -105,6 +102,9 @@ importers:
       '@effect/ui-kit':
         specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560
         version: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560(effect@4.1.7))(effect@4.1.7)
+      '@priemskiyyy/effect-ui-tsx-compiler':
+        specifier: workspace:*
+        version: link:../../packages/compiler
       '@tailwindcss/vite':
         specifier: ^4.0.0
         version: 4.3.5(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
@@ -136,9 +136,6 @@ importers:
         specifier: workspace:*
         version: link:../../packages/effect-ui-tsx
     devDependencies:
-      '@effect-ui-tsx/compiler':
-        specifier: workspace:*
-        version: link:../../packages/compiler
       '@effect/platform-node':
         specifier: 4.1.7
         version: 4.1.7(effect@4.1.7)(redis@6.4.0)
@@ -148,6 +145,9 @@ importers:
       '@effect/ui-kit':
         specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560
         version: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560(effect@4.1.7))(effect@4.1.7)
+      '@priemskiyyy/effect-ui-tsx-compiler':
+        specifier: workspace:*
+        version: link:../../packages/compiler
       '@tailwindcss/vite':
         specifier: ^4.0.0
         version: 4.3.5(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0))
@@ -188,7 +188,7 @@ importers:
 
   packages/eslint-plugin:
     dependencies:
-      '@effect-ui-tsx/lint-rules':
+      '@priemskiyyy/effect-ui-tsx-lint-rules':
         specifier: workspace:*
         version: link:../lint-rules
       eslint:
@@ -203,7 +203,7 @@ importers:
 
   packages/oxlint-plugin:
     dependencies:
-      '@effect-ui-tsx/lint-rules':
+      '@priemskiyyy/effect-ui-tsx-lint-rules':
         specifier: workspace:*
         version: link:../lint-rules
 

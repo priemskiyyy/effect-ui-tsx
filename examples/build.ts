@@ -1,4 +1,4 @@
-import { effectUiTsx } from "@effect-ui-tsx/compiler/esbuild"
+import { effectUiTsx } from "@priemskiyyy/effect-ui-tsx-compiler/esbuild"
 import { HtmlServer } from "@effect/ui/html"
 import { Effect } from "effect"
 import { build, context, type BuildOptions } from "esbuild"

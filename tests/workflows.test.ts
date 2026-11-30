@@ -24,8 +24,8 @@ import {
   compileFeature,
   compileFeatureEffect,
   InvalidSourceException,
-} from "@effect-ui-tsx/compiler"
-import { effectUiTsx } from "@effect-ui-tsx/compiler/esbuild"
+} from "@priemskiyyy/effect-ui-tsx-compiler"
+import { effectUiTsx } from "@priemskiyyy/effect-ui-tsx-compiler/esbuild"
 import { diagnostics } from "../packages/compiler/dist/source/diagnostics.js"
 import { featureWatcher } from "../packages/compiler/dist/watch/watcher.js"
 import { GlobalRegistrator } from "@happy-dom/global-registrator"

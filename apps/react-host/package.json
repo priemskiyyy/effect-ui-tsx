@@ -20,10 +20,10 @@
     "react-router": "^7.0.0"
   },
   "devDependencies": {
-    "@effect-ui-tsx/compiler": "workspace:*",
     "@effect/platform-node": "4.1.7",
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@df04560",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560",
+    "@priemskiyyy/effect-ui-tsx-compiler": "workspace:*",
     "@tailwindcss/vite": "^4.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

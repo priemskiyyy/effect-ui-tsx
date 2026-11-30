@@ -247,7 +247,7 @@ The controller and the view import from `../module` too. There, `controller()` i
 The compiler reads `module.ts` and writes a `module.effect-ui.ts` next to it, which assembles the feature. TypeScript and the bundler resolve `./module` to that generated file. Generated files are ignored by Git and rebuilt on demand.
 
 ```sh
-pnpm add -D @effect-ui-tsx/compiler
+pnpm add -D @priemskiyyy/effect-ui-tsx-compiler
 ```
 
 Tell TypeScript about the generated files in `tsconfig.json`:
@@ -260,7 +260,7 @@ With Vite, add the plugin. It finds every feature in the project, compiles them 
 
 ```ts
 // vite.config.ts
-import { effectUiTsx } from "@effect-ui-tsx/compiler/vite"
+import { effectUiTsx } from "@priemskiyyy/effect-ui-tsx-compiler/vite"
 import { defineConfig } from "vite"
 
 export default defineConfig({ plugins: [effectUiTsx()] })

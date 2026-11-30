@@ -12,20 +12,20 @@ Result messages such as `found` and `failed` in the search example are ordinary 
 
 ## API
 
-| Export                                  | From                              | Purpose                                                                             |
-| --------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------- |
-| `model(initial, fields?)`               | `effect-ui-tsx`                   | A feature's state and its schemas                                                   |
-| `controller(model)…actions(configure)`  | `effect-ui-tsx`                   | The feature's props, events and messages                                            |
-| `component({ name, controller, view })` | `effect-ui-tsx`                   | The Effect UI component                                                             |
-| `module({ name })`                      | `effect-ui-tsx`                   | A feature's declaration, read by the compiler                                       |
-| `compileFeature(directory)`             | `@effect-ui-tsx/compiler`         | Compiles one feature. `compileFeatureEffect` is the Effect                          |
-| `effectUiTsx()`                         | `@effect-ui-tsx/compiler/vite`    | The Vite plugin                                                                     |
-| `effectUiTsx()`                         | `@effect-ui-tsx/compiler/esbuild` | The esbuild plugin                                                                  |
-| `View<typeof controller>`               | `effect-ui-tsx`                   | The type of the feature's view                                                      |
-| `ViewProps<typeof controller>`          | `effect-ui-tsx`                   | The view's `{ state, action, props, slots, queries, components, reads }`            |
-| `Mountable<Props, Events>`              | `effect-ui-tsx`                   | Any component that needs no Layer, for code that mounts components it does not know |
-| `Model`, `Controller`, `Operation`      | `effect-ui-tsx`                   | The types of the values above                                                       |
-| `JSX`                                   | `effect-ui-tsx/jsx-runtime`       | The element, child and per-tag prop types                                           |
+| Export                                  | From                                          | Purpose                                                                             |
+| --------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `model(initial, fields?)`               | `effect-ui-tsx`                               | A feature's state and its schemas                                                   |
+| `controller(model)…actions(configure)`  | `effect-ui-tsx`                               | The feature's props, events and messages                                            |
+| `component({ name, controller, view })` | `effect-ui-tsx`                               | The Effect UI component                                                             |
+| `module({ name })`                      | `effect-ui-tsx`                               | A feature's declaration, read by the compiler                                       |
+| `compileFeature(directory)`             | `@priemskiyyy/effect-ui-tsx-compiler`         | Compiles one feature. `compileFeatureEffect` is the Effect                          |
+| `effectUiTsx()`                         | `@priemskiyyy/effect-ui-tsx-compiler/vite`    | The Vite plugin                                                                     |
+| `effectUiTsx()`                         | `@priemskiyyy/effect-ui-tsx-compiler/esbuild` | The esbuild plugin                                                                  |
+| `View<typeof controller>`               | `effect-ui-tsx`                               | The type of the feature's view                                                      |
+| `ViewProps<typeof controller>`          | `effect-ui-tsx`                               | The view's `{ state, action, props, slots, queries, components, reads }`            |
+| `Mountable<Props, Events>`              | `effect-ui-tsx`                               | Any component that needs no Layer, for code that mounts components it does not know |
+| `Model`, `Controller`, `Operation`      | `effect-ui-tsx`                               | The types of the values above                                                       |
+| `JSX`                                   | `effect-ui-tsx/jsx-runtime`                   | The element, child and per-tag prop types                                           |
 
 Every export carries a doc comment, so an editor shows the same on hover.
 

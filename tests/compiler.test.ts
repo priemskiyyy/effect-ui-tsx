@@ -25,7 +25,7 @@ import {
   compileFeatureEffect,
   InvalidSourceException,
   OutputConflictException,
-} from "@effect-ui-tsx/compiler"
+} from "@priemskiyyy/effect-ui-tsx-compiler"
 import { banner } from "../packages/compiler/dist/output/publish.js"
 import { controllerInfo } from "../packages/compiler/dist/source/controller.js"
 import { inspectSource } from "../packages/compiler/dist/source/inspect.js"
@@ -249,7 +249,7 @@ test("generation respects an edited or removed old companion when a controller m
 })
 
 test("esbuild regenerates changed source and exposes author files as watch dependencies", async (t) => {
-  const { effectUiTsx } = await import("@effect-ui-tsx/compiler/esbuild")
+  const { effectUiTsx } = await import("@priemskiyyy/effect-ui-tsx-compiler/esbuild")
   const root = fixture(t)
   let start: Parameters<PluginBuild["onStart"]>[0] | undefined
   let load: Parameters<PluginBuild["onLoad"]>[1] | undefined

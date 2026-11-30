@@ -1,5 +1,5 @@
 {
-  "name": "@effect-ui-tsx/lint-rules",
+  "name": "@priemskiyyy/effect-ui-tsx-lint-rules",
   "version": "0.1.0",
   "description": "The effect-ui-tsx lint rules shared by its ESLint and Oxlint plugins.",
   "keywords": [
