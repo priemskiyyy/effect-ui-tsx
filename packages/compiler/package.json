@@ -1,0 +1,58 @@
+{
+  "name": "@effect-ui-tsx/compiler",
+  "version": "0.1.0",
+  "description": "Generates the module that assembles an effect-ui-tsx feature from its model, controller and view.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/priemskiyyy/effect-ui-tsx.git",
+    "directory": "packages/compiler"
+  },
+  "bin": {
+    "effect-ui-tsx": "./bin/effect-ui-tsx.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./esbuild": {
+      "types": "./dist/esbuild/plugin.d.ts",
+      "import": "./dist/esbuild/plugin.js"
+    },
+    "./vite": {
+      "types": "./dist/vite/plugin.d.ts",
+      "import": "./dist/vite/plugin.js"
+    }
+  },
+  "scripts": {
+    "prepack": "cp ../../LICENSE ."
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.1.7",
+    "effect": "4.1.7",
+    "typescript": "6.0.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "vite": "8.4.0"
+  },
+  "peerDependencies": {
+    "esbuild": ">=0.25",
+    "vite": ">=6"
+  },
+  "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
+  }
+}
