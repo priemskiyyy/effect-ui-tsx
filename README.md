@@ -44,10 +44,54 @@ Effect.runFork(Layer.launch(BrowserHost.mount(Counter, {}, document.getElementBy
 - **Works with no tooling.** The package is a JSX runtime and three functions. Any bundler that handles TSX works as it is.
 - **An optional compiler removes the wiring.** Declare `module({ name: "FilterField" })` and it finds the model, controller and view by convention.
 - **Typed from the model outwards.** `state`, every `action`, and every event payload are inferred. A wrong field, payload or event is reported where you wrote it.
-- **The whole Effect UI vocabulary.** Every HTML and SVG tag is available, with the event payloads Effect UI defines for that element.
 
 > [!NOTE]
 > Effect UI is experimental and has no npm release yet. This package is built against a pinned snapshot of it, and both can change.
+
+## Features
+
+A controller is a chain. Each step declares one thing the feature has, and the view receives it typed.
+
+| Feature            | You write                                                                                              | Guide                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| State and actions  | `model({ count: 0 })`, then `on`, `set` and `reset` in `.actions()`                                    | [State and messages](docs/guide.md#model-state-and-messages)     |
+| Props and events   | `.props()`, `.events()`, and `.emit()` on an action                                                    | [Props and events](docs/guide.md#props-and-events)               |
+| Slots              | `.slots("title", "children")`, placed in the view as `slots.title`                                     | [Slots](docs/guide.md#slots)                                     |
+| Commands           | `.run()` on an action: requests that replace, cancel and report back                                   | [Commands](docs/guide.md#commands)                               |
+| Queries            | `.queries()` and `.keyedQueries()`: cached data beside the state, with paged lists and `.loadMore()`   | [Queries](docs/guide.md#queries)                                 |
+| Document head      | `.head()`: the page title from state, props and query results                                          | [The document head](docs/guide.md#the-document-head)             |
+| Shared state       | `.reads()`: an atom several features read and write                                                    | [Shared state](docs/guide.md#shared-state)                       |
+| Subscriptions      | `.subscriptions()`: streams and document events while the feature is mounted                           | [Subscriptions](docs/guide.md#subscriptions)                     |
+| Components as tags | `<FilterField placeholder="…" onChanged={…} />`, with `fallback`, `onFailure`, `slots` and `keepAlive` | [Compose with Effect UI](docs/views.md#compose-with-effect-ui)   |
+| Typed JSX          | Every HTML and SVG tag and custom elements, with the event payloads Effect UI defines per element      | [Write views](docs/views.md#write-views)                         |
+| Element work       | `ref`, `onMount`, `draggable`, `dropTarget`, and `apply` for the parts of a headless component         | [Write views](docs/views.md#write-views)                         |
+| Routing            | Effect UI's router, with a feature as the shell                                                        | [Routing](docs/tooling.md#routing)                               |
+| Server rendering   | Render to HTML, then hydrate the same features in the browser                                          | [Test and render](docs/tooling.md#test-and-render-on-the-server) |
+| Devtools           | Effect UI's own devtools, hooked up with one Layer                                                     | [Devtools](docs/tooling.md#devtools)                             |
+| Lint rules         | Five rules, shipped for both ESLint and Oxlint                                                         | [Lint](docs/tooling.md#lint)                                     |
+
+The JSX is checked against Effect UI, not React. A misspelt `onClik` and React's `onKeyDown` are type errors, and `className` and `strokeWidth` are errors that name the spelling to use.
+
+A feature is used as a tag. Its props go in, and each event it reports comes back as an `on…` handler:
+
+```tsx
+export const FilteredListView: View = ({ state, action }) => (
+  <div>
+    <FilterField
+      key="filter"
+      placeholder="Type a fruit"
+      onChanged={({ text }) => action.filter(text)}
+    />
+    <ul>
+      {fruit
+        .filter((name) => name.toLowerCase().includes(state.filter.toLowerCase()))
+        .map((name) => (
+          <li key={name}>{name}</li>
+        ))}
+    </ul>
+  </div>
+)
+```
 
 ## Install
 
@@ -105,15 +149,51 @@ Two applications show the package in an ordinary stack. [apps/react-host](apps/r
 
 ## Author a feature
 
-In a folder, a feature is a declaration plus three files the compiler finds by convention:
+With the compiler, a feature is a folder: a declaration plus three files found by convention.
 
 ```text
 filter-field/
-  module.ts
-  model/model.ts
-  controller/filterController.ts
-  view/FilterFieldView.tsx
+  module.ts                        module({ name: "FilterField" })
+  model/model.ts                   the state and its schemas
+  controller/filterController.ts   props, events and actions
+  view/FilterFieldView.tsx         the markup
 ```
+
+An application is a folder of features next to the code they share. This is [apps/tasks](apps/tasks/src/):
+
+```text
+src/
+  main.ts            mounts Shell and provides the Layers
+  routes.ts          the routes and their links
+  api/tasks.ts       queries and commands, and the Layer behind them
+  ui/Button.tsx      a function view every feature uses
+  shell/             the layout and the router
+    module.ts
+    model/model.ts
+    controller/shellController.ts
+    view/ShellView.tsx
+  board/             the list of tasks
+    module.ts
+    model/model.ts
+    controller/boardController.ts
+    view/BoardView.tsx
+  task/              one task's page
+    module.ts
+    model/model.ts
+    controller/taskController.ts
+    view/TaskPageView.tsx
+```
+
+The compiler writes three files into each feature. Git ignores them, and your code never names them: `./module` resolves to `module.effect-ui.ts`.
+
+```text
+board/
+  module.effect-ui.ts                       exports Board, and this feature's controller() and View
+  bindings.effect-ui.ts                     controller() bound to the feature's model
+  controller/boardController.effect-ui.ts   the controller, as the module reads it
+```
+
+The four files of the filter field:
 
 ```ts
 // module.ts
