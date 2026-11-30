@@ -1,0 +1,37 @@
+# Contributing
+
+Use Node 24 or later and pnpm 10.
+
+```sh
+pnpm install
+pnpm check
+```
+
+`pnpm check` builds the packages, compiles the examples, type checks everything with TypeScript 7 and TypeScript 6, checks formatting with Oxfmt, lints with Oxlint and ESLint using this repository's own plugins, and runs the tests. `pnpm format` applies the formatter, and `pnpm generate` compiles the examples on their own.
+
+```text
+packages/
+  effect-ui-tsx/    model/, controller/, component/ and the JSX runtime/
+  compiler/         the compiler, its CLI, watcher, and Vite and esbuild plugins
+  lint-rules/       the rules, written once
+  eslint-plugin/    eslint-plugin-effect-ui-tsx
+  oxlint-plugin/    oxlint-plugin-effect-ui-tsx
+apps/               two applications: a React host with islands, and a task board
+docs/               the feature guide, split out of the README
+examples/           small features and the page that mounts them
+tests/              DOM, compiler and lint tests, and type fixtures
+```
+
+The tests bundle the examples with esbuild, mount them on the real Effect UI browser host in a DOM, and drive them with DOM events. The compiler tests run the CLI, the watcher and real esbuild builds against copies of an example. The lint test runs the same sources through ESLint and Oxlint and expects the same reports. Coverage of every package is gated at 100%.
+
+The [feature authoring skill](.agents/skills/effect-ui-tsx/SKILL.md) summarizes the conventions for coding assistants.
+
+## Conventions
+
+- **A folder per concept.** The runtime has `model/`, `controller/`, `component/` and `runtime/`. The compiler has `source/`, `feature/`, `output/`, `watch/`, `predicates/`, `exceptions/` and one folder per integration.
+- **Imports are rooted at `src/`**, with no extension: `from "src/feature/compile"`. `scripts/rewrite-imports.ts` turns them into relative paths in `dist` after a build.
+- **Every branch and loop body is a block**, even a single `return`. The `curly` lint rule enforces it.
+- **One exception per file** in `exceptions/`, named with an `Exception` suffix.
+- **Effect code is named and traceable.** Pipeline steps are `Effect.fn("compiler.step")` or carry a span, conditions on paths and names are predicates in `predicates/`, and the folder convention of a feature is written once in `feature/layout.ts`.
+- **DOM tests run their effects with `runDom`** from `tests/support.ts`, which uses Effect's Node scheduler. Under happy-dom the default scheduler can leave a fiber unwoken, or keep the test process alive, once a feature has a mount, a subscription or a query.
+- **Generated `.effect-ui.ts` files are not committed.** `pnpm generate` writes them for the examples.
