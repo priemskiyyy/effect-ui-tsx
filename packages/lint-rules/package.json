@@ -19,6 +19,9 @@
       "import": "./dist/index.js"
     }
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "prepack": "cp ../../LICENSE ."
   },
