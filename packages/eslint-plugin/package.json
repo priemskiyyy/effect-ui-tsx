@@ -1,0 +1,41 @@
+{
+  "name": "eslint-plugin-effect-ui-tsx",
+  "version": "0.1.0",
+  "description": "ESLint rules for effect-ui-tsx features.",
+  "keywords": [
+    "effect-ui",
+    "eslint",
+    "eslintplugin"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/priemskiyyy/effect-ui-tsx.git",
+    "directory": "packages/eslint-plugin"
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/plugin.d.ts",
+      "import": "./dist/plugin.js"
+    }
+  },
+  "scripts": {
+    "prepack": "cp ../../LICENSE ."
+  },
+  "dependencies": {
+    "@effect-ui-tsx/lint-rules": "workspace:*"
+  },
+  "peerDependencies": {
+    "eslint": ">=9"
+  },
+  "peerDependenciesMeta": {
+    "eslint": {
+      "optional": true
+    }
+  }
+}
