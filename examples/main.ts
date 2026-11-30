@@ -1,7 +1,7 @@
 import { MessageLog, Router } from "@effect/ui"
+import { DevTools } from "@effect/ui-devtools"
 import { BrowserHost, BrowserRouter, HtmlHydrate } from "@effect/ui/html"
 import { Effect, Layer } from "effect"
-import { Socket } from "effect/socket"
 import { memory } from "./log/memory"
 import { Site } from "./site/module"
 import { SiteRoute } from "./site/routes"
@@ -11,16 +11,14 @@ if (!container) {
   throw new Error("index.html has no #app")
 }
 
-// The page keeps its message log in memory, which the last panel shows. Open it with
-// ?devtools=ws://localhost:PORT to also stream the log to Effect UI's devtools.
-const inMemory = Layer.succeed(MessageLog.MessageLog, memory)
-const devtools = new URLSearchParams(location.search).get("devtools")
-const log = devtools
-  ? MessageLog.fanout([
-      inMemory,
-      MessageLog.socket(devtools).pipe(Layer.provide(Socket.layerWebSocketConstructorGlobal)),
-    ])
-  : inMemory
+// One message log feeds two readers: the log panel, a feature that reads it from memory, and
+// Effect UI's devtools, an overlay in the corner with the timeline, state diffs and time travel.
+// Open the page with ?devtools=http://127.0.0.1:4774 to also connect a devtools server.
+const server = new URLSearchParams(location.search).get("devtools") ?? undefined
+const log = MessageLog.fanout([
+  Layer.succeed(MessageLog.MessageLog, memory),
+  DevTools.layer({ position: "BottomRight", server }),
+])
 
 // The route lives in the URL's fragment, which works on any static host.
 const router = BrowserRouter.layerHash({ routes: SiteRoute })

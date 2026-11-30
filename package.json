@@ -24,6 +24,8 @@
     "@effect-ui-tsx/compiler": "workspace:*",
     "@effect/platform-node": "4.1.7",
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560",
+    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@df04560",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560",
     "@happy-dom/global-registrator": "21.0.4",
     "@types/node": "26.6.11",
     "@typescript-eslint/parser": "8.74.0",
