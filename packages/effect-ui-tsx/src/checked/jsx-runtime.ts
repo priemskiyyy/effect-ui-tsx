@@ -242,4 +242,12 @@ export declare namespace JSX {
   type IntrinsicElements = Elements & {
     [custom: `${string}-${string}`]: CustomElementProps<ActionMessage> & { children?: Child }
   }
+  // The rest of the namespace is the runtime's, so that code which names it reads the same types.
+  type ElementType = RuntimeJSX.ElementType
+  /** A component takes its own props, and an on… handler for each event it reports. */
+  type LibraryManagedAttributes<C, P> = C extends AnyComponent
+    ? ComponentProps<C, ActionMessage, Element, Child>
+    : P
+  interface ElementChildrenAttribute extends RuntimeJSX.ElementChildrenAttribute {}
+  interface IntrinsicAttributes extends RuntimeJSX.IntrinsicAttributes {}
 }
