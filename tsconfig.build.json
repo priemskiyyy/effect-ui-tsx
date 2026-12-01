@@ -11,6 +11,9 @@
       "path": "packages/check"
     },
     {
+      "path": "packages/typescript-plugin"
+    },
+    {
       "path": "packages/lint-rules"
     },
     {

@@ -1,0 +1,43 @@
+{
+  "name": "@priemskiyyy/effect-ui-tsx-typescript-plugin",
+  "version": "0.1.0",
+  "description": "Shows effect-ui-tsx-check's types in the editor: a TypeScript language service plugin that reads each view the way the checker does.",
+  "keywords": [
+    "effect",
+    "effect-ui",
+    "jsx",
+    "language-service-plugin",
+    "tsx",
+    "typescript",
+    "volar"
+  ],
+  "homepage": "https://github.com/priemskiyyy/effect-ui-tsx/tree/main/packages/typescript-plugin#readme",
+  "bugs": "https://github.com/priemskiyyy/effect-ui-tsx/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/priemskiyyy/effect-ui-tsx.git",
+    "directory": "packages/typescript-plugin"
+  },
+  "files": [
+    "index.cjs",
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "type": "module",
+  "main": "./index.cjs",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "prepack": "cp ../../LICENSE ."
+  },
+  "dependencies": {
+    "@priemskiyyy/effect-ui-tsx-check": "workspace:^",
+    "@volar/language-core": "2.4.31",
+    "@volar/typescript": "2.4.31"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}
