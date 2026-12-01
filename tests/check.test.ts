@@ -662,21 +662,61 @@ test("diagnostics print as tsc prints them", () => {
     start: at && 6,
     length: at && 1,
   })
-  const other = ts.createSourceFile("/a/other.ts", "const b = 1\n", ts.ScriptTarget.Latest)
+  const other = ts.createSourceFile("/a/src/other.ts", "\nconst b = 1\n", ts.ScriptTarget.Latest)
   const warning: ts.Diagnostic = { ...error(file), category: ts.DiagnosticCategory.Warning }
-  assert.equal(summary([]), "")
-  assert.equal(summary([warning]), "")
-  assert.equal(summary([error(file)]), "\nFound 1 error.\n")
+  const plain = { pretty: false, currentDirectory: "/a" }
+  const colored = { pretty: true, currentDirectory: "/a" }
+  assert.equal(summary([], plain), "")
+  assert.equal(summary([warning], plain), "")
+  // tsc's summary names where the errors are, from the current directory.
+  assert.equal(summary([error(file)], plain), "\nFound 1 error in view.tsx:1\n")
   assert.equal(summary([error(undefined)]), "\nFound 1 error.\n")
-  assert.equal(summary([error(file), error(file)]), "\nFound 2 errors.\n")
-  assert.equal(summary([error(file), error(other)]), "\nFound 2 errors in 2 files.\n")
+  assert.equal(summary([error(undefined), error(undefined)], plain), "\nFound 2 errors.\n")
+  assert.equal(
+    summary([error(file), warning, error(file)], plain),
+    "\nFound 2 errors in the same file, starting at: view.tsx:1\n",
+  )
+  // Pretty, a table of the files follows, each with its first error's line in grey.
+  const errors = [error(other), error(file), ...Array.from({ length: 12 }, () => error(other))]
+  const grey = (line: number) => `\u001b[90m:${line}\u001b[0m`
+  assert.equal(summary(errors, plain), "\nFound 14 errors in 2 files.\n")
+  assert.equal(
+    summary(errors, colored),
+    `\nFound 14 errors in 2 files.\n\nErrors  Files\n    13  src/other.ts${grey(2)}\n     1  view.tsx${grey(1)}\n`,
+  )
   assert.ok(isError(error(file)) && !isError(warning))
-  const plain = formatDiagnostics([error(file)], { pretty: false, currentDirectory: "/a" })
-  assert.equal(plain, "view.tsx(1,7): error TS2322: Wrong.\n\nFound 1 error.\n")
-  const pretty = formatDiagnostics([error(file)], { pretty: true, currentDirectory: "/a" })
-  // Pretty output is colored, with ANSI escapes.
+  assert.equal(
+    formatDiagnostics([error(file)], plain),
+    "view.tsx(1,7): error TS2322: Wrong.\n\nFound 1 error in view.tsx:1\n",
+  )
+  const pretty = formatDiagnostics([error(file)], colored)
+  // Pretty output is colored, with ANSI escapes, and shows the code each diagnostic is about.
   assert.ok(pretty.includes("\u001b["))
   assert.match(pretty, /const a = 1/)
+})
+
+test("the checker prints what tsc prints, for a project it reads as tsc does", () => {
+  const project = fileURLToPath(new URL("fixtures/check/plain", import.meta.url))
+  const run = (...args: ReadonlyArray<string>) =>
+    spawnSync(process.execPath, args, { cwd: project, encoding: "utf8" })
+  const checked = run(cli, "--pretty")
+  const plain = run(cli, "--no-pretty")
+  assert.equal(checked.status, 1)
+  // tsc writes its platform's line endings, and the checker "\n". TypeScript 7 ends its table with
+  // an empty line, which 6 does not.
+  const lines = (text: string) => text.replaceAll("\r\n", "\n").trimEnd()
+  for (const typescript of ["typescript", "typescript-check"]) {
+    const root = fileURLToPath(new URL(`../node_modules/${typescript}/`, import.meta.url))
+    const tsc = join(root, JSON.parse(readFileSync(join(root, "package.json"), "utf8")).bin.tsc)
+    const expected = run(tsc, "--pretty")
+    assert.match(expected.stdout, /Found 3 errors in 2 files\.\r?\n\r?\nErrors {2}Files\r?\n/)
+    assert.equal(lines(checked.stdout), lines(expected.stdout), typescript)
+    // Each fails. The checker exits with 1, where tsc 6 exits with 2 for errors with noEmit.
+    assert.notEqual(expected.status, 0, typescript)
+    // Plain, tsc prints no summary, and the checker prints its lines and then the same summary.
+    const unsummarized = lines(run(tsc, "--pretty", "false").stdout)
+    assert.equal(lines(plain.stdout), `${unsummarized}\n\nFound 3 errors in 2 files.`, typescript)
+  }
 })
 
 test("watch mode prints as tsc --watch does, for an editor's tsc-watch problem matcher", () => {
@@ -716,6 +756,23 @@ test("watch mode prints as tsc --watch does, for an editor's tsc-watch problem m
     "view.tsx(1,7): error TS2322: Wrong.\n\n[1:02:03 PM] Found 1 error. Watching for file changes.\n",
   )
   assert.equal(checked([]), "[1:02:03 PM] Found 0 errors. Watching for file changes.\n")
+  // Once a check finishes, tsc --watch names no files, however many the errors are in.
+  const other = ts.createSourceFile("/a/other.tsx", "const b = 1\n", ts.ScriptTarget.Latest)
+  const twoFiles = checked([error, { ...error, file: other }])
+  assert.ok(twoFiles.endsWith("\n\n[1:02:03 PM] Found 2 errors. Watching for file changes.\n"))
+  // Pretty, the empty line after each diagnostic is the one before the summary.
+  const pretty = formatWatched(
+    {
+      _tag: "Checked",
+      outcome: Result.succeed({ diagnostics: [error], translated: [], typescript: "6.0.3" }),
+    },
+    { pretty: true, currentDirectory: "/a" },
+    "1:02:03 PM",
+  )
+  assert.ok(
+    pretty.endsWith("~\u001b[0m\n\n[1:02:03 PM] Found 1 error. Watching for file changes.\n"),
+    JSON.stringify(pretty),
+  )
   assert.equal(
     unreadable,
     "Cannot read x.\n\n[1:02:03 PM] Found 1 error. Watching for file changes.\n",
@@ -727,6 +784,7 @@ test("watch mode prints as tsc --watch does, for an editor's tsc-watch problem m
     /^\s*(?:message TS6042:|\[?\D*.{1,2}[:.].{1,2}[:.].{1,2}\D*(├\D*\d{1,2}\D+┤)?(?:\]| -)) (?:Compilation complete\.|Found \d+ errors?\.) Watching for file changes\./m
   assert.ok(begins.test(started) && begins.test(changed))
   assert.ok(ends.test(checked([error])) && ends.test(checked([])) && ends.test(unreadable))
+  assert.ok(ends.test(twoFiles) && ends.test(pretty))
 })
 
 test("the command line takes a project and how to print", async () => {
@@ -771,7 +829,10 @@ test("the CLI prints what it found and fails on errors", (t) => {
     const mistakes = run("-p", fixture("mistakes"), "--no-pretty", ...typescript)
     assert.equal(mistakes.status, 1)
     assert.match(mistakes.stdout, /mistakes\.tsx\(15,13\): error TS2322/)
-    assert.match(mistakes.stdout, /Found 4 errors\./)
+    assert.match(
+      mistakes.stdout,
+      /Found 4 errors in the same file, starting at: tests\/fixtures\/check\/mistakes\/mistakes\.tsx:15\n/,
+    )
   }
   const unknown = run("-p", fixture("mistakes"), "--typescript", "typescript-next")
   assert.equal(unknown.status, 1)
