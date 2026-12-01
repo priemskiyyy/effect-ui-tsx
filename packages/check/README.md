@@ -36,14 +36,33 @@ TypeScript alone cannot follow requirements through JSX, so declare `requirement
 
 ## Run it
 
-| How           | Use                                                                                                      |
-| ------------- | -------------------------------------------------------------------------------------------------------- |
-| Once          | `effect-ui-tsx-check`, or `effect-ui-tsx-check -p <path>`                                                |
-| In CI         | The same: it exits with 1 when it finds an error                                                         |
-| From a script | `checkProject(path)`, or `checkProjectEffect(path)` with `engineFor(path)`                               |
-| In the editor | [The VS Code extension](../vscode/README.md), or [the TypeScript plugin](../typescript-plugin/README.md) |
+| How            | Use                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| Once           | `effect-ui-tsx-check`, or `effect-ui-tsx-check -p <path>`                                                |
+| In CI          | The same: it exits with 1 when it finds an error                                                         |
+| While you work | `effect-ui-tsx-check --watch`, which checks again as files change                                        |
+| From a script  | `checkProject(path)`, or `checkProjectEffect(path)` with `engineFor(path)`                               |
+| In the editor  | [The VS Code extension](../vscode/README.md), or [the TypeScript plugin](../typescript-plugin/README.md) |
 
 It reads the tsconfig as `tsc -p` does, checks every file in it, and prints diagnostics as `tsc` does, `--pretty` in a terminal. A project that references others is read from their sources. Run it on each referenced project's own tsconfig instead of a solution-style one.
+
+`--watch` checks again whenever a file under the tsconfig's directory changes, and prints what `tsc --watch` prints. In VS Code, a task with the `$tsc-watch` problem matcher then lists every error in the Problems panel:
+
+```json
+// .vscode/tasks.json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "effect-ui-tsx-check",
+      "type": "shell",
+      "command": "pnpm effect-ui-tsx-check --watch",
+      "isBackground": true,
+      "problemMatcher": "$tsc-watch"
+    }
+  ]
+}
+```
 
 ### Which TypeScript checks
 

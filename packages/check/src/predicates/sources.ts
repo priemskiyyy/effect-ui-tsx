@@ -15,6 +15,13 @@ export function usesEffectUiJsx(fileName: string, text: string, options: ts.Comp
 }
 
 /**
+ * A file whose change can change what checking the project finds: a TypeScript or JavaScript file,
+ * or a JSON file such as the tsconfig, outside node_modules.
+ */
+export const isWatched: Predicate.Predicate<string> = (fileName) =>
+  /\.([cm]?[jt]sx?|json)$/.test(fileName) && !/(^|[\\/])node_modules[\\/]/.test(fileName)
+
+/**
  * A file of the project's own, which the checker reads translated: TypeScript source outside
  * node_modules. A declaration file, such as a published library's, keeps the types it was built
  * with.

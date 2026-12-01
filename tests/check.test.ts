@@ -1,12 +1,13 @@
 import assert from "node:assert/strict"
-import { spawnSync } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { createRequire } from "node:module"
 import { join } from "node:path"
 import test, { type TestContext } from "node:test"
+import { setTimeout as delay } from "node:timers/promises"
 import { pathToFileURL } from "node:url"
-import { Effect, Exit } from "effect"
+import { Effect, Exit, Result } from "effect"
 import ts from "typescript"
 import {
   checkProject,
@@ -16,6 +17,7 @@ import {
   engineFor,
   EngineException,
   formatDiagnostics,
+  formatWatched,
   isError,
   summary,
   toSource,
@@ -28,7 +30,11 @@ import {
 import { parseArguments } from "../packages/check/dist/cli/arguments.js"
 import { assertUnreachable } from "../packages/check/dist/exhaustive/assertUnreachable.js"
 import { isIdentifierName } from "../packages/check/dist/predicates/identifiers.js"
-import { isProjectSource, usesEffectUiJsx } from "../packages/check/dist/predicates/sources.js"
+import {
+  isProjectSource,
+  isWatched,
+  usesEffectUiJsx,
+} from "../packages/check/dist/predicates/sources.js"
 import { toDiagnostic } from "../packages/check/dist/engine/typescript7.js"
 import { sourceDiagnostics } from "../packages/check/dist/program/diagnostics.js"
 import { jsxText } from "../packages/check/dist/translate/text.js"
@@ -317,6 +323,13 @@ test("only effect-ui-tsx's JSX is translated, and only in the project's own file
   ]) {
     assert.ok(!isProjectSource(file), file)
   }
+  // Watch mode checks again when any file TypeScript could read changes, outside node_modules.
+  for (const file of ["view.tsx", "/a/lib.d.ts", "/a/script.mjs", "tsconfig.json"]) {
+    assert.ok(isWatched(file), file)
+  }
+  for (const file of ["/a/notes.md", "/a/node_modules/x/index.ts", "node_modules/x/package.json"]) {
+    assert.ok(!isWatched(file), file)
+  }
   // A React view keeps its JSX, though its imports of effect-ui-tsx are still read as checked.
   const react =
     '/** @jsxImportSource react */\nimport { Counter } from "effect-ui-tsx"\nconst a = <p />'
@@ -602,11 +615,61 @@ test("diagnostics print as tsc prints them", () => {
   assert.match(pretty, /const a = 1/)
 })
 
+test("watch mode prints as tsc --watch does, for an editor's tsc-watch problem matcher", () => {
+  const file = ts.createSourceFile("/a/view.tsx", "const a = 1\n", ts.ScriptTarget.Latest)
+  const error: ts.Diagnostic = {
+    category: ts.DiagnosticCategory.Error,
+    code: 2322,
+    messageText: "Wrong.",
+    file,
+    start: 6,
+    length: 1,
+  }
+  const options = { pretty: false, currentDirectory: "/a" }
+  const checked = (diagnostics: ReadonlyArray<ts.Diagnostic>) =>
+    formatWatched(
+      {
+        _tag: "Checked",
+        outcome: Result.succeed({ diagnostics, translated: [], typescript: "6.0.3" }),
+      },
+      options,
+      "1:02:03 PM",
+    )
+  const started = formatWatched({ _tag: "Started", change: false }, options, "1:02:03 PM")
+  const changed = formatWatched({ _tag: "Started", change: true }, options, "1:02:03 PM")
+  const unreadable = formatWatched(
+    {
+      _tag: "Checked",
+      outcome: Result.fail(new ConfigException({ path: "/a/x.json", message: "Cannot read x." })),
+    },
+    options,
+    "1:02:03 PM",
+  )
+  assert.equal(started, "[1:02:03 PM] Starting compilation in watch mode...\n")
+  assert.equal(changed, "[1:02:03 PM] File change detected. Starting incremental compilation...\n")
+  assert.equal(
+    checked([error]),
+    "view.tsx(1,7): error TS2322: Wrong.\n\n[1:02:03 PM] Found 1 error. Watching for file changes.\n",
+  )
+  assert.equal(checked([]), "[1:02:03 PM] Found 0 errors. Watching for file changes.\n")
+  assert.equal(
+    unreadable,
+    "Cannot read x.\n\n[1:02:03 PM] Found 1 error. Watching for file changes.\n",
+  )
+  // The patterns VS Code's $tsc-watch problem matcher waits for between checks.
+  const begins =
+    /^\s*(?:message TS6032:|\[?\D*.{1,2}[:.].{1,2}[:.].{1,2}\D*(├\D*\d{1,2}\D+┤)?(?:\]| -)) (Starting compilation in watch mode|File change detected\. Starting incremental compilation)\.\.\./
+  const ends =
+    /^\s*(?:message TS6042:|\[?\D*.{1,2}[:.].{1,2}[:.].{1,2}\D*(├\D*\d{1,2}\D+┤)?(?:\]| -)) (?:Compilation complete\.|Found \d+ errors?\.) Watching for file changes\./m
+  assert.ok(begins.test(started) && begins.test(changed))
+  assert.ok(ends.test(checked([error])) && ends.test(checked([])) && ends.test(unreadable))
+})
+
 test("the command line takes a project and how to print", async () => {
   const parse = (args: ReadonlyArray<string>, terminal = false) =>
     Effect.runPromiseExit(parseArguments(args, terminal))
-  const parsed = (project: string, pretty: boolean, typescript?: string) =>
-    Exit.succeed({ project, pretty, typescript })
+  const parsed = (project: string, pretty: boolean, typescript?: string, watch = false) =>
+    Exit.succeed({ project, pretty, typescript, watch })
   assert.deepEqual(await parse([]), parsed("tsconfig.json", false))
   assert.deepEqual(await parse([], true), parsed("tsconfig.json", true))
   assert.deepEqual(await parse(["-p", "a.json", "--pretty"]), parsed("a.json", true))
@@ -618,7 +681,9 @@ test("the command line takes a project and how to print", async () => {
     await parse(["--typescript", "typescript-check", "-p", "c.json"]),
     parsed("c.json", false, "typescript-check"),
   )
-  for (const args of [["--project"], ["--typescript"], ["--watch"]]) {
+  assert.deepEqual(await parse(["--watch"]), parsed("tsconfig.json", false, undefined, true))
+  assert.deepEqual(await parse(["-w", "-p", "d.json"]), parsed("d.json", false, undefined, true))
+  for (const args of [["--project"], ["--typescript"], ["--build"]]) {
     const exit = await parse(args)
     assert.ok(Exit.isFailure(exit))
     assert.match(String(exit.cause), /UsageException/)
@@ -640,7 +705,7 @@ test("the CLI prints what it found and fails on errors", (t) => {
   const clean = run("--project", fixture("inferred"))
   assert.equal(clean.status, 0)
   assert.equal(clean.stdout, "")
-  const usage = run("--watch")
+  const usage = run("--build")
   assert.equal(usage.status, 1)
   assert.match(usage.stderr, /Usage: effect-ui-tsx-check/)
   const root = temporary(t)
@@ -648,4 +713,52 @@ test("the CLI prints what it found and fails on errors", (t) => {
   const missing = run("-p", join(root, "empty", "tsconfig.json"))
   assert.equal(missing.status, 1)
   assert.match(missing.stderr, /tsconfig\.json/)
+})
+
+test("the CLI watches a project, and checks it again as its files change", async (t) => {
+  const root = temporary(t)
+  const config = join(root, "tsconfig.json")
+  const options = '{ "compilerOptions": { "strict": true, "noEmit": true, "types": [] } }'
+  writeFileSync(config, options)
+  writeFileSync(join(root, "count.ts"), 'export const count: number = "one"\n')
+  const watcher = spawn(process.execPath, [cli, "-p", config, "--watch", "--pretty"])
+  t.after(() => watcher.kill())
+  const exited = new Promise((resolve) => watcher.on("exit", resolve))
+  let output = ""
+  watcher.stdout.setEncoding("utf8").on("data", (chunk: string) => (output += chunk))
+  // Waits for a check to report what it found. A change is written again until the watcher sees
+  // it, since watching may start a moment after the first check.
+  const next = async (found: RegExp, change?: () => void) => {
+    const from = output.length
+    const deadline = Date.now() + 20_000
+    let written = 0
+    while (!found.test(output.slice(from))) {
+      assert.ok(Date.now() < deadline, `Timed out waiting for ${found} in:\n${output}`)
+      if (change && Date.now() - written > 1000) {
+        change()
+        written = Date.now()
+      }
+      await delay(20)
+    }
+  }
+  await next(/Found 1 error\. Watching for file changes\./)
+  assert.match(output, /Starting compilation in watch mode\.\.\./)
+  await next(/Found 0 errors\. Watching for file changes\./, () =>
+    writeFileSync(join(root, "count.ts"), "export const count: number = 1\n"),
+  )
+  assert.match(output, /File change detected\. Starting incremental compilation\.\.\./)
+  // A project that cannot be read is reported, and watched until it can.
+  await next(/TS1005[\s\S]*Found 1 error\. Watching for file changes\./, () =>
+    writeFileSync(config, "{\n"),
+  )
+  await next(/Found 0 errors\. Watching for file changes\./, () => writeFileSync(config, options))
+  watcher.kill("SIGINT")
+  assert.equal(await exited, 130)
+  const unwatchable = spawnSync(
+    process.execPath,
+    [cli, "-p", join(root, "nowhere", "tsconfig.json"), "--watch", "--no-pretty"],
+    { encoding: "utf8" },
+  )
+  assert.equal(unwatchable.status, 1)
+  assert.match(unwatchable.stderr, /Cannot watch the files of .*nowhere/)
 })

@@ -9,10 +9,18 @@ export { typescript7, type TypeScript7 } from "src/engine/typescript7"
 export { ConfigException } from "src/exceptions/ConfigException"
 export { DiagnosticsException } from "src/exceptions/DiagnosticsException"
 export { EngineException } from "src/exceptions/EngineException"
+export { WatchException } from "src/exceptions/WatchException"
 export { toSource, type Mapping, type Range } from "src/mapping/mapping"
 export { checkProjectEffect, type CheckError, type CheckResult } from "src/program/check"
-export { formatDiagnostics, isError, summary, type FormatOptions } from "src/report/format"
+export {
+  formatDiagnostics,
+  formatWatched,
+  isError,
+  summary,
+  type FormatOptions,
+} from "src/report/format"
 export { translate, type Translation } from "src/translate/translate"
+export { watchProject, type Watched } from "src/watch/watch"
 
 /** How to check a project. */
 export interface CheckOptions {

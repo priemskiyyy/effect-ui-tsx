@@ -28,6 +28,7 @@ Result messages such as `found` and `failed` in the search example are ordinary 
 | `JSX`                                    | `effect-ui-tsx/jsx-runtime`                   | The element, child and per-tag prop types                                                                |
 | `Register`                               | `effect-ui-tsx`                               | Project settings, such as `requirements: "inferred"` for the type checker                                |
 | `checkProject(tsconfig, { typescript })` | `@priemskiyyy/effect-ui-tsx-check`            | Checks a project, inferring through JSX. `checkProjectEffect` needs an `Engine`, which `engineFor` finds |
+| `watchProject(tsconfig)`                 | `@priemskiyyy/effect-ui-tsx-check`            | A stream of checks, one each time a file changes, as `--watch` prints them                               |
 
 Every export carries a doc comment, so an editor shows the same on hover.
 

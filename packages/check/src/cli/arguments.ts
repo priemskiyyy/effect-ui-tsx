@@ -7,15 +7,17 @@ export interface Arguments {
   readonly pretty: boolean
   /** The TypeScript package to check with, when one is named. */
   readonly typescript: string | undefined
+  /** Whether to check again each time a file changes, until stopped. */
+  readonly watch: boolean
 }
 
 export const usage =
-  "Usage: effect-ui-tsx-check [--project <tsconfig.json>] [--typescript <package>] [--pretty | --no-pretty]"
+  "Usage: effect-ui-tsx-check [--project <tsconfig.json>] [--typescript <package>] [--watch] [--pretty | --no-pretty]"
 
 /**
  * Reads the command line. The project defaults to tsconfig.json in the current directory, and the
  * output is pretty when it goes to a terminal, as with tsc. `--typescript` names the TypeScript
- * package to check with, found from the project.
+ * package to check with, found from the project, and `--watch` checks again on each change.
  */
 export const parseArguments = Effect.fn("cli.parseArguments")(function* (
   args: ReadonlyArray<string>,
@@ -24,6 +26,7 @@ export const parseArguments = Effect.fn("cli.parseArguments")(function* (
   let project = "tsconfig.json"
   let pretty = terminal
   let typescript: string | undefined
+  let watch = false
   for (let index = 0; index < args.length; index++) {
     const arg = args[index]
     if (arg === "--project" || arg === "-p" || arg === "--typescript") {
@@ -38,11 +41,15 @@ export const parseArguments = Effect.fn("cli.parseArguments")(function* (
       project = value
       continue
     }
+    if (arg === "--watch" || arg === "-w") {
+      watch = true
+      continue
+    }
     if (arg === "--pretty" || arg === "--no-pretty") {
       pretty = arg === "--pretty"
       continue
     }
     return yield* new UsageException({ message: `Unknown argument: ${arg}\n${usage}` })
   }
-  return { project, pretty, typescript } satisfies Arguments
+  return { project, pretty, typescript, watch } satisfies Arguments
 })
