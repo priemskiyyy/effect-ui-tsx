@@ -1,6 +1,18 @@
 import parser from "@typescript-eslint/parser"
 import plugin from "eslint-plugin-effect-ui-tsx"
 
+// Match with if statements that return early, and end an exhaustive match with assertUnreachable.
+const matching = [
+  {
+    selector: "SwitchStatement",
+    message: "Match with if statements that return early, and end with assertUnreachable.",
+  },
+  {
+    selector: "IfStatement[alternate]",
+    message: "Return early instead of writing an else branch.",
+  },
+]
+
 export default [
   {
     ignores: ["**/*.effect-ui.ts", "coverage/**", ".cache/**", "**/dist/**", "**/node_modules/**"],
@@ -11,6 +23,7 @@ export default [
     plugins: { "effect-ui-tsx": plugin },
     rules: {
       "no-void": "error",
+      "no-restricted-syntax": ["error", ...matching],
       // Every branch and loop body is a block, even a single return.
       curly: ["error", "all"],
       "effect-ui-tsx/no-generated-imports": "error",
@@ -19,5 +32,10 @@ export default [
       "effect-ui-tsx/type-only-controller-import": "error",
       "effect-ui-tsx/valid-component-declaration": "error",
     },
+  },
+  {
+    // Fixtures are views as users write them, with every kind of control flow.
+    files: ["tests/fixtures/**"],
+    rules: { "no-restricted-syntax": "off" },
   },
 ]

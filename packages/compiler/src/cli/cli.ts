@@ -2,6 +2,7 @@
 import { NodeFileSystem, NodeRuntime } from "@effect/platform-node"
 import { Cause, Console, Effect, Ref, Schedule } from "effect"
 import { resolve } from "node:path"
+import { assertUnreachable } from "src/exhaustive/assertUnreachable"
 import { compileFeatureEffect } from "src/feature/compile"
 import { featureWatcher, type FeatureRevision } from "src/watch/watcher"
 
@@ -15,10 +16,13 @@ const watch = Effect.fn("cli.watch")(function* (directory: string) {
       return
     }
     if (revision._tag === "Failed") {
-      yield* Console.error(revision.error.message)
-    } else {
-      yield* Console.log(`Generated ${revision.compilation.name}`)
+      return yield* Console.error(revision.error.message)
     }
+    if (revision._tag === "Ready") {
+      return yield* Console.log(`Generated ${revision.compilation.name}`)
+    }
+    /* c8 ignore next 2 */
+    return assertUnreachable(revision)
   })
   return yield* Effect.repeat(report, Schedule.spaced("200 millis"))
 })

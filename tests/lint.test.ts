@@ -96,6 +96,18 @@ const fixtures = [
   },
 ]
 
+// Whether the compiler reads a module declaration in the source. It rejects any other with a
+// SyntaxError.
+function declares(file: string, source: string) {
+  try {
+    moduleDeclaration(parseFile(file, source))
+    return true
+  } catch (error) {
+    assert.ok(error instanceof SyntaxError)
+    return false
+  }
+}
+
 test("ESLint and Oxlint report the same diagnostics on the same TypeScript sources", async (t) => {
   const dir = mkdtempSync(join(process.cwd(), "rule-fixtures-"))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -141,11 +153,7 @@ test("descriptor fixtures agree across the compiler, ESLint and Oxlint", async (
   ]
   for (const { body, accepted } of fixtures) {
     const source = prelude + body
-    if (accepted) {
-      assert.doesNotThrow(() => moduleDeclaration(parseFile(file, source)))
-    } else {
-      assert.throws(() => moduleDeclaration(parseFile(file, source)), SyntaxError)
-    }
+    assert.equal(declares(file, source), accepted, body)
     writeFileSync(file, source)
     const [lint] = await eslint.lintFiles([file])
     assert.equal(lint.messages.length === 0, accepted, body)

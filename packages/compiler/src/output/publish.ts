@@ -106,11 +106,7 @@ const publish = Effect.fn("compiler.publish")(function* (changes: Change[]) {
     staged,
     (entry) =>
       Effect.gen(function* () {
-        if (entry.next === undefined) {
-          yield* fs.remove(entry.path)
-        } else {
-          yield* fs.rename(entry.next, entry.path)
-        }
+        yield* entry.next === undefined ? fs.remove(entry.path) : fs.rename(entry.next, entry.path)
         applied.push(entry)
       }),
     { discard: true },

@@ -26,6 +26,7 @@ import {
   InvalidSourceException,
   OutputConflictException,
 } from "@priemskiyyy/effect-ui-tsx-compiler"
+import { assertUnreachable } from "../packages/compiler/dist/exhaustive/assertUnreachable.js"
 import { banner } from "../packages/compiler/dist/output/publish.js"
 import { controllerInfo } from "../packages/compiler/dist/source/controller.js"
 import { inspectSource } from "../packages/compiler/dist/source/inspect.js"
@@ -43,6 +44,10 @@ function fixture(t: TestContext) {
   cpSync(example, path, { recursive: true, filter: (name) => !name.endsWith(".effect-ui.ts") })
   return path
 }
+
+test("a match that reaches its end at run time is a defect", () => {
+  assert.throws(() => assertUnreachable("case" as never), /Unreachable/)
+})
 
 test("generation is idempotent and cleans only owned outputs when the controller moves", async (t) => {
   const root = fixture(t)
@@ -230,7 +235,7 @@ test("explicit choices support different folders and report incompatible control
 })
 
 test("generation respects an edited or removed old companion when a controller moves", async (t) => {
-  for (const edit of ["replace", "remove"]) {
+  for (const edit of ["replace", "remove"] as const) {
     const root = fixture(t)
     const first = await compileFeature(root)
     const old = first.outputs[1]
@@ -238,11 +243,11 @@ test("generation respects an edited or removed old companion when a controller m
       join(root, "controller/filterController.ts"),
       join(root, "controller/customController.ts"),
     )
-    if (edit === "replace") {
-      writeFileSync(old, "manually owned")
-    } else {
-      rmSync(old)
+    const edits = {
+      replace: () => writeFileSync(old, "manually owned"),
+      remove: () => rmSync(old),
     }
+    edits[edit]()
     await compileFeature(root)
     assert.equal(existsSync(old), edit === "replace")
   }

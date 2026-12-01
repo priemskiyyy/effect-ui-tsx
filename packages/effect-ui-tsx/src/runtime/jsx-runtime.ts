@@ -83,32 +83,7 @@ function intrinsic(tag: Tag, props: Props, key: string | number | undefined): Bu
       if (name === "children" || value === undefined || value === null) {
         continue
       }
-      if (name === "apply") {
-        for (const part of Array.isArray(value) ? value : [value]) {
-          element = part(element)
-        }
-      } else if (name === "properties") {
-        for (const [property, set] of Object.entries(value)) {
-          element = element.prop(property, set)
-        }
-      } else if (
-        methods.has(name) &&
-        typeof element[name] === "function" &&
-        !(name === "style" && typeof value === "string")
-      ) {
-        element = element[name](...(Array.isArray(value) ? value : [value]))
-      } else if (name.length > 2 && name.startsWith("on") && typeof value !== "string") {
-        const [handler, options] = Array.isArray(value) ? value : [value]
-        element = element.on(name.slice(2).toLowerCase(), handler, options)
-      } else if (name === "value" && valueTags.has(tag)) {
-        element = element.value(value)
-      } else if (defaults.has(name)) {
-        // A starting value is the HTML attribute, which the browser reads once.
-        const initial = defaults.get(name)!
-        element = element.attr(initial, attribute(initial, value))
-      } else {
-        element = element.attr(name, attribute(name, value))
-      }
+      element = applyProp(element, tag, name, value)
     }
     if (props.children === undefined) {
       // A shorthand that no prop has called a method on is not a view yet. Called with no
@@ -117,6 +92,45 @@ function intrinsic(tag: Tag, props: Props, key: string | number | undefined): Bu
     }
     return element.children(renderChild(props.children, host))
   }
+}
+
+// What one prop does to an element: a method call, a listener, a property or an attribute.
+function applyProp(element: Builder, tag: Tag, name: string, value: NonNullable<unknown>): Builder {
+  const args = Array.isArray(value) ? value : [value]
+  if (name === "apply") {
+    let applied = element
+    for (const part of args) {
+      applied = part(applied)
+    }
+    return applied
+  }
+  if (name === "properties") {
+    let applied = element
+    for (const [property, set] of Object.entries(value)) {
+      applied = applied.prop(property, set)
+    }
+    return applied
+  }
+  if (
+    methods.has(name) &&
+    typeof element[name] === "function" &&
+    !(name === "style" && typeof value === "string")
+  ) {
+    return element[name](...args)
+  }
+  if (name.length > 2 && name.startsWith("on") && typeof value !== "string") {
+    const [handler, options] = args
+    return element.on(name.slice(2).toLowerCase(), handler, options)
+  }
+  if (name === "value" && valueTags.has(tag)) {
+    return element.value(value)
+  }
+  const initial = defaults.get(name)
+  if (initial !== undefined) {
+    // A starting value is the HTML attribute, which the browser reads once.
+    return element.attr(initial, attribute(initial, value))
+  }
+  return element.attr(name, attribute(name, value))
 }
 
 type AnyComponent = Component.Any | Component.Headless.Any | Component.Lazy.Any

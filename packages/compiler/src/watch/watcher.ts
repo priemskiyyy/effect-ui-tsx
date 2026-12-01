@@ -1,5 +1,6 @@
 import { Effect, FileSystem, Ref } from "effect"
 import { readdirSync, statSync } from "node:fs"
+import { assertUnreachable } from "src/exhaustive/assertUnreachable"
 import { compileFeatureEffect, type Compilation, type CompileError } from "src/feature/compile"
 import { featureLayout } from "src/feature/layout"
 import { isOutputConflict } from "src/predicates/exceptions"
@@ -25,6 +26,33 @@ function stamp(path: string, kind: Kind) {
     return String(error)
   }
 }
+
+// What a compilation leaves for the next refresh to compare.
+const settle = Effect.fnUntraced(function* (
+  outcome: Outcome,
+  stamps: Stamps,
+  read: (kind: Kind, path: string) => Effect.Effect<unknown>,
+) {
+  if (outcome._tag === "Ready") {
+    // Generated outputs now have their committed identities.
+    for (const path of stamps.keys()) {
+      if (isGeneratedPath(path)) {
+        yield* read("file", path)
+      }
+    }
+    return
+  }
+  if (outcome._tag === "Failed") {
+    if (isOutputConflict(outcome.error)) {
+      const { path } = outcome.error
+      // If the competing writer already released its lock, retry at the next refresh.
+      stamps.set(path, { kind: "file", value: stamp(path, "file") ?? null })
+    }
+    return
+  }
+  /* c8 ignore next 2 */
+  return assertUnreachable(outcome)
+})
 
 /**
  * An effect that compiles the feature when a file it last read has changed, and returns the
@@ -61,18 +89,7 @@ export function featureWatcher(root: string) {
         onSuccess: (compilation): Outcome => ({ _tag: "Ready", compilation }),
       }),
     )
-    if (outcome._tag === "Ready") {
-      // Generated outputs now have their committed identities.
-      for (const path of stamps.keys()) {
-        if (isGeneratedPath(path)) {
-          yield* read("file", path)
-        }
-      }
-    } else if (isOutputConflict(outcome.error)) {
-      const { path } = outcome.error
-      // If the competing writer already released its lock, retry at the next refresh.
-      stamps.set(path, { kind: "file", value: stamp(path, "file") ?? null })
-    }
+    yield* settle(outcome, stamps, read)
     const paths = (kind: Kind) =>
       [...stamps].flatMap(([path, was]) => (was.kind === kind ? [path] : []))
     const revision = { ...outcome, watchFiles: paths("file"), watchDirs: paths("directory") }

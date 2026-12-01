@@ -29,9 +29,10 @@ The [feature authoring skill](.agents/skills/effect-ui-tsx/SKILL.md) summarizes 
 
 ## Conventions
 
-- **A folder per concept.** The runtime has `model/`, `controller/`, `component/`, `runtime/` and `checked/`, the types the checker reads views against. The compiler has `source/`, `feature/`, `output/`, `watch/`, `predicates/`, `exceptions/` and one folder per integration. The checker has `translate/`, `mapping/`, `program/`, `report/`, `predicates/`, `exceptions/` and `cli/`.
+- **A folder per concept.** The runtime has `model/`, `controller/`, `component/`, `runtime/` and `checked/`, the types the checker reads views against. The compiler has `source/`, `feature/`, `output/`, `watch/`, `predicates/`, `exceptions/`, `exhaustive/` and one folder per integration. The checker has `translate/`, `mapping/`, `program/`, `report/`, `predicates/`, `exceptions/`, `exhaustive/` and `cli/`.
 - **Imports are rooted at `src/`**, with no extension: `from "src/feature/compile"`. `scripts/rewrite-imports.ts` turns them into relative paths in `dist` after a build.
 - **Every branch and loop body is a block**, even a single `return`. The `curly` lint rule enforces it.
+- **A match returns early.** There is no `switch` and no `else`: each case is an `if` that returns, and a match over a union ends with `return assertUnreachable(value)`, so a member added later is a type error. ESLint enforces both, outside the fixtures that stand for users' views.
 - **One exception per file** in `exceptions/`, named with an `Exception` suffix.
 - **Effect code is named and traceable.** Pipeline steps are `Effect.fn("compiler.step")` or carry a span, conditions on paths and names are predicates in `predicates/`, and the folder convention of a feature is written once in `feature/layout.ts`.
 - **DOM tests run their effects with `runDom`** from `tests/support.ts`, which uses Effect's Node scheduler. Under happy-dom the default scheduler can leave a fiber unwoken, or keep the test process alive, once a feature has a mount, a subscription or a query.

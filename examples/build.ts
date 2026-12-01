@@ -29,12 +29,16 @@ const options: BuildOptions = {
   plugins: [effectUiTsx(features)],
 }
 
-if (process.argv.includes("--serve")) {
+// Serves the examples, rebuilding on change.
+async function serve() {
   const examples = await context(options)
   await examples.watch()
   const { port } = await examples.serve({ servedir: "examples" })
   console.log(`Examples at http://localhost:${port}`)
-} else {
+}
+
+// Builds the examples once, and prerenders the page.
+async function buildOnce() {
   await build({ ...options, minify: true })
   // The same features, bundled for Node, render the page that the browser then hydrates.
   const server = resolve(".cache/prerender.mjs")
@@ -60,3 +64,5 @@ if (process.argv.includes("--serve")) {
   // The card a shared link unfurls into.
   copyFileSync(".github/social-preview.png", "examples/dist/social-preview.png")
 }
+
+await (process.argv.includes("--serve") ? serve() : buildOnce())
