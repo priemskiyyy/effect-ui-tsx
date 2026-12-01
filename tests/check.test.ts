@@ -77,16 +77,19 @@ function temporary(t: TestContext) {
 test("a translation keeps each copied piece of a view on the line it was written on", () => {
   const views = globSync(["examples/**/*.tsx", "apps/tasks/src/**/*.tsx", "tests/**/*.tsx"])
   assert.ok(views.length > 30)
+  const line = (content: string, offset: number) => content.slice(0, offset).split("\n").length
   for (const file of views) {
-    const text = readFileSync(file, "utf8")
-    const { code, mappings } = translate(file, text, jsx)
-    const line = (content: string, offset: number) => content.slice(0, offset).split("\n").length
-    for (const mapping of mappings) {
-      assert.equal(
-        line(code, mapping.generatedStart),
-        line(text, mapping.sourceStart),
-        `${file} at ${mapping.sourceStart}`,
-      )
+    const written = readFileSync(file, "utf8")
+    // As written, and with Windows line endings.
+    for (const text of [written, written.replaceAll("\n", "\r\n")]) {
+      const { code, mappings } = translate(file, text, jsx)
+      for (const mapping of mappings) {
+        assert.equal(
+          line(code, mapping.generatedStart),
+          line(text, mapping.sourceStart),
+          `${file} at ${mapping.sourceStart}`,
+        )
+      }
     }
   }
 })
