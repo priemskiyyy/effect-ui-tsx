@@ -49,3 +49,4 @@ Every export carries a doc comment, so an editor shows the same on hover.
 | `has no files of its own` from `effect-ui-tsx-check`                   | A solution-style tsconfig. Check each project it references instead                                         |
 | The editor does not show what `effect-ui-tsx-check` reports            | Install the VS Code extension, or select the workspace TypeScript, which loads the plugin from the tsconfig |
 | `Cannot find <package>` from `effect-ui-tsx-check --typescript`        | The package named is not installed where the project can find it                                            |
+| `did not answer as effect-ui-tsx-check expects`                        | The project's TypeScript 7 is newer than the checker knows. Update effect-ui-tsx-check                      |

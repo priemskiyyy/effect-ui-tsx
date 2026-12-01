@@ -1,9 +1,10 @@
 import { Effect, Layer, Option } from "effect"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import ts from "typescript"
 import { Engine } from "src/engine/Engine"
 import { ConfigException } from "src/exceptions/ConfigException"
+import { EngineException } from "src/exceptions/EngineException"
 import { isProjectSource } from "src/predicates/sources"
 import { Translations } from "src/program/translations"
 
@@ -98,13 +99,32 @@ const formatHost: ts.FormatDiagnosticsHost = {
 
 /**
  * TypeScript 7, which checks a project in a process of its own through its API. It reads each of
- * the project's files through the checker, which gives it the translation.
+ * the project's files through the checker, which gives it the translation. The API is not stable
+ * yet: one that does not answer as the checker expects fails with an `EngineException` that says
+ * so, instead of being taken for a problem with the project.
  */
-export const typescript7 = (typescript: TypeScript7, version: string) =>
+export const typescript7 = (typescript: TypeScript7, version: string, name = "typescript") =>
   Layer.succeed(Engine, {
     version,
     check: Effect.fn("check.typescript7")(function* (project: string) {
       const path = resolve(project)
+      // TypeScript 7 throws for a missing tsconfig, as for any other failure, so it is not asked.
+      if (!existsSync(path)) {
+        return yield* new ConfigException({ path: project, message: `Cannot read file '${path}'.` })
+      }
+      const api = <A>(call: () => A) =>
+        Effect.try({
+          try: call,
+          catch: (cause) =>
+            new EngineException({
+              typescript: name,
+              message:
+                `${name} ${version} did not answer as effect-ui-tsx-check expects: ${String(cause)}. ` +
+                "The checker is tested with TypeScript 7.0, and a later version may have changed its " +
+                "API: update effect-ui-tsx-check, or report it at " +
+                "https://github.com/priemskiyyy/effect-ui-tsx/issues.",
+            }),
+        })
       // The project's options, once its config is read. TypeScript reads no file of the project
       // before that.
       let options: ts.CompilerOptions = {}
@@ -114,24 +134,29 @@ export const typescript7 = (typescript: TypeScript7, version: string) =>
         return text === undefined ? undefined : translations.read(fileName, text)
       }
       const client = yield* Effect.acquireRelease(
-        Effect.sync(() => new typescript.API({ cwd: dirname(path), fs: { readFile } })),
-        (client) => Effect.sync(() => client.close()),
+        api(() => new typescript.API({ cwd: dirname(path), fs: { readFile } })),
+        (client) => api(() => client.close()).pipe(Effect.ignore),
       )
-      const config = yield* Effect.try({
-        try: () => client.parseConfigFile(path),
-        catch: () => new ConfigException({ path: project, message: `Cannot read file '${path}'.` }),
-      })
+      const config = yield* api(() => client.parseConfigFile(path))
       const { jsxImportSource } = config.options
       options = typeof jsxImportSource === "string" ? { jsxImportSource } : {}
-      const opened = client.updateSnapshot({ openProjects: [path] }).getProject(path)
-      const { program } = yield* Effect.fromNullishOr(opened).pipe(Effect.orDie)
-      const invalid = program.getConfigFileParsingDiagnostics()
-      if (invalid.length > 0) {
+      const program = yield* api(() => {
+        const opened = client.updateSnapshot({ openProjects: [path] }).getProject(path)
+        if (opened === undefined) {
+          throw new Error(`it opened no project for ${path}`)
+        }
+        return opened.program
+      })
+      const invalid = yield* api(() => {
         const text = readFileSync(path, "utf8")
-        const errors = invalid.map((found) => toDiagnostic(found, () => sourceFile(path, text)))
+        return program
+          .getConfigFileParsingDiagnostics()
+          .map((found) => toDiagnostic(found, () => sourceFile(path, text)))
+      })
+      if (invalid.length > 0) {
         return yield* new ConfigException({
           path: project,
-          message: ts.formatDiagnostics(errors, formatHost).trim(),
+          message: ts.formatDiagnostics(invalid, formatHost).trim(),
         })
       }
       // A solution-style config only references other projects, which tsc builds one by one.
@@ -153,19 +178,20 @@ export const typescript7 = (typescript: TypeScript7, version: string) =>
         }
         return files.get(fileName)
       }
-      const found = [
-        ...program.getProgramDiagnostics(),
-        ...program.getSyntacticDiagnostics(),
-        ...program.getGlobalDiagnostics(),
-        ...program.getSemanticDiagnostics(),
-      ]
+      const diagnostics = yield* api(() =>
+        ts.sortAndDeduplicateDiagnostics(
+          [
+            ...program.getProgramDiagnostics(),
+            ...program.getSyntacticDiagnostics(),
+            ...program.getGlobalDiagnostics(),
+            ...program.getSemanticDiagnostics(),
+          ].map((diagnostic) => toDiagnostic(diagnostic, file)),
+        ),
+      )
       yield* Effect.annotateCurrentSpan({
         files: config.fileNames.length,
         views: translations.translated.size,
       })
-      const diagnostics = ts.sortAndDeduplicateDiagnostics(
-        found.map((diagnostic) => toDiagnostic(diagnostic, file)),
-      )
       return { diagnostics, translated: translations.translated }
     }, Effect.scoped),
   })

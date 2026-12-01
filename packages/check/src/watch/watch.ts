@@ -1,7 +1,8 @@
-import { Effect, FileSystem, type Result, Stream } from "effect"
+import { Effect, FileSystem, Result, Stream } from "effect"
 import { dirname, resolve } from "node:path"
 import type { Engine } from "src/engine/Engine"
 import type { ConfigException } from "src/exceptions/ConfigException"
+import type { EngineException } from "src/exceptions/EngineException"
 import { WatchException } from "src/exceptions/WatchException"
 import { isWatched } from "src/predicates/sources"
 import { type CheckResult, checkProjectEffect } from "src/program/check"
@@ -17,12 +18,13 @@ export type Watched =
 
 /**
  * Checks a project, then again each time a file under its directory changes, as `tsc --watch`
- * does. Changes close together start one check, and a change while a check runs replaces it. The
- * stream ends only when the files cannot be watched, with a `WatchException`.
+ * does. Changes close together start one check, and a change while a check runs replaces it. A
+ * project that cannot be read is reported, and watched until it can. The stream ends only when the
+ * files cannot be watched, with a `WatchException`, or TypeScript fails, with an `EngineException`.
  */
 export const watchProject = (
   project: string,
-): Stream.Stream<Watched, WatchException, Engine | FileSystem.FileSystem> =>
+): Stream.Stream<Watched, EngineException | WatchException, Engine | FileSystem.FileSystem> =>
   Stream.unwrap(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
@@ -45,7 +47,8 @@ export const watchProject = (
             Stream.concat(
               Stream.fromEffect(
                 checkProjectEffect(project).pipe(
-                  Effect.result,
+                  Effect.map(Result.succeed),
+                  Effect.catchTag("ConfigException", (error) => Effect.succeed(Result.fail(error))),
                   Effect.map((outcome): Watched => ({ _tag: "Checked", outcome })),
                 ),
               ),

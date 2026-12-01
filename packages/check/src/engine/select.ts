@@ -59,6 +59,6 @@ export const engineFor = (
             message: `${name} ${version} has no API the checker can use.`,
           }),
       })
-      return typescript7(api, version)
+      return typescript7(api, version, name)
     }),
   )

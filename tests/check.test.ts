@@ -7,12 +7,13 @@ import { join } from "node:path"
 import test, { type TestContext } from "node:test"
 import { setTimeout as delay } from "node:timers/promises"
 import { pathToFileURL } from "node:url"
-import { Effect, Exit, Result } from "effect"
+import { Cause, Effect, Exit, Result } from "effect"
 import ts from "typescript"
 import {
   checkProject,
   checkProjectEffect,
   ConfigException,
+  DiagnosticsException,
   Engine,
   engineFor,
   EngineException,
@@ -28,6 +29,8 @@ import {
   type TypeScript7,
 } from "@priemskiyyy/effect-ui-tsx-check"
 import { parseArguments } from "../packages/check/dist/cli/arguments.js"
+import { stopped } from "../packages/check/dist/cli/stopped.js"
+import { UsageException } from "../packages/check/dist/exceptions/UsageException.js"
 import { assertUnreachable } from "../packages/check/dist/exhaustive/assertUnreachable.js"
 import { isIdentifierName } from "../packages/check/dist/predicates/identifiers.js"
 import {
@@ -505,6 +508,50 @@ test("a project is checked with its own TypeScript 7, or with the checker's Type
   await assert.rejects(checkProject(unusable), EngineException)
 })
 
+test("a TypeScript 7 whose API answers otherwise fails with an EngineException that says so", async (t) => {
+  const root = temporary(t)
+  const project = join(root, "tsconfig.json")
+  writeFileSync(project, "{}")
+  writeFileSync(join(root, "a.ts"), "export const a = 1\n")
+  const failure = async (api: unknown) => {
+    const exit = await Effect.runPromiseExit(
+      checkProjectEffect(project).pipe(
+        Effect.provide(typescript7(api as TypeScript7, "7.3.0", "typescript-next")),
+      ),
+    )
+    assert.ok(Exit.isFailure(exit))
+    const error = exit.cause.reasons.find((reason) => reason._tag === "Fail")
+    assert.ok(error?._tag === "Fail" && error.error instanceof EngineException)
+    return error.error.message
+  }
+  let closed = 0
+  const answering = (answers: object) => ({
+    API: class {
+      close() {
+        closed++
+        throw new Error("Already closed.")
+      }
+      parseConfigFile() {
+        return { fileNames: ["a.ts"], options: {} }
+      }
+      constructor() {
+        Object.assign(this, answers)
+      }
+    },
+  })
+  // A method that is gone, and one that answers with nothing.
+  assert.match(
+    await failure({ API: class {} }),
+    /^typescript-next 7\.3\.0 did not answer as effect-ui-tsx-check expects: .*parseConfigFile/,
+  )
+  assert.match(
+    await failure(answering({ updateSnapshot: () => ({ getProject: () => undefined }) })),
+    /it opened no project for .*tsconfig\.json/,
+  )
+  // The process is closed however it answers.
+  assert.equal(closed, 1)
+})
+
 test("a diagnostic of TypeScript 7's API is one of TypeScript 6's", () => {
   const file = ts.createSourceFile("/a/view.ts", "const a = 1", ts.ScriptTarget.Latest)
   const files = (fileName: string) => (fileName === file.fileName ? file : undefined)
@@ -693,6 +740,16 @@ test("the command line takes a project and how to print", async () => {
   }
 })
 
+test("the CLI explains why it stops, and asks for a report of an error it did not expect", () => {
+  assert.equal(stopped(Cause.fail(new UsageException({ message: "Usage." }))), "Usage.")
+  assert.equal(stopped(Cause.fail(new DiagnosticsException({ errors: 1 }))), undefined)
+  assert.equal(stopped(Cause.interrupt()), undefined)
+  const crash = stopped(Cause.die(new Error("Something broke.")))
+  assert.match(crash ?? "", /^effect-ui-tsx-check stopped on an error it did not expect\./)
+  assert.match(crash ?? "", /github\.com\/priemskiyyy\/effect-ui-tsx\/issues/)
+  assert.match(crash ?? "", /Something broke\./)
+})
+
 test("the CLI prints what it found and fails on errors", (t) => {
   const run = (...args: Array<string>) =>
     spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" })
@@ -716,6 +773,23 @@ test("the CLI prints what it found and fails on errors", (t) => {
   const missing = run("-p", join(root, "empty", "tsconfig.json"))
   assert.equal(missing.status, 1)
   assert.match(missing.stderr, /tsconfig\.json/)
+  // A project whose own TypeScript 7 has an API the checker does not know, once and watching.
+  const later = join(root, "later")
+  mkdirSync(join(later, "node_modules/typescript/unstable"), { recursive: true })
+  writeFileSync(
+    join(later, "node_modules/typescript/package.json"),
+    '{ "name": "typescript", "version": "7.3.0" }',
+  )
+  writeFileSync(
+    join(later, "node_modules/typescript/unstable/sync.js"),
+    "exports.API = class API { close() {} }",
+  )
+  writeFileSync(join(later, "tsconfig.json"), "{}")
+  for (const watch of [[], ["--watch"]]) {
+    const changed = run("-p", join(later, "tsconfig.json"), ...watch)
+    assert.equal(changed.status, 1)
+    assert.match(changed.stderr, /typescript 7\.3\.0 did not answer as effect-ui-tsx-check expects/)
+  }
 })
 
 test("the CLI watches a project, and checks it again as its files change", async (t) => {

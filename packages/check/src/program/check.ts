@@ -26,7 +26,7 @@ export type CheckError = ConfigException | EngineException
  */
 export const checkProjectEffect: (
   project: string,
-) => Effect.Effect<CheckResult, ConfigException, Engine> = Effect.fn("check.project")(function* (
+) => Effect.Effect<CheckResult, CheckError, Engine> = Effect.fn("check.project")(function* (
   project: string,
 ) {
   const engine = yield* Engine

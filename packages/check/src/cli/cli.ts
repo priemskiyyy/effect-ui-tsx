@@ -2,9 +2,9 @@
 import { NodeFileSystem, NodeRuntime } from "@effect/platform-node"
 import { Console, Effect, Stream } from "effect"
 import { parseArguments } from "src/cli/arguments"
+import { stopped } from "src/cli/stopped"
 import { DiagnosticsException } from "src/exceptions/DiagnosticsException"
 import { engineFor } from "src/engine/select"
-import { assertUnreachable } from "src/exhaustive/assertUnreachable"
 import { checkProjectEffect } from "src/program/check"
 import { formatDiagnostics, formatWatched, isError } from "src/report/format"
 import { watchProject } from "src/watch/watch"
@@ -41,23 +41,13 @@ const program = Effect.gen(function* () {
   }
 })
 
+// Effect's own report of a failure is replaced by the CLI's, which explains each failure it knows,
+// and asks for a report of any error it did not expect.
 NodeRuntime.runMain(
   program.pipe(
-    Effect.tapError((error) => {
-      if (error._tag === "DiagnosticsException") {
-        // Already printed, with tsc's summary.
-        return Effect.void
-      }
-      if (
-        error._tag === "ConfigException" ||
-        error._tag === "EngineException" ||
-        error._tag === "UsageException" ||
-        error._tag === "WatchException"
-      ) {
-        return Console.error(error.message)
-      }
-      /* c8 ignore next 2 */
-      return assertUnreachable(error)
+    Effect.tapCause((cause) => {
+      const explained = stopped(cause)
+      return explained === undefined ? Effect.void : Console.error(explained)
     }),
   ),
   { disableErrorReporting: true },

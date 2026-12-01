@@ -68,6 +68,8 @@ It reads the tsconfig as `tsc -p` does, checks every file in it, and prints diag
 
 The project's own TypeScript, when it is TypeScript 7 or later: the checker runs it through its API, in a process of its own, and gives it each file translated. It is several times faster, and it checks Effect UI's declarations in full. A project on an older TypeScript, or with none, is checked with the checker's own TypeScript 6, which needs `skipLibCheck` for Effect UI's declarations, as `tsc` 6 does.
 
+TypeScript 7's API is not stable yet. A later version whose API answers otherwise is an error that says so, and updating the checker fixes it.
+
 `--typescript <package>` names another package, found from the project, such as TypeScript 7 installed under an alias: `effect-ui-tsx-check --typescript typescript-7`. `checkProject(path, { typescript })` takes the same. A package that is named and cannot be found is an error.
 
 `translate(fileName, text, compilerOptions)` returns the translation and where each piece of it came from. `@priemskiyyy/effect-ui-tsx-check/translate` exports it on its own, with `toSource`, for an editor plugin or a script.

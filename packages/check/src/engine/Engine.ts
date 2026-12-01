@@ -1,6 +1,7 @@
 import { Context, type Effect } from "effect"
 import type ts from "typescript"
 import type { ConfigException } from "src/exceptions/ConfigException"
+import type { EngineException } from "src/exceptions/EngineException"
 import type { Translated } from "src/program/translations"
 
 /** What a TypeScript found in a project, read the way the checker reads it. */
@@ -17,7 +18,10 @@ export class Engine extends Context.Service<
   {
     /** The version of TypeScript it runs. */
     readonly version: string
-    /** Checks the project of a tsconfig.json. */
-    readonly check: (project: string) => Effect.Effect<Found, ConfigException>
+    /**
+     * Checks the project of a tsconfig.json. A project that cannot be read fails with a
+     * `ConfigException`, and a TypeScript that fails while it checks with an `EngineException`.
+     */
+    readonly check: (project: string) => Effect.Effect<Found, ConfigException | EngineException>
   }
 >()("effect-ui-tsx-check/Engine") {}
