@@ -14,3 +14,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      # The VS Code extension, for trying it from a pull request before it is published.
+      - run: pnpm package:vscode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: effect-ui-tsx-vscode
+          path: packages/vscode/dist/effect-ui-tsx.vsix
+          if-no-files-found: error
