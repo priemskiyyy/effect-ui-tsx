@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // effect-ui-tsx-check runs on TypeScript 6, which needs this for Effect UI's declarations.
+    "skipLibCheck": true
+  }
+}

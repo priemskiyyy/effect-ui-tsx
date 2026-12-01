@@ -8,6 +8,9 @@
       "path": "packages/compiler"
     },
     {
+      "path": "packages/check"
+    },
+    {
       "path": "packages/lint-rules"
     },
     {

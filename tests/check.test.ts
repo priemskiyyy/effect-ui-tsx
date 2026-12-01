@@ -1,0 +1,432 @@
+import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import test, { type TestContext } from "node:test"
+import { Effect, Exit } from "effect"
+import ts from "typescript"
+import {
+  checkProject,
+  checkProjectEffect,
+  ConfigException,
+  formatDiagnostics,
+  isError,
+  summary,
+  toSource,
+  translate,
+  type Mapping,
+} from "@priemskiyyy/effect-ui-tsx-check"
+import { parseArguments } from "../packages/check/dist/cli/arguments.js"
+import { isIdentifierName } from "../packages/check/dist/predicates/identifiers.js"
+import { checkedSpecifier, usesEffectUiJsx } from "../packages/check/dist/predicates/sources.js"
+import { sourceDiagnostics } from "../packages/check/dist/program/diagnostics.js"
+import { jsxText } from "../packages/check/dist/translate/text.js"
+import { Writer } from "../packages/check/dist/translate/writer.js"
+
+const cli = new URL("../packages/check/dist/cli/cli.js", import.meta.url).pathname
+const fixture = (name: string) =>
+  new URL(`fixtures/check/${name}/tsconfig.json`, import.meta.url).pathname
+// The code added after the last line of a translation.
+const added = (names = { jsx: "__jsx", context: "__context" }, loose = true) =>
+  `\nimport * as ${names.jsx} from "effect-ui-tsx/checked/jsx-runtime"\n` +
+  (loose ? `declare const ${names.context}: ${names.jsx}.Loose\n` : "")
+const translated = (text: string) => translate("view.tsx", text).code
+
+function temporary(t: TestContext) {
+  const path = mkdtempSync(join(tmpdir(), "effect-ui-tsx-check-"))
+  t.after(() => rmSync(path, { recursive: true, force: true }))
+  return path
+}
+
+test("a translation keeps each copied piece of a view on the line it was written on", () => {
+  const views = globSync(["examples/**/*.tsx", "apps/tasks/src/**/*.tsx", "tests/**/*.tsx"])
+  assert.ok(views.length > 30)
+  for (const file of views) {
+    const text = readFileSync(file, "utf8")
+    const { code, mappings } = translate(file, text)
+    const line = (content: string, offset: number) => content.slice(0, offset).split("\n").length
+    for (const mapping of mappings) {
+      assert.equal(
+        line(code, mapping.generatedStart),
+        line(text, mapping.sourceStart),
+        `${file} at ${mapping.sourceStart}`,
+      )
+    }
+  }
+})
+
+test("each attribute becomes a property of the element's props", () => {
+  assert.equal(
+    translated(
+      `const a = <div class="x" id={y} disabled aria-busy={busy} xlink:href="#a" title="a\\b" {...rest} slot=<b /> />`,
+    ),
+    `const a = __jsx.el(__context, "div", { class: "x", id: y, disabled: true, "aria-busy": busy, "xlink:href": "#a", title: "a\\\\b", ...rest, slot: __jsx.el(__context, "b", {}),})` +
+      added(),
+  )
+  // TypeScript itself reports the empty expression.
+  assert.equal(
+    translated(`const a = <div title={} />`),
+    `const a = __jsx.el(__context, "div", { title: undefined,})` + added(),
+  )
+})
+
+test("children become arguments, and a comment between them stays on its line", () => {
+  const text = [
+    "const a = (",
+    "  <p>",
+    "    Hello {name}",
+    "    {/* @ts-expect-error note */}",
+    "    <b>!</b>",
+    "    {...items}",
+    '    {(host) => host.em("x")}',
+    "  </p>",
+    ")",
+  ].join("\n")
+  assert.equal(
+    translated(text),
+    [
+      "const a = (",
+      '  __jsx.el(__context, "p", {}',
+      ', "Hello ", name',
+      "/* @ts-expect-error note */",
+      ', __jsx.el(__context, "b", {}, "!")',
+      ", ...items",
+      ', __jsx.build(__context, (host) => host.em("x"))',
+      ")",
+      ")",
+    ].join("\n") + added(),
+  )
+})
+
+test("a component or function view takes its children as the children prop", () => {
+  assert.equal(
+    translated(
+      'const a = <Panel key="p">\n  <p>one</p>\n</Panel>\nconst b = <Panel>\n  one {two}\n</Panel>\nconst c = <Panel />\nconst d = <Panel>{...rest}</Panel>',
+    ),
+    'const a = __jsx.tag(__context, Panel, { key: "p",\n children: __jsx.el(__context, "p", {}, "one")\n})\n' +
+      'const b = __jsx.tag(__context, Panel, {\n children: ["one ", two\n]})\n' +
+      "const c = __jsx.tag(__context, Panel, {})\n" +
+      "const d = __jsx.tag(__context, Panel, { children: [...rest]})" +
+      added(),
+  )
+})
+
+test("a tag name chooses the element function", () => {
+  assert.equal(
+    translated(
+      `const a = <><my-element a="1" /><svg:rect /><this /><this.Item /><parts.Item x={1} /><List<string> items={[]} /></>`,
+    ),
+    `const a = __jsx.fragment(__context, __jsx.custom(__context, "my-element", { a: "1",}), __jsx.el(__context, "svg:rect", {}), __jsx.tag(__context, this, {}), __jsx.tag(__context, this.Item, {}), __jsx.tag(__context, parts.Item, { x: 1,}), __jsx.tag(__context, List, { items: [],}))` +
+      added(),
+  )
+})
+
+test("a feature's view gains its context, and keeps its annotation on its line", () => {
+  assert.equal(
+    translated(
+      'import { type View } from "./module"\nexport const V: View<typeof c> = ({ state }) => <p>{state.x}</p>',
+    ),
+    'import { type View } from "./module"\n' +
+      'export const V = __jsx.view<View<typeof c>>()( ({ state }, __context) => __jsx.el(__context, "p", {}, state.x))' +
+      added(undefined, false),
+  )
+  assert.equal(
+    translated(
+      [
+        'import { component as make, type View as Shown } from "effect-ui-tsx"',
+        'export const C = make({ name: "C", controller: c, view: () => <p /> })',
+        'export const D = make({ name: "D", controller: c, view: props => <p /> })',
+        'export const E = make({ name: "E", controller: c, view: function (props) { return <p /> } })',
+        "export const F: Shown<",
+        "  typeof c",
+        "> = function () { return <p /> }",
+      ].join("\n"),
+    ),
+    [
+      'import { component as make, type View as Shown } from "effect-ui-tsx"',
+      'export const C = make({ name: "C", controller: c, view: (__props, __context) => __jsx.el(__context, "p", {}) })',
+      'export const D = make({ name: "D", controller: c, view: (props, __context) => __jsx.el(__context, "p", {}) })',
+      'export const E = make({ name: "E", controller: c, view: function (props, __context) { return __jsx.el(__context, "p", {}) } })',
+      "export const F = __jsx.view<Shown<",
+      "  typeof c",
+      '>>()( function (__props, __context) { return __jsx.el(__context, "p", {}) })',
+    ].join("\n") + added(undefined, false),
+  )
+})
+
+test("other functions keep their parameters, and markup in them is loose", () => {
+  const text = [
+    'import { component } from "effect-ui-tsx"',
+    'import { View } from "elsewhere"',
+    "const a = component({ view: (props, host) => <p /> })",
+    "const b = component({ view: (...all) => <p /> })",
+    "const c = other({ view: () => <p /> })",
+    "const d = component(options, { view: () => <p /> })",
+    'const e = component({ "view": () => <p /> })',
+    "const f: View = () => <p />",
+    "const g: Other.View = () => <p />",
+  ].join("\n")
+  assert.equal(translated(text), text.replaceAll("<p />", '__jsx.el(__context, "p", {})') + added())
+})
+
+test("a file without JSX, or that does not parse, is left as it is", () => {
+  for (const text of ["const a = 1", "const a = <div"]) {
+    assert.deepEqual(translate("view.tsx", text), {
+      code: text,
+      mappings: [{ _tag: "Copy", sourceStart: 0, generatedStart: 0, length: text.length }],
+    })
+  }
+})
+
+test("added names never collide with the file's own", () => {
+  assert.equal(
+    translated("const __jsx = 1, __jsx1 = 2, __context = 3\nconst a = <p />"),
+    'const __jsx = 1, __jsx1 = 2, __context = 3\nconst a = __jsx2.el(__context1, "p", {})' +
+      added({ jsx: "__jsx2", context: "__context1" }),
+  )
+})
+
+test("JSX text renders as JSX compilers render it", () => {
+  assert.equal(jsxText("Hello"), "Hello")
+  assert.equal(jsxText("Hello "), "Hello ")
+  assert.equal(jsxText("\n    Clicked "), "Clicked ")
+  assert.equal(jsxText("one\n   two  \n\n  three"), "one two three")
+})
+
+test("a property name is quoted unless it is an identifier name", () => {
+  for (const name of ["onClick", "$x", "_y", "ünïcode"]) {
+    assert.ok(isIdentifierName(name), name)
+  }
+  for (const name of ["", "aria-busy", "xlink:href", "1st"]) {
+    assert.ok(!isIdentifierName(name), name)
+  }
+})
+
+test("a range of a translation maps back to where it came from", () => {
+  const mappings: ReadonlyArray<Mapping> = [
+    { _tag: "Copy", sourceStart: 100, generatedStart: 0, length: 10 },
+    { _tag: "Span", sourceStart: 50, sourceLength: 4, generatedStart: 10, generatedLength: 30 },
+    { _tag: "Span", sourceStart: 60, sourceLength: 2, generatedStart: 15, generatedLength: 5 },
+    { _tag: "Span", sourceStart: 70, sourceLength: 3, generatedStart: 12, generatedLength: 20 },
+  ]
+  assert.deepEqual(toSource(mappings, { start: 2, length: 3 }), { start: 102, length: 3 })
+  // A range that runs past its copy is cut at the copy's end.
+  assert.deepEqual(toSource(mappings, { start: 8, length: 9 }), { start: 108, length: 2 })
+  // Written code maps to the innermost stretch it replaced, whichever order they were recorded in.
+  assert.deepEqual(toSource(mappings, { start: 16, length: 1 }), { start: 60, length: 2 })
+  assert.deepEqual(toSource(mappings, { start: 13, length: 1 }), { start: 70, length: 3 })
+  assert.deepEqual(toSource(mappings, { start: 11, length: 1 }), { start: 50, length: 4 })
+  assert.equal(toSource(mappings, { start: 45, length: 1 }), undefined)
+})
+
+test("a copy that continues the last one extends it", () => {
+  const writer = new Writer("abcdef")
+  writer.copy(0, 2)
+  writer.copy(2, 2)
+  writer.copy(2, 4)
+  writer.write("-")
+  writer.copy(4, 6)
+  assert.deepEqual(writer.result(), {
+    code: "abcd-ef",
+    mappings: [
+      { _tag: "Copy", sourceStart: 0, generatedStart: 0, length: 4 },
+      { _tag: "Copy", sourceStart: 4, generatedStart: 5, length: 2 },
+    ],
+  })
+})
+
+test("only effect-ui-tsx's JSX is translated, and only a project's own imports are redirected", () => {
+  const options = { jsxImportSource: "effect-ui-tsx" }
+  assert.ok(usesEffectUiJsx("a.tsx", "<p />", options))
+  assert.ok(!usesEffectUiJsx("a.ts", "", options))
+  assert.ok(!usesEffectUiJsx("a.tsx", "/** @jsxImportSource react */", options))
+  assert.ok(usesEffectUiJsx("a.tsx", "/** @jsxImportSource effect-ui-tsx */", {}))
+  assert.ok(!usesEffectUiJsx("a.tsx", "", {}))
+  assert.equal(checkedSpecifier("effect-ui-tsx", "/a/view.tsx"), "effect-ui-tsx/checked")
+  assert.equal(
+    checkedSpecifier("effect-ui-tsx/jsx-runtime", "/a/view.tsx"),
+    "effect-ui-tsx/checked/jsx-runtime",
+  )
+  assert.equal(
+    checkedSpecifier("effect-ui-tsx/jsx-dev-runtime", "/a/view.ts"),
+    "effect-ui-tsx/checked/jsx-runtime",
+  )
+  assert.equal(checkedSpecifier("effect", "/a/view.tsx"), "effect")
+  for (const declaration of ["/a/lib.d.ts", "/a/lib.d.mts", "/a/lib.d.cts", "/a/styles.d.css.ts"]) {
+    assert.equal(checkedSpecifier("effect-ui-tsx", declaration), "effect-ui-tsx")
+  }
+})
+
+test("requirements are inferred through views, with nothing declared", async () => {
+  const result = await checkProject(fixture("inferred"))
+  assert.deepEqual(result.diagnostics, [])
+  assert.ok(result.translated.some((file) => file.endsWith("inferred/page.tsx")))
+  assert.ok(result.translated.some((file) => file.endsWith("search/view/SearchView.tsx")))
+})
+
+test("each mistake is reported where it was written", async () => {
+  const { diagnostics } = await checkProject(fixture("mistakes"))
+  const reported = diagnostics.map((diagnostic) => {
+    const { line, character } = diagnostic.file!.getLineAndCharacterOfPosition(diagnostic.start!)
+    const text = ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")
+    return {
+      at: `${line + 1}:${character + 1}`,
+      code: diagnostic.code,
+      ends: text.split("\n").at(-1)!.trim(),
+    }
+  })
+  assert.deepEqual(reported, [
+    { at: "15:13", code: 2322, ends: `Type '"increment"' is not assignable to type '"setText"'.` },
+    {
+      at: "16:13",
+      code: 2561,
+      ends: reported[1]!.ends.startsWith(
+        "Object literal may only specify known properties, but 'onClik'",
+      )
+        ? reported[1]!.ends
+        : "",
+    },
+    { at: "17:24", code: 2339, ends: "Property 'valeu' does not exist on type 'InputPayload'." },
+    { at: "30:16", code: 2379, ends: "Type 'SearchCatalog' is not assignable to type 'never'." },
+  ])
+  assert.match(reported[1]!.ends, /Did you mean to write 'onClick'\?$/)
+  assert.equal(diagnostics[0]!.file!.text, readFileSync(diagnostics[0]!.file!.fileName, "utf8"))
+})
+
+test("a project that cannot be read fails with a ConfigException", async (t) => {
+  const root = temporary(t)
+  const failure = async (config: string) => {
+    const exit = await Effect.runPromiseExit(checkProjectEffect(config))
+    assert.ok(Exit.isFailure(exit))
+    const error = exit.cause.reasons.find((reason) => reason._tag === "Fail")
+    assert.ok(error?._tag === "Fail" && error.error instanceof ConfigException)
+    return error.error.message
+  }
+  assert.match(await failure(join(root, "missing.json")), /missing\.json/)
+  writeFileSync(join(root, "options.json"), '{ "compilerOptions": { "strictest": true } }')
+  assert.match(await failure(join(root, "options.json")), /strictest/)
+  writeFileSync(join(root, "solution.json"), '{ "files": [], "references": [{ "path": "./a" }] }')
+  assert.match(await failure(join(root, "solution.json")), /has no files of its own/)
+  await assert.rejects(checkProject(join(root, "missing.json")), ConfigException)
+})
+
+test("a listed file that does not exist is reported as tsc reports it", async (t) => {
+  const root = temporary(t)
+  writeFileSync(join(root, "tsconfig.json"), '{ "files": ["missing.tsx"] }')
+  const { diagnostics } = await checkProject(join(root, "tsconfig.json"))
+  assert.deepEqual(
+    diagnostics.map((diagnostic) => diagnostic.code),
+    [6053],
+  )
+})
+
+test("diagnostics outside a translation keep their place, and inside one move back", () => {
+  const text = "const a = <p />"
+  const translation = translate("/a/view.tsx", text)
+  const file = ts.createSourceFile("/a/view.tsx", translation.code, ts.ScriptTarget.Latest)
+  const other = ts.createSourceFile("/a/other.ts", "const b = 1", ts.ScriptTarget.Latest)
+  const diagnostic = (at: ts.SourceFile | undefined, start: number | undefined) => ({
+    category: ts.DiagnosticCategory.Error,
+    code: 1,
+    messageText: "message",
+    file: at,
+    start,
+    length: 1,
+  })
+  const translated = new Map([["/a/view.tsx", { text, translation }]])
+  const [global, elsewhere, inside, added, positionless, lengthless] = sourceDiagnostics(
+    [
+      diagnostic(undefined, undefined),
+      diagnostic(other, 6),
+      {
+        ...diagnostic(file, translation.code.indexOf('"p"')),
+        relatedInformation: [diagnostic(file, 0), diagnostic(other, 0)],
+      },
+      diagnostic(file, translation.code.indexOf("import")),
+      diagnostic(file, undefined),
+      { ...diagnostic(file, translation.code.indexOf('"p"')), length: undefined },
+    ],
+    translated,
+  )
+  assert.equal(global!.file, undefined)
+  assert.equal(elsewhere!.file, other)
+  assert.equal(elsewhere!.start, 6)
+  assert.equal(inside!.file!.text, text)
+  assert.deepEqual([inside!.start, inside!.length], [11, 1])
+  assert.equal(inside!.relatedInformation![0]!.file!.text, text)
+  assert.equal(inside!.relatedInformation![1]!.file, other)
+  // Code the checker added has no source, so it is reported at the start of the file.
+  assert.deepEqual([added!.start, added!.length], [0, 0])
+  assert.equal(added!.file, inside!.file)
+  assert.equal(positionless!.start, undefined)
+  // A position in written code maps to the whole stretch it replaced, here the tag name.
+  assert.deepEqual([lengthless!.start, lengthless!.length], [11, 1])
+})
+
+test("diagnostics print as tsc prints them", () => {
+  const file = ts.createSourceFile("/a/view.tsx", "const a = 1\n", ts.ScriptTarget.Latest)
+  const error = (at: ts.SourceFile | undefined, code = 2322): ts.Diagnostic => ({
+    category: ts.DiagnosticCategory.Error,
+    code,
+    messageText: "Wrong.",
+    file: at,
+    start: at && 6,
+    length: at && 1,
+  })
+  const other = ts.createSourceFile("/a/other.ts", "const b = 1\n", ts.ScriptTarget.Latest)
+  const warning: ts.Diagnostic = { ...error(file), category: ts.DiagnosticCategory.Warning }
+  assert.equal(summary([]), "")
+  assert.equal(summary([warning]), "")
+  assert.equal(summary([error(file)]), "\nFound 1 error.\n")
+  assert.equal(summary([error(undefined)]), "\nFound 1 error.\n")
+  assert.equal(summary([error(file), error(file)]), "\nFound 2 errors.\n")
+  assert.equal(summary([error(file), error(other)]), "\nFound 2 errors in 2 files.\n")
+  assert.ok(isError(error(file)) && !isError(warning))
+  const plain = formatDiagnostics([error(file)], { pretty: false, currentDirectory: "/a" })
+  assert.equal(plain, "view.tsx(1,7): error TS2322: Wrong.\n\nFound 1 error.\n")
+  const pretty = formatDiagnostics([error(file)], { pretty: true, currentDirectory: "/a" })
+  // Pretty output is colored, with ANSI escapes.
+  assert.ok(pretty.includes("\u001b["))
+  assert.match(pretty, /const a = 1/)
+})
+
+test("the command line takes a project and how to print", async () => {
+  const parse = (args: ReadonlyArray<string>, terminal = false) =>
+    Effect.runPromiseExit(parseArguments(args, terminal))
+  assert.deepEqual(await parse([]), Exit.succeed({ project: "tsconfig.json", pretty: false }))
+  assert.deepEqual(await parse([], true), Exit.succeed({ project: "tsconfig.json", pretty: true }))
+  assert.deepEqual(
+    await parse(["-p", "a.json", "--pretty"]),
+    Exit.succeed({ project: "a.json", pretty: true }),
+  )
+  assert.deepEqual(
+    await parse(["--project", "b.json", "--no-pretty"], true),
+    Exit.succeed({ project: "b.json", pretty: false }),
+  )
+  for (const args of [["--project"], ["--watch"]]) {
+    const exit = await parse(args)
+    assert.ok(Exit.isFailure(exit))
+    assert.match(String(exit.cause), /UsageException/)
+  }
+})
+
+test("the CLI prints what it found and fails on errors", (t) => {
+  const run = (...args: Array<string>) =>
+    spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" })
+  const mistakes = run("-p", fixture("mistakes"), "--no-pretty")
+  assert.equal(mistakes.status, 1)
+  assert.match(mistakes.stdout, /mistakes\.tsx\(15,13\): error TS2322/)
+  assert.match(mistakes.stdout, /Found 4 errors\./)
+  const clean = run("--project", fixture("inferred"))
+  assert.equal(clean.status, 0)
+  assert.equal(clean.stdout, "")
+  const usage = run("--watch")
+  assert.equal(usage.status, 1)
+  assert.match(usage.stderr, /Usage: effect-ui-tsx-check/)
+  const root = temporary(t)
+  mkdirSync(join(root, "empty"))
+  const missing = run("-p", join(root, "empty", "tsconfig.json"))
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /tsconfig\.json/)
+})

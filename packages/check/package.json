@@ -1,0 +1,49 @@
+{
+  "name": "@priemskiyyy/effect-ui-tsx-check",
+  "version": "0.1.0",
+  "description": "Type-checks effect-ui-tsx views the way TypeScript checks builder code: what a view requires and sends is inferred through JSX.",
+  "keywords": [
+    "effect",
+    "effect-ui",
+    "jsx",
+    "tsx",
+    "typecheck"
+  ],
+  "homepage": "https://github.com/priemskiyyy/effect-ui-tsx/tree/main/packages/check#readme",
+  "bugs": "https://github.com/priemskiyyy/effect-ui-tsx/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/priemskiyyy/effect-ui-tsx.git",
+    "directory": "packages/check"
+  },
+  "bin": {
+    "effect-ui-tsx-check": "./bin/effect-ui-tsx-check.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "prepack": "cp ../../LICENSE ."
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.1.7",
+    "effect": "4.1.7",
+    "typescript": "6.0.3"
+  },
+  "peerDependencies": {
+    "effect-ui-tsx": "workspace:^"
+  }
+}

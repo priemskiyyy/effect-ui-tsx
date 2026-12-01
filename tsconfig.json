@@ -12,5 +12,6 @@
     "types": ["node"],
     "moduleSuffixes": [".effect-ui", ""]
   },
-  "include": ["examples", "scripts", "tests", "*.config.ts"]
+  "include": ["examples", "scripts", "tests", "*.config.ts"],
+  "exclude": ["tests/fixtures/check"]
 }
