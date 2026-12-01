@@ -40,7 +40,7 @@
     }
   },
   "scripts": {
-    "prepack": "cp ../../README.md ../../LICENSE ."
+    "prepack": "node ../../scripts/prepack.ts README.md LICENSE"
   },
   "devDependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560",

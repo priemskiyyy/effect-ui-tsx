@@ -16,6 +16,7 @@ import {
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test, { type TestContext } from "node:test"
+import { fileURLToPath } from "node:url"
 import type { PluginBuild, OnLoadArgs } from "esbuild"
 import type ts from "typescript"
 import { Effect, Exit, FileSystem, PlatformError } from "effect"
@@ -37,7 +38,7 @@ import { requireViewExport } from "../packages/compiler/dist/source/view.js"
 
 const featureName = (source: ts.SourceFile) => moduleDeclaration(source).name
 const example = new URL("../examples/filter-field/", import.meta.url)
-const cli = new URL("../packages/compiler/dist/cli/cli.js", import.meta.url).pathname
+const cli = fileURLToPath(new URL("../packages/compiler/dist/cli/cli.js", import.meta.url))
 function fixture(t: TestContext) {
   const path = mkdtempSync(join(tmpdir(), "effect-ui-tsx-"))
   t.after(() => rmSync(path, { recursive: true, force: true }))

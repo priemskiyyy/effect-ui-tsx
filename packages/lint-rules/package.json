@@ -30,7 +30,7 @@
     "access": "public"
   },
   "scripts": {
-    "prepack": "cp ../../LICENSE ."
+    "prepack": "node ../../scripts/prepack.ts LICENSE"
   },
   "dependencies": {
     "@typescript-eslint/types": "8.74.0"

@@ -6,7 +6,7 @@ import { createRequire } from "node:module"
 import { join } from "node:path"
 import test, { type TestContext } from "node:test"
 import { setTimeout as delay } from "node:timers/promises"
-import { pathToFileURL } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { Cause, Effect, Exit, Result } from "effect"
 import ts from "typescript"
 import {
@@ -43,9 +43,9 @@ import { sourceDiagnostics } from "../packages/check/dist/program/diagnostics.js
 import { jsxText } from "../packages/check/dist/translate/text.js"
 import { Writer } from "../packages/check/dist/translate/writer.js"
 
-const cli = new URL("../packages/check/dist/cli/cli.js", import.meta.url).pathname
+const cli = fileURLToPath(new URL("../packages/check/dist/cli/cli.js", import.meta.url))
 const fixture = (name: string) =>
-  new URL(`fixtures/check/${name}/tsconfig.json`, import.meta.url).pathname
+  fileURLToPath(new URL(`fixtures/check/${name}/tsconfig.json`, import.meta.url))
 // The code added after the last line of a translation.
 const added = (names = { jsx: "__jsx", context: "__context" }, loose = true) =>
   `\nimport * as ${names.jsx} from "effect-ui-tsx/checked/jsx-runtime"\n` +

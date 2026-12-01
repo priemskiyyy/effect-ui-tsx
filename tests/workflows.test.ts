@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from "node:fs"
 import { join } from "node:path"
-import { pathToFileURL } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import test, { type TestContext } from "node:test"
 import { setTimeout as delay } from "node:timers/promises"
 import { build, context, type BuildResult } from "esbuild"
@@ -339,7 +339,7 @@ test("the editor watcher bootstraps, recovers, and updates inferred actions on s
   const source = readFileSync(view, "utf8")
   rmSync(view)
   const cli = new URL("../packages/compiler/dist/cli/cli.js", import.meta.url)
-  const proc = spawn(process.execPath, [cli.pathname, "--watch", root], {
+  const proc = spawn(process.execPath, [fileURLToPath(cli), "--watch", root], {
     stdio: ["ignore", "pipe", "pipe"],
   })
   const exited = once(proc, "exit")

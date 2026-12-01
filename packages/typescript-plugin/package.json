@@ -30,7 +30,7 @@
     "access": "public"
   },
   "scripts": {
-    "prepack": "cp ../../LICENSE ."
+    "prepack": "node ../../scripts/prepack.ts LICENSE"
   },
   "dependencies": {
     "@priemskiyyy/effect-ui-tsx-check": "workspace:^",

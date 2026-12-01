@@ -4,7 +4,11 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -15,8 +19,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       # The VS Code extension, for trying it from a pull request before it is published.
-      - run: pnpm package:vscode
-      - uses: actions/upload-artifact@v4
+      - if: matrix.os == 'ubuntu-latest'
+        run: pnpm package:vscode
+      - if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
         with:
           name: effect-ui-tsx-vscode
           path: packages/vscode/dist/effect-ui-tsx.vsix

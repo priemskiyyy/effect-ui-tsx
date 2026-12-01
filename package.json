@@ -6,7 +6,7 @@
     "#support": "./tests/support.ts"
   },
   "scripts": {
-    "build": "rm -rf packages/*/dist && node node_modules/typescript-check/bin/tsc -b tsconfig.build.json && node scripts/rewrite-imports.ts",
+    "build": "node scripts/clean.ts && node node_modules/typescript-check/bin/tsc -b tsconfig.build.json && node scripts/rewrite-imports.ts",
     "generate": "pnpm build && node packages/compiler/dist/cli/cli.js examples/clock examples/dashboard examples/facts examples/filter-field examples/filtered-list examples/log examples/panel examples/preferences examples/todos examples/search examples/site",
     "dev": "pnpm build && node examples/build.ts --serve",
     "build:examples": "pnpm build && node examples/build.ts",

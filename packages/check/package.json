@@ -40,7 +40,7 @@
     "access": "public"
   },
   "scripts": {
-    "prepack": "cp ../../LICENSE ."
+    "prepack": "node ../../scripts/prepack.ts LICENSE"
   },
   "dependencies": {
     "@effect/platform-node": "4.1.7",
