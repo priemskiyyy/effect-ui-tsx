@@ -77,6 +77,18 @@ The TypeScript that checks a project is an `Engine`, a service the checker is gi
 
 Both give the same diagnostics, and every project test runs on both.
 
+## What it costs
+
+Checking a view against its own feature's message costs more than checking it against one type for every feature. `pnpm stress:check` generates a project that infers requirements: 200 features in a chain, each with a service of its own, a view nested 12 deep that shows the next, and a view of 300 rows. On an Apple M-series laptop:
+
+| Check                          | Time  |
+| ------------------------------ | ----- |
+| `tsc`, TypeScript 7            | 0.4 s |
+| The checker, with TypeScript 7 | 3.8 s |
+| The checker, with TypeScript 6 | 6.7 s |
+
+The time grows with the number of elements, about 1 ms each with TypeScript 7, and translating takes a few percent of it. Nesting does not reach TypeScript's limits: views nested 50 deep check, and with the deepest feature's Layer left out, the checker names its service at the root, 200 features up.
+
 ## In the editor
 
 The [TypeScript plugin](../packages/typescript-plugin/README.md) is built on [Volar](https://volarjs.dev), as the plugins of Vue and Svelte are. tsserver reads each file as its translation. Diagnostics are moved by the checker's mapping, so the editor and the CLI never disagree. Completion, hover, navigation and rename work in the text the translation copied, and a view is formatted as it was written. The [VS Code extension](../packages/vscode/README.md) brings the plugin to VS Code's own TypeScript, so a project needs no setup.

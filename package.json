@@ -18,6 +18,7 @@
     "check": "pnpm typecheck && pnpm format:check && pnpm lint && pnpm test",
     "build:app": "pnpm build && pnpm --filter tasks-example build",
     "package:vscode": "pnpm build && node scripts/vscode-extension/package.ts",
+    "stress:check": "pnpm build && node scripts/stress-check.ts",
     "dev:app": "pnpm build && pnpm --filter tasks-example dev",
     "dev:react": "pnpm build && pnpm --filter react-host-example dev"
   },
