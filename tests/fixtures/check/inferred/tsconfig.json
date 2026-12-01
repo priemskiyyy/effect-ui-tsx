@@ -1,5 +1,12 @@
 {
   "extends": "../../../../tsconfig.check.json",
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "@priemskiyyy/effect-ui-tsx-typescript-plugin"
+      }
+    ]
+  },
   "include": ["."],
   "exclude": []
 }
