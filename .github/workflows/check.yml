@@ -8,25 +8,30 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        node: [24]
+        include:
+          # The oldest Node the tools declare, as @effect/platform-node needs it.
+          - os: ubuntu-latest
+            node: 22.19.0
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: ${{ matrix.node }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - if: matrix.os == 'ubuntu-latest'
+      - if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: pnpm check
-      # The same checks, with coverage measured on Linux alone: Windows cannot stop a process
-      # gently, and a child process ended at once writes no coverage.
-      - if: matrix.os == 'windows-latest'
+      # The same checks on Windows and the oldest Node, with coverage measured once, above. Windows
+      # cannot stop a process gently, and a child process ended at once writes no coverage.
+      - if: matrix.os == 'windows-latest' || matrix.node != 24
         run: pnpm typecheck && pnpm format:check && pnpm lint && pnpm generate && node --test "tests/*.test.ts"
       # The VS Code extension, for trying it from a pull request before it is published.
-      - if: matrix.os == 'ubuntu-latest'
+      - if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: pnpm package:vscode
-      - if: matrix.os == 'ubuntu-latest'
+      - if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         uses: actions/upload-artifact@v4
         with:
           name: effect-ui-tsx-vscode

@@ -39,3 +39,24 @@ The [feature authoring skill](.agents/skills/effect-ui-tsx/SKILL.md) summarizes 
 - **Effect code is named and traceable.** Pipeline steps are `Effect.fn("compiler.step")` or carry a span, conditions on paths and names are predicates in `predicates/`, and the folder convention of a feature is written once in `feature/layout.ts`.
 - **DOM tests run their effects with `runDom`** from `tests/support.ts`, which uses Effect's Node scheduler. Under happy-dom the default scheduler can leave a fiber unwoken, or keep the test process alive, once a feature has a mount, a subscription or a query.
 - **Generated `.effect-ui.ts` files are not committed.** `pnpm generate` writes them for the examples.
+
+## Releasing
+
+A package is released when its version in its `package.json` is not on npm yet. Each change a user can see goes in its `CHANGELOG.md`, under the new version.
+
+```sh
+git switch main && git pull
+pnpm install --frozen-lockfile
+pnpm check                      # builds every dist, and runs every check
+pnpm -r publish --otp <code>    # publishes each package whose version npm does not have, in dependency order
+```
+
+`pnpm -r publish` writes each `workspace:` dependency as the version it stands for, publishes from `main` alone, and skips a version npm already has. npm's one-time password expires in seconds, so publish only once the checks have passed. Then tag each package published, as `git tag @priemskiyyy/effect-ui-tsx-check@0.1.0`, and push the tags.
+
+The VS Code extension is published apart, from the `.vsix` that `pnpm package:vscode` writes, with a token of the publisher named in `packages/vscode/package.json`:
+
+```sh
+pnpm package:vscode
+pnpm dlx @vscode/vsce publish --packagePath packages/vscode/dist/effect-ui-tsx.vsix
+pnpm dlx ovsx publish packages/vscode/dist/effect-ui-tsx.vsix   # Open VSX, for VSCodium, Cursor and others
+```
