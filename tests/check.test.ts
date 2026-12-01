@@ -425,6 +425,8 @@ for (const engine of engines) {
     assert.match(await failure(join(root, "missing.json")), /missing\.json/)
     writeFileSync(join(root, "options.json"), '{ "compilerOptions": { "strictest": true } }')
     assert.match(await failure(join(root, "options.json")), /options\.json\(1,24\).*strictest/)
+    writeFileSync(join(root, "unclosed.json"), "{\n")
+    assert.match(await failure(join(root, "unclosed.json")), /unclosed\.json\(2,1\).*TS1005/)
     writeFileSync(join(root, "solution.json"), '{ "files": [], "references": [{ "path": "./a" }] }')
     assert.match(await failure(join(root, "solution.json")), /has no files of its own/)
   })

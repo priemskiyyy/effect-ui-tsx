@@ -15,7 +15,8 @@ export const readConfig = Effect.fn("check.readConfig")(function* (path: string)
     ...ts.sys,
     onUnRecoverableConfigFileDiagnostic: (diagnostic) => unrecoverable.push(diagnostic),
   })
-  const errors = [...unrecoverable, ...(parsed?.errors ?? [])]
+  // As with tsc, the errors include the file's own syntax, which `parsed.errors` leaves out.
+  const errors = [...unrecoverable, ...(parsed ? ts.getConfigFileParsingDiagnostics(parsed) : [])]
   if (!parsed || errors.length > 0) {
     return yield* new ConfigException({ path, message: ts.formatDiagnostics(errors, host).trim() })
   }
