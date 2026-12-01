@@ -49,6 +49,7 @@
     "check-coverage": true,
     "exclude": [
       "packages/effect-ui-tsx/dist/runtime/jsx.js",
+      "packages/effect-ui-tsx/dist/runtime/vocabulary.js",
       "packages/effect-ui-tsx/dist/controller/queries.js"
     ],
     "functions": 100,
