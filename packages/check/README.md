@@ -78,6 +78,8 @@ The project's own TypeScript, when it is TypeScript 7 or later: the checker runs
 
 ## How it reads a view
 
+[How the checker works](../../docs/checker.md) explains the design in depth.
+
 Each element becomes a call of a function that exists only as a type, in `effect-ui-tsx/checked/jsx-runtime`:
 
 | JSX                                            | What the checker reads                                        |

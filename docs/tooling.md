@@ -93,6 +93,8 @@ pnpm add -D @priemskiyyy/effect-ui-tsx-check
 pnpm effect-ui-tsx-check -p tsconfig.json
 ```
 
+`--watch` checks again as files change, and prints what `tsc --watch` prints, so a VS Code task with the `$tsc-watch` problem matcher lists its errors. [How the checker works](checker.md) explains the design.
+
 - **Each handler is checked against its own feature's message.** Another feature's action, passed in by mistake, is an error.
 - **Every JSX check stays,** with the same hints, and `@ts-expect-error` applies as in the TSX.
 - **Requirements can be inferred.** Declare `requirements: "inferred"` on `Register`, and a tag takes a component whose Layers are not provided yet. What it requires becomes its feature's requirement, through function views, nested features and content passed in a slot, without `.components()`, and a Layer nobody provides is an error where the root is mounted, naming the service.

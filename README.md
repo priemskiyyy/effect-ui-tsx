@@ -290,6 +290,7 @@ changeText.update({ text: "" }, { value: "needle" }, { placeholder: "" }) // { t
 | [The type checker](packages/check/README.md)              | What it infers through JSX, how it reads a view, its limits                                                            |
 | [The editor plugin](packages/typescript-plugin/README.md) | The checker's diagnostics and types in the editor, and how to set it up                                                |
 | [The VS Code extension](packages/vscode/README.md)        | The editor plugin in VS Code, with nothing to set up                                                                   |
+| [How the checker works](docs/checker.md)                  | Why JSX loses a view's types, how the checker reads views instead, and what it costs                                   |
 
 ## Develop
 
