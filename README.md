@@ -289,6 +289,7 @@ changeText.update({ text: "" }, { value: "needle" }, { placeholder: "" }) // { t
 | [The compiler](packages/compiler/README.md)               | The Vite and esbuild plugins, the command line, diagnostics                                                            |
 | [The type checker](packages/check/README.md)              | What it infers through JSX, how it reads a view, its limits                                                            |
 | [The editor plugin](packages/typescript-plugin/README.md) | The checker's diagnostics and types in the editor, and how to set it up                                                |
+| [The VS Code extension](packages/vscode/README.md)        | The editor plugin in VS Code, with nothing to set up                                                                   |
 
 ## Develop
 

@@ -95,7 +95,9 @@ pnpm effect-ui-tsx-check -p tsconfig.json
 
 - **Each handler is checked against its own feature's message.** Another feature's action, passed in by mistake, is an error.
 - **Every JSX check stays,** with the same hints, and `@ts-expect-error` applies as in the TSX.
-- **Requirements can be inferred.** Declare `requirements: "inferred"` on `Register`, and a tag takes a component whose Layers are not provided yet. What it requires becomes its feature's requirement, through function views and nested features, without `.components()`, and a Layer nobody provides is an error where the root is mounted, naming the service.
+- **Requirements can be inferred.** Declare `requirements: "inferred"` on `Register`, and a tag takes a component whose Layers are not provided yet. What it requires becomes its feature's requirement, through function views, nested features and content passed in a slot, without `.components()`, and a Layer nobody provides is an error where the root is mounted, naming the service.
+- **A generic function view infers its type parameters** from its props, or takes them written out, as `<List<string> … />`.
+- **It checks with the project's TypeScript 7** through its API when the project has it, and with its own TypeScript 6 otherwise.
 
 ```ts
 declare module "effect-ui-tsx" {
@@ -107,7 +109,7 @@ declare module "effect-ui-tsx" {
 
 TypeScript alone cannot follow requirements through JSX, so declare it only in a project that is checked with `effect-ui-tsx-check`.
 
-In the editor, add [the TypeScript plugin](../packages/typescript-plugin/README.md) to the tsconfig's `plugins` and run the workspace's TypeScript. The editor then shows each diagnostic of the checker where the CLI reports it, and a component's inferred requirements on hover.
+In VS Code, install [the extension](../packages/vscode/README.md): the editor then shows each diagnostic of the checker where the CLI reports it, and a component's inferred requirements on hover. In another editor that runs tsserver, add [the TypeScript plugin](../packages/typescript-plugin/README.md) to the tsconfig's `plugins` and run the workspace's TypeScript.
 
 ```json
 {
