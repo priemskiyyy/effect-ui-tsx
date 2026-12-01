@@ -69,7 +69,7 @@ A controller is a chain. Each step declares one thing the feature has, and the v
 | Server rendering   | Render to HTML, then hydrate the same features in the browser                                          | [Test and render](docs/tooling.md#test-and-render-on-the-server) |
 | Devtools           | Effect UI's own devtools, hooked up with one Layer                                                     | [Devtools](docs/tooling.md#devtools)                             |
 | Lint rules         | Five rules, shipped for both ESLint and Oxlint                                                         | [Lint](docs/tooling.md#lint)                                     |
-| Type checker       | `effect-ui-tsx-check`: each handler checked per feature, and requirements inferred through JSX         | [Check types](docs/tooling.md#check-types-through-jsx)           |
+| Type checker       | `effect-ui-tsx-check` and its editor plugin: handlers checked per feature, requirements inferred       | [Check types](docs/tooling.md#check-types-through-jsx)           |
 
 The JSX is checked against Effect UI, not React. A misspelt `onClik` and React's `onKeyDown` are type errors, and `className` and `strokeWidth` are errors that name the spelling to use.
 
@@ -288,6 +288,7 @@ changeText.update({ text: "" }, { value: "needle" }, { placeholder: "" }) // { t
 | [Reference](docs/reference.md)                            | What is not covered, the API at a glance, troubleshooting                                                              |
 | [The compiler](packages/compiler/README.md)               | The Vite and esbuild plugins, the command line, diagnostics                                                            |
 | [The type checker](packages/check/README.md)              | What it infers through JSX, how it reads a view, its limits                                                            |
+| [The editor plugin](packages/typescript-plugin/README.md) | The checker's diagnostics and types in the editor, and how to set it up                                                |
 
 ## Develop
 

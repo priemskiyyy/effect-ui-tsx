@@ -40,10 +40,15 @@ TypeScript alone cannot follow requirements through JSX, so declare `requirement
 | Once          | `effect-ui-tsx-check`, or `effect-ui-tsx-check -p <path>` |
 | In CI         | The same: it exits with 1 when it finds an error          |
 | From a script | `checkProject(path)`, or `checkProjectEffect(path)`       |
+| In the editor | [The TypeScript plugin](../typescript-plugin/README.md)   |
 
 It reads the tsconfig as `tsc -p` does, checks every file in it, and prints diagnostics as `tsc` does, `--pretty` in a terminal. It runs TypeScript 6, which needs `skipLibCheck` for Effect UI's declarations, as with `tsc` 6. A project that references others is read from their sources. Run it on each referenced project's own tsconfig instead of a solution-style one.
 
-`translate(fileName, text, compilerOptions)` returns the translation and where each piece of it came from, for an editor plugin or a script.
+`translate(fileName, text, compilerOptions)` returns the translation and where each piece of it came from. `@priemskiyyy/effect-ui-tsx-check/translate` exports it on its own, with `toSource`, for an editor plugin or a script.
+
+## In the editor
+
+[@priemskiyyy/effect-ui-tsx-typescript-plugin](../typescript-plugin/README.md) reads the project the same way in TypeScript's language service. The editor shows each diagnostic where the CLI reports it, and the checked types on hover.
 
 ## How it reads a view
 
@@ -66,4 +71,3 @@ A translation keeps every line where it was, so `// @ts-expect-error` and `{/* @
 
 - **Content passed as a prop**, such as a slot, a fallback or a headless view, needs nothing: it renders with the host of the view that passes it, so a component in it is provided first. An annotation such as `JSX.Element` or `JSX.Child` means the same.
 - **A generic function view** used as a tag is checked with its type parameters at their constraints. Explicit type arguments, as in `<List<string> />`, are left out.
-- **There is no editor plugin yet.** The editor shows what TypeScript alone sees.

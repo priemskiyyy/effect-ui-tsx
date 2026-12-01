@@ -107,6 +107,16 @@ declare module "effect-ui-tsx" {
 
 TypeScript alone cannot follow requirements through JSX, so declare it only in a project that is checked with `effect-ui-tsx-check`.
 
+In the editor, add [the TypeScript plugin](../packages/typescript-plugin/README.md) to the tsconfig's `plugins` and run the workspace's TypeScript. The editor then shows each diagnostic of the checker where the CLI reports it, and a component's inferred requirements on hover.
+
+```json
+{
+  "compilerOptions": {
+    "plugins": [{ "name": "@priemskiyyy/effect-ui-tsx-typescript-plugin" }]
+  }
+}
+```
+
 ## Lint
 
 Five rules keep features in the shape this page describes. They ship for both linters, from one shared implementation.

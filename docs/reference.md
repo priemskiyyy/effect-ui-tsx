@@ -33,16 +33,17 @@ Every export carries a doc comment, so an editor shows the same on hover.
 
 ## Troubleshooting
 
-| Message                                                                | Cause                                                                                  |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `Module '"../module"' has no exported member 'controller'` or `'View'` | The feature is not compiled yet. Run the compiler, or its watcher                      |
-| `Refusing to overwrite …effect-ui.ts`                                  | A file with a generated name was written by hand. Rename or delete it                  |
-| `TS2589` inside `@effect/ui`'s declarations                            | TypeScript 6 or earlier without `skipLibCheck`                                         |
-| `This JSX tag requires the module path 'react/jsx-runtime'`            | `jsxImportSource` is not set, or the file needs the `@jsxImportSource` comment         |
-| `Property 'onKeyDown' does not exist … Did you mean 'onKeydown'?`      | Events use Effect UI's names: `onKeydown`, `onDblclick`, `onInput`                     |
-| `… is not assignable to type '"A command must resolve to one of …"'`   | A command returns a message whose tag or payload the controller does not declare       |
-| `… is not assignable to type '"This action name is reserved by …"'`    | The action is named like a member of Effect UI's message table, such as `match`        |
-| `Provide an Effect schema for field "x"`                               | `model` infers strings, numbers and booleans only. Pass schemas as the second argument |
-| `An Effect UI view requires one root node`                             | The view returned a fragment, an array or nothing                                      |
-| `… is not assignable to type 'never'` where a root is mounted          | With inferred requirements, a component it shows needs a Layer nobody provides         |
-| `has no files of its own` from `effect-ui-tsx-check`                   | A solution-style tsconfig. Check each project it references instead                    |
+| Message                                                                | Cause                                                                                    |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `Module '"../module"' has no exported member 'controller'` or `'View'` | The feature is not compiled yet. Run the compiler, or its watcher                        |
+| `Refusing to overwrite …effect-ui.ts`                                  | A file with a generated name was written by hand. Rename or delete it                    |
+| `TS2589` inside `@effect/ui`'s declarations                            | TypeScript 6 or earlier without `skipLibCheck`                                           |
+| `This JSX tag requires the module path 'react/jsx-runtime'`            | `jsxImportSource` is not set, or the file needs the `@jsxImportSource` comment           |
+| `Property 'onKeyDown' does not exist … Did you mean 'onKeydown'?`      | Events use Effect UI's names: `onKeydown`, `onDblclick`, `onInput`                       |
+| `… is not assignable to type '"A command must resolve to one of …"'`   | A command returns a message whose tag or payload the controller does not declare         |
+| `… is not assignable to type '"This action name is reserved by …"'`    | The action is named like a member of Effect UI's message table, such as `match`          |
+| `Provide an Effect schema for field "x"`                               | `model` infers strings, numbers and booleans only. Pass schemas as the second argument   |
+| `An Effect UI view requires one root node`                             | The view returned a fragment, an array or nothing                                        |
+| `… is not assignable to type 'never'` where a root is mounted          | With inferred requirements, a component it shows needs a Layer nobody provides           |
+| `has no files of its own` from `effect-ui-tsx-check`                   | A solution-style tsconfig. Check each project it references instead                      |
+| The editor does not show what `effect-ui-tsx-check` reports            | The editor runs its own TypeScript. Select the workspace version, which loads the plugin |
