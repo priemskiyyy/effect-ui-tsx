@@ -1,6 +1,6 @@
 {
   "name": "@priemskiyyy/effect-ui-tsx-check",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Type-checks effect-ui-tsx views the way TypeScript checks builder code: what a view requires and sends is inferred through JSX.",
   "keywords": [
     "effect",
