@@ -245,8 +245,19 @@ test("a file without JSX, or that does not parse and imports nothing to check, i
     assert.deepEqual(translate("view.tsx", text, jsx), {
       code: text,
       mappings: [{ _tag: "Copy", sourceStart: 0, generatedStart: 0, length: text.length }],
+      namespace: undefined,
     })
   }
+})
+
+test("a translation names the namespace it imports the checked JSX types as, if it imports it", () => {
+  assert.equal(translate("view.tsx", "const a = <p />", jsx).namespace, "__jsx")
+  // A name the file uses already is not taken.
+  assert.equal(translate("view.tsx", "const __jsx = 1\nconst a = <p />", jsx).namespace, "__jsx1")
+  // A file whose imports alone are read as checked imports nothing more.
+  const imports = translate("model.ts", 'import { model } from "effect-ui-tsx"', jsx)
+  assert.notEqual(imports.code, 'import { model } from "effect-ui-tsx"')
+  assert.equal(imports.namespace, undefined)
 })
 
 test("added names never collide with the file's own", () => {

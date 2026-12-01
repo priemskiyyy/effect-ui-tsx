@@ -9,11 +9,18 @@ import { Writer } from "src/translate/writer"
 export interface Translation {
   readonly code: string
   readonly mappings: ReadonlyArray<Mapping>
+  /**
+   * The namespace the translation imports the checked JSX types as, when it translated an element.
+   * TypeScript writes it before those types, as in `__jsx.ActionMessage`, where the file as
+   * written names no such namespace.
+   */
+  readonly namespace: string | undefined
 }
 
 const unchanged = (text: string): Translation => ({
   code: text,
   mappings: [{ _tag: "Copy", sourceStart: 0, generatedStart: 0, length: text.length }],
+  namespace: undefined,
 })
 
 /**
@@ -43,5 +50,5 @@ export function translate(
     return unchanged(text)
   }
   translator.finish()
-  return translator.writer.result()
+  return { ...translator.writer.result(), namespace: translator.namespace }
 }

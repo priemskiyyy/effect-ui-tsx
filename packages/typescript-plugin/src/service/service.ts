@@ -1,5 +1,6 @@
 import type ts from "typescript"
 import { isAboutCopiedText, written, type Checked } from "src/diagnostics/diagnostics"
+import { unqualified } from "src/display/display"
 import type { WrittenFormatting } from "src/formatting/formatting"
 
 /**
@@ -9,6 +10,7 @@ import type { WrittenFormatting } from "src/formatting/formatting"
  *
  * - diagnostics are moved by the checker's own mapping, so each one is where the CLI reports it
  * - a translated file is formatted as it was written
+ * - a type in hover and completion details is shown without the translation's namespace
  *
  * Every other feature, and every other file, is the service's own.
  */
@@ -26,7 +28,25 @@ export function checkedService(
     }
     return formatting.of(fileName, code.text)
   }
+  // The namespace a file's translation imports the checked JSX types as, if it has one.
+  const namespace = (fileName: string) => checked(fileName)?.translation.namespace
   const overrides: Partial<ts.LanguageService> = {
+    getQuickInfoAtPosition: (fileName, position, ...rest) => {
+      const info = service.getQuickInfoAtPosition(fileName, position, ...rest)
+      const name = namespace(fileName)
+      if (!info?.displayParts || name === undefined) {
+        return info
+      }
+      return { ...info, displayParts: unqualified(info.displayParts, name) }
+    },
+    getCompletionEntryDetails: (fileName, position, ...rest) => {
+      const details = service.getCompletionEntryDetails(fileName, position, ...rest)
+      const name = namespace(fileName)
+      if (!details || name === undefined) {
+        return details
+      }
+      return { ...details, displayParts: unqualified(details.displayParts, name) }
+    },
     getSyntacticDiagnostics: (fileName) =>
       checked(fileName)
         ? raw.getSyntacticDiagnostics(fileName).map((diagnostic) => written(diagnostic, checked))

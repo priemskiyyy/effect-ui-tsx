@@ -10,6 +10,7 @@ import ts from "typescript"
 import { checkProject, translate } from "../packages/check/dist/index.js"
 import { assertUnreachable } from "../packages/typescript-plugin/dist/exhaustive/assertUnreachable.js"
 import { written } from "../packages/typescript-plugin/dist/diagnostics/diagnostics.js"
+import { unqualified } from "../packages/typescript-plugin/dist/display/display.js"
 import { WrittenFormatting } from "../packages/typescript-plugin/dist/formatting/formatting.js"
 import {
   CheckedCode,
@@ -177,7 +178,7 @@ test("only a translated file's diagnostics are moved, and only suggestions about
     getSyntacticDiagnostics: () => [],
     getSemanticDiagnostics: () => [],
     getSuggestionDiagnostics: () => [],
-    getQuickInfoAtPosition: () => undefined,
+    getDefinitionAtPosition: () => undefined,
   } as unknown as ts.LanguageService
   const service = checkedService(volar, raw, checked, new WrittenFormatting(ts))
   const starts = (diagnostics: ReadonlyArray<ts.Diagnostic>) =>
@@ -189,7 +190,75 @@ test("only a translated file's diagnostics are moved, and only suggestions about
   assert.deepEqual(service.getSyntacticDiagnostics("/a/other.ts"), [])
   assert.deepEqual(service.getSemanticDiagnostics("/a/other.ts"), [])
   assert.deepEqual(service.getSuggestionDiagnostics("/a/other.ts"), [])
-  assert.equal(service.getQuickInfoAtPosition, volar.getQuickInfoAtPosition)
+  assert.equal(service.getDefinitionAtPosition, volar.getDefinitionAtPosition)
+})
+
+test("hover and completion details show a type without the translation's namespace", () => {
+  const code = checkedCode("/a/view.tsx", view)
+  const model = checkedCode("/a/model.ts", 'import { Effect } from "effect"')
+  assert.equal(code.translation.namespace, "__jsx")
+  assert.equal(model.translation.namespace, undefined)
+  const checked = (fileName: string) =>
+    [code, model].find((candidate) => candidate.fileName === fileName)
+  const part = (text: string, kind = "text"): ts.SymbolDisplayPart => ({ text, kind })
+  // TypeScript writes a qualified name in parts, or, in a type it prints, as one piece of text.
+  const shown = [
+    part("(property) "),
+    part("onClick", "propertyName"),
+    part(": "),
+    part("__jsx", "aliasName"),
+    part(".", "punctuation"),
+    part("ActionMessage", "interfaceName"),
+    part(" | __jsx.Node<never>"),
+  ]
+  const span = { start: 0, length: 1 }
+  const kind = ts.ScriptElementKind.memberVariableElement
+  let info: ts.QuickInfo | undefined = {
+    kind,
+    kindModifiers: "",
+    textSpan: span,
+    displayParts: shown,
+  }
+  let details: ts.CompletionEntryDetails | undefined = {
+    name: "onClick",
+    kind,
+    kindModifiers: "",
+    displayParts: shown,
+  }
+  const volar = {
+    getQuickInfoAtPosition: () => info,
+    getCompletionEntryDetails: () => details,
+  } as unknown as ts.LanguageService
+  const service = checkedService(volar, volar, checked, new WrittenFormatting(ts))
+  const text = (parts: ReadonlyArray<ts.SymbolDisplayPart> | undefined) =>
+    parts?.map((each) => each.text).join("")
+  const hover = (fileName: string) => service.getQuickInfoAtPosition(fileName, 0)
+  const entry = (fileName: string) =>
+    service.getCompletionEntryDetails(
+      fileName,
+      0,
+      "onClick",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    )
+  const written = "(property) onClick: ActionMessage | Node<never>"
+  assert.equal(text(hover("/a/view.tsx")?.displayParts), written)
+  assert.equal(text(entry("/a/view.tsx")?.displayParts), written)
+  // A file the translation added no namespace to, and one the plugin does not read, show it as is.
+  assert.equal(hover("/a/model.ts"), info)
+  assert.equal(hover("/a/other.ts"), info)
+  assert.equal(entry("/a/model.ts"), details)
+  // Nothing shown stays nothing.
+  info = { kind, kindModifiers: "", textSpan: span }
+  assert.equal(hover("/a/view.tsx"), info)
+  info = undefined
+  details = undefined
+  assert.equal(hover("/a/view.tsx"), undefined)
+  assert.equal(entry("/a/view.tsx"), undefined)
+  // A dot that qualifies nothing of the translation's stays.
+  assert.equal(text(unqualified([part("a"), part("."), part("b")], "__jsx")), "a.b")
 })
 
 test("a translated file is formatted as it was written, and any other by the service", () => {
@@ -361,6 +430,17 @@ test("the editor reports each mistake where effect-ui-tsx-check does, and reads 
     // A view's action is its own feature's.
     const action = await server.request<QuickInfo>("quickinfo", { file, line: 17, offset: 37 })
     assert.match(action.displayString, /^\(parameter\) action: Actions<\{\s+setText:/)
+    // A handler's type names the message as its author knows it, without the translation's
+    // namespace, in hover and in completion details alike.
+    const handler = await server.request<QuickInfo>("quickinfo", { file, line: 15, offset: 14 })
+    assert.match(handler.displayString, /^\(property\) onClick\?: Listener<.*ActionMessage>/s)
+    assert.ok(!handler.displayString.includes("__jsx"), handler.displayString)
+    const [onClick] = await server.request<
+      ReadonlyArray<ts.server.protocol.CompletionEntryDetails>
+    >("completionEntryDetails", { file, line: 16, offset: 15, entryNames: ["onClick"] })
+    const detail = onClick?.displayParts.map((each) => each.text).join("") ?? ""
+    assert.match(detail, /ActionMessage/)
+    assert.ok(!detail.includes("__jsx"), detail)
     const definition = await server.request<ReadonlyArray<ts.server.protocol.FileSpan>>(
       "definition",
       { file, line: 27, offset: 18 },

@@ -31,7 +31,7 @@ The [feature authoring skill](.agents/skills/effect-ui-tsx/SKILL.md) summarizes 
 
 ## Conventions
 
-- **A folder per concept.** The runtime has `model/`, `controller/`, `component/`, `runtime/` and `checked/`, the types the checker reads views against. The compiler has `source/`, `feature/`, `output/`, `watch/`, `predicates/`, `exceptions/`, `exhaustive/` and one folder per integration. The checker has `translate/`, `mapping/`, `program/`, `engine/`, `watch/`, `report/`, `predicates/`, `exceptions/`, `exhaustive/` and `cli/`, and the editor plugin `language/`, `diagnostics/`, `formatting/`, `project/`, `service/` and `exhaustive/`.
+- **A folder per concept.** The runtime has `model/`, `controller/`, `component/`, `runtime/` and `checked/`, the types the checker reads views against. The compiler has `source/`, `feature/`, `output/`, `watch/`, `predicates/`, `exceptions/`, `exhaustive/` and one folder per integration. The checker has `translate/`, `mapping/`, `program/`, `engine/`, `watch/`, `report/`, `predicates/`, `exceptions/`, `exhaustive/` and `cli/`, and the editor plugin `language/`, `diagnostics/`, `display/`, `formatting/`, `project/`, `service/` and `exhaustive/`.
 - **Imports are rooted at `src/`**, with no extension: `from "src/feature/compile"`. `scripts/rewrite-imports.ts` turns them into relative paths in `dist` after a build.
 - **Every branch and loop body is a block**, even a single `return`. The `curly` lint rule enforces it.
 - **A match returns early.** There is no `switch` and no `else`: each case is an `if` that returns, and a match over a union ends with `return assertUnreachable(value)`, so a member added later is a type error. ESLint enforces both, outside the fixtures that stand for users' views.

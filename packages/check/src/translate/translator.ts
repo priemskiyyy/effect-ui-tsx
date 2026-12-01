@@ -39,6 +39,11 @@ export class Translator {
     return this.elements > 0 || this.specifiers > 0
   }
 
+  /** The namespace the translation imports the element functions as, once it wrote an element. */
+  get namespace() {
+    return this.elements > 0 ? this.names.jsx : undefined
+  }
+
   /** Records an element, and whether it is written outside a feature's view. */
   markElement() {
     this.elements++
