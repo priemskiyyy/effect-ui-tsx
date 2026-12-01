@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- **`translate` reports the namespace** its translation imports the checked JSX types as, so that an editor can show a type as the view's author knows it.
+
 ## 0.1.0
 
 The first release.

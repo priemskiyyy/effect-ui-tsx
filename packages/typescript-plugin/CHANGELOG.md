@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- **Hover and completion details show a type as its author knows it**: `ActionMessage`, where they showed `__jsx.ActionMessage`, the namespace of the translation.
+
 ## 0.1.0
 
 The first release.
