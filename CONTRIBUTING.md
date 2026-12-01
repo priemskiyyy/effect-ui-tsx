@@ -7,12 +7,13 @@ pnpm install
 pnpm check
 ```
 
-`pnpm check` builds the packages, compiles the examples, type checks everything with TypeScript 7 and TypeScript 6, checks formatting with Oxfmt, lints with Oxlint and ESLint using this repository's own plugins, and runs the tests. `pnpm format` applies the formatter, and `pnpm generate` compiles the examples on their own.
+`pnpm check` builds the packages, compiles the examples, type checks everything with TypeScript 7 and TypeScript 6 and with effect-ui-tsx-check, checks formatting with Oxfmt, lints with Oxlint and ESLint using this repository's own plugins, and runs the tests. `pnpm format` applies the formatter, and `pnpm generate` compiles the examples on their own.
 
 ```text
 packages/
   effect-ui-tsx/    model/, controller/, component/ and the JSX runtime/
   compiler/         the compiler, its CLI, watcher, and Vite and esbuild plugins
+  check/            effect-ui-tsx-check: the translation of views, the program and its CLI
   lint-rules/       the rules, written once
   eslint-plugin/    eslint-plugin-effect-ui-tsx
   oxlint-plugin/    oxlint-plugin-effect-ui-tsx
@@ -22,13 +23,13 @@ examples/           small features and the page that mounts them
 tests/              DOM, compiler and lint tests, and type fixtures
 ```
 
-The tests bundle the examples with esbuild, mount them on the real Effect UI browser host in a DOM, and drive them with DOM events. The compiler tests run the CLI, the watcher and real esbuild builds against copies of an example. The lint test runs the same sources through ESLint and Oxlint and expects the same reports. Coverage of every package is gated at 100%.
+The tests bundle the examples with esbuild, mount them on the real Effect UI browser host in a DOM, and drive them with DOM events. The compiler tests run the CLI, the watcher and real esbuild builds against copies of an example. The lint test runs the same sources through ESLint and Oxlint and expects the same reports. The checker tests translate every view in the repository and check that each copied piece stays on its line, check fixture projects in both modes, and run the CLI. Coverage of every package is gated at 100%.
 
 The [feature authoring skill](.agents/skills/effect-ui-tsx/SKILL.md) summarizes the conventions for coding assistants.
 
 ## Conventions
 
-- **A folder per concept.** The runtime has `model/`, `controller/`, `component/` and `runtime/`. The compiler has `source/`, `feature/`, `output/`, `watch/`, `predicates/`, `exceptions/` and one folder per integration.
+- **A folder per concept.** The runtime has `model/`, `controller/`, `component/`, `runtime/` and `checked/`, the types the checker reads views against. The compiler has `source/`, `feature/`, `output/`, `watch/`, `predicates/`, `exceptions/` and one folder per integration. The checker has `translate/`, `mapping/`, `program/`, `report/`, `predicates/`, `exceptions/` and `cli/`.
 - **Imports are rooted at `src/`**, with no extension: `from "src/feature/compile"`. `scripts/rewrite-imports.ts` turns them into relative paths in `dist` after a build.
 - **Every branch and loop body is a block**, even a single `return`. The `curly` lint rule enforces it.
 - **One exception per file** in `exceptions/`, named with an `Exception` suffix.

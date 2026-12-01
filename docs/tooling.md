@@ -1,4 +1,4 @@
-# Routing, devtools, testing and linting
+# Routing, devtools, testing, linting and type checking
 
 The parts of Effect UI around a feature, and the lint rules. Back to the [README](../README.md).
 
@@ -83,6 +83,29 @@ Effect.runFork(Layer.launch(HtmlHydrate.hydrate(Site, Router.props(SiteRoute), c
 The examples page is built this way: `pnpm build:examples` [renders it ahead of time](../examples/prerender.ts) into a static `index.html` with its state, and [the browser entry](../examples/main.ts) hydrates it.
 
 All of this is covered by [tests/hosts.test.ts](../tests/hosts.test.ts).
+
+## Check types through JSX
+
+TypeScript gives every JSX element one type, so what a view sends and what the components in it require cannot reach the feature through JSX. [effect-ui-tsx-check](../packages/check/README.md) checks a project as `tsc -p` does, with each view read the way TypeScript reads Effect UI builder code:
+
+```sh
+pnpm add -D @priemskiyyy/effect-ui-tsx-check
+pnpm effect-ui-tsx-check -p tsconfig.json
+```
+
+- **Each handler is checked against its own feature's message.** Another feature's action, passed in by mistake, is an error.
+- **Every JSX check stays,** with the same hints, and `@ts-expect-error` applies as in the TSX.
+- **Requirements can be inferred.** Declare `requirements: "inferred"` on `Register`, and a tag takes a component whose Layers are not provided yet. What it requires becomes its feature's requirement, through function views and nested features, without `.components()`, and a Layer nobody provides is an error where the root is mounted, naming the service.
+
+```ts
+declare module "effect-ui-tsx" {
+  interface Register {
+    requirements: "inferred"
+  }
+}
+```
+
+TypeScript alone cannot follow requirements through JSX, so declare it only in a project that is checked with `effect-ui-tsx-check`.
 
 ## Lint
 

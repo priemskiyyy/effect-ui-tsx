@@ -26,6 +26,8 @@ Result messages such as `found` and `failed` in the search example are ordinary 
 | `Mountable<Props, Events>`              | `effect-ui-tsx`                               | Any component that needs no Layer, for code that mounts components it does not know |
 | `Model`, `Controller`, `Operation`      | `effect-ui-tsx`                               | The types of the values above                                                       |
 | `JSX`                                   | `effect-ui-tsx/jsx-runtime`                   | The element, child and per-tag prop types                                           |
+| `Register`                              | `effect-ui-tsx`                               | Project settings, such as `requirements: "inferred"` for the type checker           |
+| `checkProject(tsconfig)`                | `@priemskiyyy/effect-ui-tsx-check`            | Checks a project, inferring through JSX. `checkProjectEffect` is the Effect         |
 
 Every export carries a doc comment, so an editor shows the same on hover.
 
@@ -42,3 +44,5 @@ Every export carries a doc comment, so an editor shows the same on hover.
 | `… is not assignable to type '"This action name is reserved by …"'`    | The action is named like a member of Effect UI's message table, such as `match`        |
 | `Provide an Effect schema for field "x"`                               | `model` infers strings, numbers and booleans only. Pass schemas as the second argument |
 | `An Effect UI view requires one root node`                             | The view returned a fragment, an array or nothing                                      |
+| `… is not assignable to type 'never'` where a root is mounted          | With inferred requirements, a component it shows needs a Layer nobody provides         |
+| `has no files of its own` from `effect-ui-tsx-check`                   | A solution-style tsconfig. Check each project it references instead                    |
