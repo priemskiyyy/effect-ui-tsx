@@ -23,7 +23,8 @@
   "files": [
     "bin",
     "dist",
-    "!dist/.tsbuildinfo"
+    "!dist/.tsbuildinfo",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "exports": {
@@ -49,5 +50,8 @@
   },
   "peerDependencies": {
     "effect-ui-tsx": "workspace:^"
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

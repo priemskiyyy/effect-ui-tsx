@@ -15,7 +15,8 @@
   "repository": "github:priemskiyyy/effect-ui-tsx",
   "files": [
     "dist",
-    "!dist/.tsbuildinfo"
+    "!dist/.tsbuildinfo",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "sideEffects": false,

@@ -1,6 +1,6 @@
 {
   "name": "@priemskiyyy/effect-ui-tsx-compiler",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Generates the module that assembles an effect-ui-tsx feature from its model, controller and view.",
   "keywords": [
     "compiler",
@@ -24,7 +24,8 @@
   "files": [
     "bin",
     "dist",
-    "!dist/.tsbuildinfo"
+    "!dist/.tsbuildinfo",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "exports": {
@@ -67,5 +68,8 @@
     "vite": {
       "optional": true
     }
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

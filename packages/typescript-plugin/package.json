@@ -22,7 +22,8 @@
   "files": [
     "index.cjs",
     "dist",
-    "!dist/.tsbuildinfo"
+    "!dist/.tsbuildinfo",
+    "CHANGELOG.md"
   ],
   "type": "module",
   "main": "./index.cjs",
@@ -39,5 +40,8 @@
   },
   "devDependencies": {
     "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=22.19.0"
   }
 }

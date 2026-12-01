@@ -43,7 +43,7 @@ export async function stageExtension(directory: string) {
     join(directory, "package.json"),
     JSON.stringify({ ...manifest, dependencies: { [pluginPack]: "0.0.0" } }, null, 2) + "\n",
   )
-  for (const file of ["README.md", ".vscodeignore", "icon.png"]) {
+  for (const file of ["README.md", "CHANGELOG.md", ".vscodeignore", "icon.png"]) {
     copyFileSync(join(extension, file), join(directory, file))
   }
   copyFileSync(join(root, "LICENSE"), join(directory, "LICENSE"))
