@@ -1,22 +1,24 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
-import { resolve } from "node:path"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
 import { createInterface } from "node:readline"
 import test from "node:test"
 import ts from "typescript"
 import { checkProject, translate } from "../packages/check/dist/index.js"
 import { assertUnreachable } from "../packages/typescript-plugin/dist/exhaustive/assertUnreachable.js"
-import {
-  withWrittenDiagnostics,
-  written,
-} from "../packages/typescript-plugin/dist/diagnostics/diagnostics.js"
+import { written } from "../packages/typescript-plugin/dist/diagnostics/diagnostics.js"
+import { WrittenFormatting } from "../packages/typescript-plugin/dist/formatting/formatting.js"
 import {
   CheckedCode,
   checkedCodeOf,
   checkedLanguage,
   languageId,
 } from "../packages/typescript-plugin/dist/language/language.js"
+import { usesEffectUiTsx } from "../packages/typescript-plugin/dist/project/project.js"
+import { checkedService } from "../packages/typescript-plugin/dist/service/service.js"
 
 const jsx = { jsxImportSource: "effect-ui-tsx" }
 const language = checkedLanguage(ts, () => jsx)
@@ -151,7 +153,9 @@ test("a diagnostic is moved to where it was written, as effect-ui-tsx-check move
 test("only a translated file's diagnostics are moved, and only suggestions about copied text kept", () => {
   const code = checkedCode("/a/view.tsx", view)
   const file = { fileName: "/a/view.tsx" } as ts.SourceFile
-  const checked = (fileName: string) => (fileName === file.fileName ? code : undefined)
+  const model = checkedCode("/a/model.ts", 'import { Effect } from "effect"')
+  const checked = (fileName: string) =>
+    [code, model].find((candidate) => candidate.fileName === fileName)
   const translated = code.translation.code
   const at = (needle: string): ts.DiagnosticWithLocation => ({
     file,
@@ -174,7 +178,7 @@ test("only a translated file's diagnostics are moved, and only suggestions about
     getSuggestionDiagnostics: () => [],
     getQuickInfoAtPosition: () => undefined,
   } as unknown as ts.LanguageService
-  const service = withWrittenDiagnostics(volar, raw, checked)
+  const service = checkedService(volar, raw, checked, new WrittenFormatting(ts))
   const starts = (diagnostics: ReadonlyArray<ts.Diagnostic>) =>
     diagnostics.map((diagnostic) => diagnostic.start)
   const b = view.indexOf("{b}") + 1
@@ -187,16 +191,92 @@ test("only a translated file's diagnostics are moved, and only suggestions about
   assert.equal(service.getQuickInfoAtPosition, volar.getQuickInfoAtPosition)
 })
 
+test("a translated file is formatted as it was written, and any other by the service", () => {
+  const messy = 'import { component } from "effect-ui-tsx"\nconst  a = <p   title="x">{ b }</p>'
+  const code = checkedCode("/a/view.tsx", messy)
+  const model = checkedCode("/a/model.ts", "const  b = 1")
+  const checked = (fileName: string) =>
+    [code, model].find((candidate) => candidate.fileName === fileName)
+  const formatted: ts.TextChange[] = [{ span: { start: 0, length: 0 }, newText: "volar" }]
+  const volar = {
+    getFormattingEditsForDocument: () => formatted,
+    getFormattingEditsForRange: () => formatted,
+    getFormattingEditsAfterKeystroke: () => formatted,
+  } as unknown as ts.LanguageService
+  const formatting = new WrittenFormatting(ts)
+  const service = checkedService(volar, volar, checked, formatting)
+  const settings = ts.getDefaultFormatCodeSettings()
+  const apply = (text: string, edits: ReadonlyArray<ts.TextChange>) =>
+    [...edits]
+      .sort((a, b) => b.span.start - a.span.start)
+      .reduce(
+        (result, edit) =>
+          result.slice(0, edit.span.start) +
+          edit.newText +
+          result.slice(edit.span.start + edit.span.length),
+        text,
+      )
+  // TypeScript formats the JSX as written, not the calls the checker reads.
+  assert.equal(
+    apply(messy, service.getFormattingEditsForDocument(code.fileName, settings)),
+    'import { component } from "effect-ui-tsx"\nconst a = <p title="x">{b}</p>',
+  )
+  const line = messy.indexOf("const")
+  assert.equal(
+    apply(messy, service.getFormattingEditsForRange(code.fileName, line, messy.length, settings)),
+    'import { component } from "effect-ui-tsx"\nconst a = <p title="x">{b}</p>',
+  )
+  const typed = `${messy};`
+  const after = checkedCode("/a/view.tsx", typed)
+  const service2 = checkedService(volar, volar, () => after, formatting)
+  assert.ok(
+    service2.getFormattingEditsAfterKeystroke(after.fileName, typed.length, ";", settings).length >
+      0,
+  )
+  // The formatter reads the files it is given, and nothing else.
+  const { host } = formatting
+  assert.deepEqual(
+    host.getScriptFileNames(),
+    [code.fileName, after.fileName].filter((name, index, all) => all.indexOf(name) === index),
+  )
+  assert.ok(host.fileExists(code.fileName) && !host.fileExists("/a/other.ts"))
+  assert.equal(host.readFile(code.fileName), typed)
+  assert.equal(host.getCurrentDirectory(), "/")
+  assert.equal(host.getDefaultLibFileName({}), "/lib.d.ts")
+  // A file read as written, or one the plugin does not read, is the service's to format.
+  assert.equal(service.getFormattingEditsForDocument(model.fileName, settings), formatted)
+  assert.equal(service.getFormattingEditsForRange("/a/other.ts", 0, 1, settings), formatted)
+  assert.equal(service.getFormattingEditsAfterKeystroke("/a/other.ts", 0, ";", settings), formatted)
+})
+
+test("the plugin reads a project only if it uses effect-ui-tsx", () => {
+  const options = {
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    module: ts.ModuleKind.ESNext,
+  }
+  const project = (directory: string) => ({
+    getCurrentDirectory: () => directory,
+    getCompilerOptions: () => options,
+  })
+  assert.ok(usesEffectUiTsx(ts, project(resolve("tests/fixtures/check/mistakes"))))
+  const elsewhere = mkdtempSync(join(tmpdir(), "effect-ui-tsx-plugin-"))
+  try {
+    assert.ok(!usesEffectUiTsx(ts, project(elsewhere)))
+  } finally {
+    rmSync(elsewhere, { recursive: true })
+  }
+})
+
 test("a match that reaches its end at run time is a defect", () => {
   assert.throws(() => assertUnreachable("case" as never), /Unreachable/)
 })
 
-// A tsserver of the repository's TypeScript, which loads the plugin from the `plugins` of the
-// fixture's tsconfig, as an editor's does.
-function tsserver() {
+// A tsserver of the repository's TypeScript, which loads the plugin as an editor's does: from the
+// `plugins` of a tsconfig, or, given these arguments, from an extension for every project.
+function tsserver(args: ReadonlyArray<string> = []) {
   const server = spawn(
     process.execPath,
-    ["node_modules/typescript/lib/tsserver.js", "--disableAutomaticTypingAcquisition"],
+    ["node_modules/typescript/lib/tsserver.js", "--disableAutomaticTypingAcquisition", ...args],
     { stdio: ["pipe", "pipe", "inherit"] },
   )
   const pending = new Map<number, (body: unknown) => void>()
@@ -292,6 +372,37 @@ test("the editor reports each mistake where effect-ui-tsx-check does, and reads 
     })
     assert.ok(completion.entries.some((entry) => entry.name === "onClick"))
 
+    // A translated file is formatted as it was written, with the editor's settings.
+    server.notify("configure", {
+      formatOptions: { indentSize: 2, tabSize: 2, convertTabsToSpaces: true },
+    })
+    server.notify("change", {
+      file,
+      line: 21,
+      offset: 7,
+      endLine: 21,
+      endOffset: 7,
+      insertString: " ",
+    })
+    const edits = await server.request<ReadonlyArray<ts.server.protocol.CodeEdit>>("format", {
+      file,
+      line: 1,
+      offset: 1,
+      endLine: 30,
+      endOffset: 1,
+    })
+    assert.deepEqual(edits, [
+      { start: { line: 21, offset: 7 }, end: { line: 21, offset: 9 }, newText: " " },
+    ])
+    server.notify("change", {
+      file,
+      line: 21,
+      offset: 7,
+      endLine: 21,
+      endOffset: 8,
+      insertString: "",
+    })
+
     // While a view does not parse, it is read as it is, and TypeScript reports where.
     server.notify("change", {
       file,
@@ -315,5 +426,37 @@ test("the editor reports each mistake where effect-ui-tsx-check does, and reads 
     assert.deepEqual(reported(await semantic()), cli)
   } finally {
     await server.exit()
+  }
+})
+
+type Diagnostics = ReadonlyArray<ts.server.protocol.Diagnostic>
+const codes = (diagnostics: Diagnostics) =>
+  diagnostics.map(({ code, start }) => [code, start.line, start.offset])
+// The global fixture's one mistake: another feature's action, passed to a handler.
+const global = resolve("tests/fixtures/check/global/page.tsx")
+const anotherFeaturesAction = [[2322, 12, 13]]
+
+test("an extension's plugin reads each project that uses effect-ui-tsx, and leaves any other", async () => {
+  // As VS Code loads a plugin an extension brings: for every project, from where the extension is.
+  const server = tsserver([
+    "--globalPlugins",
+    "@priemskiyyy/effect-ui-tsx-typescript-plugin",
+    "--pluginProbeLocations",
+    resolve("."),
+  ])
+  const elsewhere = mkdtempSync(join(tmpdir(), "effect-ui-tsx-plain-"))
+  try {
+    server.notify("open", { file: global })
+    const checked = await server.request<Diagnostics>("semanticDiagnosticsSync", { file: global })
+    assert.deepEqual(codes(checked), anotherFeaturesAction)
+    writeFileSync(join(elsewhere, "tsconfig.json"), JSON.stringify({ files: ["plain.ts"] }))
+    const plain = join(elsewhere, "plain.ts")
+    writeFileSync(plain, "export const count: string = 1\n")
+    server.notify("open", { file: plain })
+    const own = await server.request<Diagnostics>("semanticDiagnosticsSync", { file: plain })
+    assert.deepEqual(codes(own), [[2322, 1, 14]])
+  } finally {
+    await server.exit()
+    rmSync(elsewhere, { recursive: true })
   }
 })

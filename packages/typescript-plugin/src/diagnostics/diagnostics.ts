@@ -38,9 +38,11 @@ function move<D extends Located>(diagnostic: D, checked: Checked): D {
   return { ...diagnostic, start: range?.start ?? 0, length: range?.length ?? 0 }
 }
 
-// A suggestion about code the checker wrote, such as a props parameter it added, is not one the
-// file's author can act on.
-function isAboutCopiedText(diagnostic: ts.DiagnosticWithLocation, code: CheckedCode) {
+/**
+ * Whether a suggestion is about text the translation copied. One about code the checker wrote, such
+ * as a props parameter it added, is not one the file's author can act on.
+ */
+export function isAboutCopiedText(diagnostic: ts.DiagnosticWithLocation, code: CheckedCode) {
   const position = translated(code, diagnostic.start)
   return code.translation.mappings.some(
     (mapping) =>
@@ -48,43 +50,4 @@ function isAboutCopiedText(diagnostic: ts.DiagnosticWithLocation, code: CheckedC
       position >= mapping.generatedStart &&
       position < mapping.generatedStart + mapping.length,
   )
-}
-
-/**
- * The language service with diagnostics of translated files moved by the checker's own mapping, so
- * the editor shows each one where effect-ui-tsx-check reports it. `service` is the language service
- * Volar maps positions through, and `raw` the one TypeScript made, whose diagnostics are in
- * translations. Every other feature, and every other file, is the service's own.
- */
-export function withWrittenDiagnostics(
-  service: ts.LanguageService,
-  raw: ts.LanguageService,
-  checked: Checked,
-): ts.LanguageService {
-  const overrides: Partial<ts.LanguageService> = {
-    getSyntacticDiagnostics: (fileName) =>
-      checked(fileName)
-        ? raw.getSyntacticDiagnostics(fileName).map((diagnostic) => written(diagnostic, checked))
-        : service.getSyntacticDiagnostics(fileName),
-    getSemanticDiagnostics: (fileName) =>
-      checked(fileName)
-        ? raw.getSemanticDiagnostics(fileName).map((diagnostic) => written(diagnostic, checked))
-        : service.getSemanticDiagnostics(fileName),
-    getSuggestionDiagnostics: (fileName) => {
-      const code = checked(fileName)
-      if (!code) {
-        return service.getSuggestionDiagnostics(fileName)
-      }
-      return raw
-        .getSuggestionDiagnostics(fileName)
-        .filter((diagnostic) => isAboutCopiedText(diagnostic, code))
-        .map((diagnostic) => written(diagnostic, checked))
-    },
-  }
-  return new Proxy(service, {
-    get: (target, property, receiver) =>
-      Object.hasOwn(overrides, property)
-        ? Reflect.get(overrides, property)
-        : Reflect.get(target, property, receiver),
-  })
 }

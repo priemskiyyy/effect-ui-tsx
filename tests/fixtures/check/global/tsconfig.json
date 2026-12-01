@@ -1,0 +1,7 @@
+{
+  "extends": "../../../../tsconfig.check.json",
+  // No plugins here: an editor extension brings the plugin.
+  "compilerOptions": { "plugins": [] },
+  "include": ["."],
+  "exclude": []
+}
