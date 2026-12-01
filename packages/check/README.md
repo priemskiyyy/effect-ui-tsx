@@ -43,7 +43,7 @@ TypeScript alone cannot follow requirements through JSX, so declare `requirement
 
 It reads the tsconfig as `tsc -p` does, checks every file in it, and prints diagnostics as `tsc` does, `--pretty` in a terminal. It runs TypeScript 6, which needs `skipLibCheck` for Effect UI's declarations, as with `tsc` 6. A project that references others is read from their sources. Run it on each referenced project's own tsconfig instead of a solution-style one.
 
-`translate(fileName, text)` returns the translation and where each piece of it came from, for an editor plugin or a script.
+`translate(fileName, text, compilerOptions)` returns the translation and where each piece of it came from, for an editor plugin or a script.
 
 ## How it reads a view
 
@@ -58,7 +58,7 @@ Each element becomes a call of a function that exists only as a type, in `effect
 | `{(host) => host.em("…")}`                     | `build(context, (host) => host.em("…"))`                      |
 | `const V: View<typeof c> = ({ state }) => …`   | `const V = view<View<typeof c>>()(({ state }, context) => …)` |
 
-Each call returns a `Node` that carries what everything inside it requires, and a feature's view receives the context its handlers are checked against. Imports of `effect-ui-tsx` resolve to `effect-ui-tsx/checked`, where `component` adds what its view requires to the component's own requirements.
+Each call returns a `Node` that carries what everything inside it requires, and a feature's view receives the context its handlers are checked against. Each import of `effect-ui-tsx`, in every file of the project, is read as an import of `effect-ui-tsx/checked`, where `component` adds what its view requires to the component's own requirements.
 
 A translation keeps every line where it was, so `// @ts-expect-error` and `{/* @ts-expect-error */}` apply as they do in the `.tsx` file.
 

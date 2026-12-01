@@ -1,4 +1,5 @@
 import ts from "typescript"
+import { assertUnreachable } from "src/exhaustive/assertUnreachable"
 import { isIdentifierName } from "src/predicates/identifiers"
 import { jsxText } from "src/translate/text"
 import type { Translator } from "src/translate/translator"
@@ -15,22 +16,27 @@ type Callee =
   | { readonly _tag: "Named"; readonly call: "el" | "custom"; readonly name: string }
   | { readonly _tag: "Value"; readonly call: "tag" }
 
+const value: Callee = { _tag: "Value", call: "tag" }
+
 function callee(name: ts.JsxTagNameExpression): Callee {
-  switch (name.kind) {
-    case ts.SyntaxKind.Identifier:
-      if (name.text.includes("-")) {
-        return { _tag: "Named", call: "custom", name: name.text }
-      }
-      // As in JSX, a name that starts in lower case is a tag, and any other names a value.
-      return /^[a-z]/.test(name.text)
-        ? { _tag: "Named", call: "el", name: name.text }
-        : { _tag: "Value", call: "tag" }
-    case ts.SyntaxKind.JsxNamespacedName:
-      return { _tag: "Named", call: "el", name: attributeName(name) }
-    case ts.SyntaxKind.ThisKeyword:
-    case ts.SyntaxKind.PropertyAccessExpression:
-      return { _tag: "Value", call: "tag" }
+  if (ts.isIdentifier(name)) {
+    if (name.text.includes("-")) {
+      return { _tag: "Named", call: "custom", name: name.text }
+    }
+    // As in JSX, a name that starts in lower case is a tag, and any other names a value.
+    if (/^[a-z]/.test(name.text)) {
+      return { _tag: "Named", call: "el", name: name.text }
+    }
+    return value
   }
+  if (ts.isJsxNamespacedName(name)) {
+    return { _tag: "Named", call: "el", name: attributeName(name) }
+  }
+  if (name.kind === ts.SyntaxKind.ThisKeyword || ts.isPropertyAccessExpression(name)) {
+    return value
+  }
+  /* c8 ignore next 2 */
+  return assertUnreachable(name)
 }
 
 const attributeName = (name: ts.JsxAttributeName) =>
@@ -52,31 +58,21 @@ const isMeaningful = (child: ts.JsxChild) =>
  * The call maps to the tag name, where TypeScript reports a problem with the element as a whole.
  */
 export function element(translator: Translator, node: JsxNode) {
-  const { writer, source, names } = translator
   translator.markElement()
-  const start = node.getStart(source)
   if (ts.isJsxFragment(node)) {
-    const opening = node.openingFragment
-    writer.span(start, opening.end, () => {
-      writer.skip(start, opening.end)
-      writer.write(`${names.jsx}.fragment(${names.context}`)
-      children(translator, node.children, "arguments")
-      writer.skip(node.closingFragment.pos, node.end)
-      writer.write(")")
-    })
+    fragment(translator, node)
     return
   }
+  const { writer, source, names } = translator
+  const start = node.getStart(source)
   const opening = ts.isJsxElement(node) ? node.openingElement : node
   const name = opening.tagName
   const target = callee(name)
+  const content = ts.isJsxElement(node) ? node.children : undefined
   writer.span(name.getStart(source), name.end, () => {
     writer.skip(start, name.getStart(source))
     writer.write(`${names.jsx}.${target.call}(${names.context}, `)
-    if (target._tag === "Value") {
-      writer.copy(name.getStart(source), name.end)
-    } else {
-      writer.replace(name.getStart(source), name.end, JSON.stringify(target.name))
-    }
+    tagName(translator, name, target)
     // Explicit type arguments, as in <List<string> …>, are left out.
     writer.skip(name.end, opening.attributes.pos)
     writer.write(", {")
@@ -89,7 +85,7 @@ export function element(translator: Translator, node: JsxNode) {
       cursor = property.end
     }
     writer.skip(cursor, opening.end)
-    const content = ts.isJsxElement(node) ? node.children : undefined
+    // A component or a function view takes its children as a prop, a tag as further arguments.
     if (target._tag === "Value" && content) {
       children(translator, content, "prop")
     }
@@ -104,6 +100,29 @@ export function element(translator: Translator, node: JsxNode) {
   })
 }
 
+function fragment(translator: Translator, node: ts.JsxFragment) {
+  const { writer, source, names } = translator
+  const start = node.getStart(source)
+  const opening = node.openingFragment
+  writer.span(start, opening.end, () => {
+    writer.skip(start, opening.end)
+    writer.write(`${names.jsx}.fragment(${names.context}`)
+    children(translator, node.children, "arguments")
+    writer.skip(node.closingFragment.pos, node.end)
+    writer.write(")")
+  })
+}
+
+// A tag of the vocabulary is written as its name in quotes, any other tag as the expression it is.
+function tagName(translator: Translator, name: ts.JsxTagNameExpression, target: Callee) {
+  const { writer, source } = translator
+  if (target._tag === "Value") {
+    writer.copy(name.getStart(source), name.end)
+    return
+  }
+  writer.replace(name.getStart(source), name.end, JSON.stringify(target.name))
+}
+
 /** Writes an attribute as a property: `onClick={save}` as `onClick: save`, `disabled` as `disabled: true`. */
 function attribute(translator: Translator, property: ts.JsxAttributeLike) {
   const { writer, source } = translator
@@ -114,13 +133,7 @@ function attribute(translator: Translator, property: ts.JsxAttributeLike) {
     return
   }
   const name = property.name
-  const text = attributeName(name)
-  if (isIdentifierName(text)) {
-    writer.copy(name.getStart(source), name.end)
-  } else {
-    // An attribute such as aria-busy or xlink:href is a quoted property name.
-    writer.replace(name.getStart(source), name.end, JSON.stringify(text))
-  }
+  propertyName(translator, name)
   writer.write(": ")
   const value = property.initializer
   if (!value) {
@@ -128,23 +141,47 @@ function attribute(translator: Translator, property: ts.JsxAttributeLike) {
     return
   }
   writer.skip(name.end, value.getStart(source))
+  attributeValue(translator, value)
+}
+
+function propertyName(translator: Translator, name: ts.JsxAttributeName) {
+  const { writer, source } = translator
+  const text = attributeName(name)
+  if (isIdentifierName(text)) {
+    writer.copy(name.getStart(source), name.end)
+    return
+  }
+  // An attribute such as aria-busy or xlink:href is a quoted property name.
+  writer.replace(name.getStart(source), name.end, JSON.stringify(text))
+}
+
+function attributeValue(translator: Translator, value: ts.JsxAttributeValue) {
+  const { writer, source } = translator
   if (ts.isStringLiteral(value)) {
     // JSX strings take no escapes, so one with a backslash or a line break is written as JSON.
     if (/[\\\n\r]/.test(value.text)) {
       writer.replace(value.getStart(source), value.end, JSON.stringify(value.text))
-    } else {
-      writer.copy(value.getStart(source), value.end)
+      return
     }
-  } else if (ts.isJsxExpression(value)) {
-    if (value.expression) {
-      inside(translator, value, value.expression)
-    } else {
+    writer.copy(value.getStart(source), value.end)
+    return
+  }
+  if (ts.isJsxExpression(value)) {
+    if (!value.expression) {
+      // `title={}`, which TypeScript itself reports.
       writer.write("undefined")
       writer.skip(value.getStart(source), value.end)
+      return
     }
-  } else {
-    element(translator, value)
+    inside(translator, value, value.expression)
+    return
   }
+  if (isJsxNode(value)) {
+    element(translator, value)
+    return
+  }
+  /* c8 ignore next 2 */
+  return assertUnreachable(value)
 }
 
 // Writes the expression inside braces, `{…}`, without the braces themselves.
@@ -170,73 +207,89 @@ function children(
   list: ts.NodeArray<ts.JsxChild>,
   placement: "arguments" | "prop",
 ) {
-  const { writer, source, names } = translator
-  const count = list.filter(isMeaningful).length
   const several =
-    count > 1 || list.some((child) => ts.isJsxExpression(child) && !!child.dotDotDotToken)
+    list.filter(isMeaningful).length > 1 ||
+    list.some((child) => ts.isJsxExpression(child) && !!child.dotDotDotToken)
   let written = 0
   const separate = () => {
-    if (placement === "arguments") {
-      writer.write(", ")
-    } else if (written === 0) {
-      writer.write(several ? " children: [" : " children: ")
-    } else {
-      writer.write(", ")
-    }
     written++
-  }
-  for (const child of list) {
-    switch (child.kind) {
-      case ts.SyntaxKind.JsxText: {
-        if (child.containsOnlyTriviaWhiteSpaces) {
-          writer.skip(child.pos, child.end)
-          break
-        }
-        const raw = source.text.slice(child.pos, child.end)
-        const textStart = child.pos + (raw.length - raw.trimStart().length)
-        const textEnd = child.pos + raw.trimEnd().length
-        writer.skip(child.pos, textStart)
-        separate()
-        writer.replace(textStart, textEnd, JSON.stringify(jsxText(raw)))
-        writer.skip(textEnd, child.end)
-        break
-      }
-      case ts.SyntaxKind.JsxExpression: {
-        const expression = child.expression
-        const start = child.getStart(source)
-        if (!expression) {
-          // Only a comment: it stays, without its braces.
-          writer.skip(start, start + 1)
-          writer.copy(start + 1, child.end - 1)
-          writer.skip(child.end - 1, child.end)
-          break
-        }
-        separate()
-        if (child.dotDotDotToken) {
-          writer.write("...")
-        }
-        if (ts.isArrowFunction(expression) || ts.isFunctionExpression(expression)) {
-          // A function child receives the host: the builder, typed for the view's message.
-          writer.span(start, child.end, () => {
-            writer.write(`${names.jsx}.build(${names.context}, `)
-            inside(translator, child, expression)
-            writer.write(")")
-          })
-        } else {
-          inside(translator, child, expression)
-        }
-        break
-      }
-      case ts.SyntaxKind.JsxElement:
-      case ts.SyntaxKind.JsxSelfClosingElement:
-      case ts.SyntaxKind.JsxFragment:
-        writer.copy(child.pos, child.getStart(source))
-        separate()
-        element(translator, child)
-        break
+    if (placement === "arguments") {
+      translator.writer.write(", ")
+      return
     }
+    if (written === 1) {
+      translator.writer.write(several ? " children: [" : " children: ")
+      return
+    }
+    translator.writer.write(", ")
+  }
+  for (const entry of list) {
+    child(translator, entry, separate)
   }
   if (placement === "prop" && several) {
-    writer.write("]")
+    translator.writer.write("]")
   }
+}
+
+function child(translator: Translator, node: ts.JsxChild, separate: () => void) {
+  const { writer, source } = translator
+  if (ts.isJsxText(node)) {
+    text(translator, node, separate)
+    return
+  }
+  if (ts.isJsxExpression(node)) {
+    expression(translator, node, separate)
+    return
+  }
+  if (isJsxNode(node)) {
+    writer.copy(node.pos, node.getStart(source))
+    separate()
+    element(translator, node)
+    return
+  }
+  /* c8 ignore next 2 */
+  return assertUnreachable(node)
+}
+
+// JSX text is written as the string it renders, in place of the text it was written as.
+function text(translator: Translator, node: ts.JsxText, separate: () => void) {
+  const { writer, source } = translator
+  if (node.containsOnlyTriviaWhiteSpaces) {
+    writer.skip(node.pos, node.end)
+    return
+  }
+  const raw = source.text.slice(node.pos, node.end)
+  const textStart = node.pos + (raw.length - raw.trimStart().length)
+  const textEnd = node.pos + raw.trimEnd().length
+  writer.skip(node.pos, textStart)
+  separate()
+  writer.replace(textStart, textEnd, JSON.stringify(jsxText(raw)))
+  writer.skip(textEnd, node.end)
+}
+
+function expression(translator: Translator, node: ts.JsxExpression, separate: () => void) {
+  const { writer, source, names } = translator
+  const start = node.getStart(source)
+  const value = node.expression
+  if (!value) {
+    // Only a comment: it stays, without its braces.
+    writer.skip(start, start + 1)
+    writer.copy(start + 1, node.end - 1)
+    writer.skip(node.end - 1, node.end)
+    return
+  }
+  separate()
+  if (node.dotDotDotToken) {
+    writer.write("...")
+  }
+  if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
+    // A function child receives the host: the builder, typed for the view's message.
+    writer.span(start, node.end, () => {
+      writer.write(`${names.jsx}.build(${names.context}, `)
+      inside(translator, node, value)
+      writer.write(")")
+    })
+    return
+  }
+  inside(translator, node, value)
 }

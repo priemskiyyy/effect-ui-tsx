@@ -28,13 +28,13 @@ export const parseArguments = Effect.fn("cli.parseArguments")(function* (
         return yield* new UsageException({ message: `${arg} needs a path.\n${usage}` })
       }
       project = value
-    } else if (arg === "--pretty") {
-      pretty = true
-    } else if (arg === "--no-pretty") {
-      pretty = false
-    } else {
-      return yield* new UsageException({ message: `Unknown argument: ${arg}\n${usage}` })
+      continue
     }
+    if (arg === "--pretty" || arg === "--no-pretty") {
+      pretty = arg === "--pretty"
+      continue
+    }
+    return yield* new UsageException({ message: `Unknown argument: ${arg}\n${usage}` })
   }
   return { project, pretty } satisfies Arguments
 })

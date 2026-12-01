@@ -21,23 +21,19 @@ export class Writer {
     if (end <= start) {
       return
     }
+    const generatedStart = this.code.length
+    this.code += this.source.slice(start, end)
     const last = this.mappings.at(-1)
     // A copy that continues the previous one in both texts extends it.
     if (
       last?._tag === "Copy" &&
       last.sourceStart + last.length === start &&
-      last.generatedStart + last.length === this.code.length
+      last.generatedStart + last.length === generatedStart
     ) {
       this.mappings[this.mappings.length - 1] = { ...last, length: last.length + end - start }
-    } else {
-      this.mappings.push({
-        _tag: "Copy",
-        sourceStart: start,
-        generatedStart: this.code.length,
-        length: end - start,
-      })
+      return
     }
-    this.code += this.source.slice(start, end)
+    this.mappings.push({ _tag: "Copy", sourceStart: start, generatedStart, length: end - start })
   }
 
   /** Writes code that comes from no particular source text. */

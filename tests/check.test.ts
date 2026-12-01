@@ -18,8 +18,9 @@ import {
   type Mapping,
 } from "@priemskiyyy/effect-ui-tsx-check"
 import { parseArguments } from "../packages/check/dist/cli/arguments.js"
+import { assertUnreachable } from "../packages/check/dist/exhaustive/assertUnreachable.js"
 import { isIdentifierName } from "../packages/check/dist/predicates/identifiers.js"
-import { checkedSpecifier, usesEffectUiJsx } from "../packages/check/dist/predicates/sources.js"
+import { isProjectSource, usesEffectUiJsx } from "../packages/check/dist/predicates/sources.js"
 import { sourceDiagnostics } from "../packages/check/dist/program/diagnostics.js"
 import { jsxText } from "../packages/check/dist/translate/text.js"
 import { Writer } from "../packages/check/dist/translate/writer.js"
@@ -31,7 +32,8 @@ const fixture = (name: string) =>
 const added = (names = { jsx: "__jsx", context: "__context" }, loose = true) =>
   `\nimport * as ${names.jsx} from "effect-ui-tsx/checked/jsx-runtime"\n` +
   (loose ? `declare const ${names.context}: ${names.jsx}.Loose\n` : "")
-const translated = (text: string) => translate("view.tsx", text).code
+const jsx = { jsxImportSource: "effect-ui-tsx" }
+const translated = (text: string) => translate("view.tsx", text, jsx).code
 
 function temporary(t: TestContext) {
   const path = mkdtempSync(join(tmpdir(), "effect-ui-tsx-check-"))
@@ -44,7 +46,7 @@ test("a translation keeps each copied piece of a view on the line it was written
   assert.ok(views.length > 30)
   for (const file of views) {
     const text = readFileSync(file, "utf8")
-    const { code, mappings } = translate(file, text)
+    const { code, mappings } = translate(file, text, jsx)
     const line = (content: string, offset: number) => content.slice(0, offset).split("\n").length
     for (const mapping of mappings) {
       assert.equal(
@@ -144,7 +146,7 @@ test("a feature's view gains its context, and keeps its annotation on its line",
       ].join("\n"),
     ),
     [
-      'import { component as make, type View as Shown } from "effect-ui-tsx"',
+      'import { component as make, type View as Shown } from "effect-ui-tsx/checked"',
       'export const C = make({ name: "C", controller: c, view: (__props, __context) => __jsx.el(__context, "p", {}) })',
       'export const D = make({ name: "D", controller: c, view: (props, __context) => __jsx.el(__context, "p", {}) })',
       'export const E = make({ name: "E", controller: c, view: function (props, __context) { return __jsx.el(__context, "p", {}) } })',
@@ -167,12 +169,17 @@ test("other functions keep their parameters, and markup in them is loose", () =>
     "const f: View = () => <p />",
     "const g: Other.View = () => <p />",
   ].join("\n")
-  assert.equal(translated(text), text.replaceAll("<p />", '__jsx.el(__context, "p", {})') + added())
+  assert.equal(
+    translated(text),
+    text
+      .replace('"effect-ui-tsx"', '"effect-ui-tsx/checked"')
+      .replaceAll("<p />", '__jsx.el(__context, "p", {})') + added(),
+  )
 })
 
 test("a file without JSX, or that does not parse, is left as it is", () => {
   for (const text of ["const a = 1", "const a = <div"]) {
-    assert.deepEqual(translate("view.tsx", text), {
+    assert.deepEqual(translate("view.tsx", text, jsx), {
       code: text,
       mappings: [{ _tag: "Copy", sourceStart: 0, generatedStart: 0, length: text.length }],
     })
@@ -185,6 +192,10 @@ test("added names never collide with the file's own", () => {
     'const __jsx = 1, __jsx1 = 2, __context = 3\nconst a = __jsx2.el(__context1, "p", {})' +
       added({ jsx: "__jsx2", context: "__context1" }),
   )
+})
+
+test("a match that reaches its end at run time is a defect", () => {
+  assert.throws(() => assertUnreachable("case" as never), /Unreachable/)
 })
 
 test("JSX text renders as JSX compilers render it", () => {
@@ -236,26 +247,66 @@ test("a copy that continues the last one extends it", () => {
   })
 })
 
-test("only effect-ui-tsx's JSX is translated, and only a project's own imports are redirected", () => {
-  const options = { jsxImportSource: "effect-ui-tsx" }
-  assert.ok(usesEffectUiJsx("a.tsx", "<p />", options))
-  assert.ok(!usesEffectUiJsx("a.ts", "", options))
-  assert.ok(!usesEffectUiJsx("a.tsx", "/** @jsxImportSource react */", options))
+test("only effect-ui-tsx's JSX is translated, and only in the project's own files", () => {
+  assert.ok(usesEffectUiJsx("a.tsx", "<p />", jsx))
+  assert.ok(!usesEffectUiJsx("a.ts", "", jsx))
+  assert.ok(!usesEffectUiJsx("a.tsx", "/** @jsxImportSource react */", jsx))
   assert.ok(usesEffectUiJsx("a.tsx", "/** @jsxImportSource effect-ui-tsx */", {}))
   assert.ok(!usesEffectUiJsx("a.tsx", "", {}))
-  assert.equal(checkedSpecifier("effect-ui-tsx", "/a/view.tsx"), "effect-ui-tsx/checked")
-  assert.equal(
-    checkedSpecifier("effect-ui-tsx/jsx-runtime", "/a/view.tsx"),
-    "effect-ui-tsx/checked/jsx-runtime",
-  )
-  assert.equal(
-    checkedSpecifier("effect-ui-tsx/jsx-dev-runtime", "/a/view.ts"),
-    "effect-ui-tsx/checked/jsx-runtime",
-  )
-  assert.equal(checkedSpecifier("effect", "/a/view.tsx"), "effect")
-  for (const declaration of ["/a/lib.d.ts", "/a/lib.d.mts", "/a/lib.d.cts", "/a/styles.d.css.ts"]) {
-    assert.equal(checkedSpecifier("effect-ui-tsx", declaration), "effect-ui-tsx")
+  for (const file of ["/a/view.tsx", "/a/model.ts", "/a/b.mts", "/a/c.cts"]) {
+    assert.ok(isProjectSource(file), file)
   }
+  for (const file of [
+    "/a/lib.d.ts",
+    "/a/lib.d.mts",
+    "/a/lib.d.cts",
+    "/a/styles.d.css.ts",
+    "/a/node_modules/x/index.ts",
+    "/a/script.js",
+  ]) {
+    assert.ok(!isProjectSource(file), file)
+  }
+  // A React view keeps its JSX, though its imports of effect-ui-tsx are still read as checked.
+  const react =
+    '/** @jsxImportSource react */\nimport { Counter } from "effect-ui-tsx"\nconst a = <p />'
+  assert.equal(
+    translate("island.tsx", react, jsx).code,
+    react.replace('"effect-ui-tsx"', '"effect-ui-tsx/checked"'),
+  )
+})
+
+test("every import of effect-ui-tsx names the entry point its checked types are in", () => {
+  const text = [
+    'import { component, type View } from "effect-ui-tsx"',
+    "import type { JSX } from 'effect-ui-tsx/jsx-runtime'",
+    'export { controller } from "effect-ui-tsx"',
+    'import runtime = require("effect-ui-tsx/jsx-dev-runtime")',
+    'type Props = import("effect-ui-tsx").ViewProps<C>',
+    'const later = import("effect-ui-tsx")',
+    'declare module "effect-ui-tsx" {}',
+    'import { Effect } from "effect"',
+    'const text = "effect-ui-tsx"',
+    'export * from "./elsewhere"',
+  ].join("\n")
+  assert.equal(
+    translate("model.ts", text).code,
+    [
+      'import { component, type View } from "effect-ui-tsx/checked"',
+      "import type { JSX } from 'effect-ui-tsx/checked/jsx-runtime'",
+      'export { controller } from "effect-ui-tsx/checked"',
+      'import runtime = require("effect-ui-tsx/checked/jsx-runtime")',
+      'type Props = import("effect-ui-tsx/checked").ViewProps<C>',
+      'const later = import("effect-ui-tsx/checked")',
+      'declare module "effect-ui-tsx/checked" {}',
+      'import { Effect } from "effect"',
+      'const text = "effect-ui-tsx"',
+      'export * from "./elsewhere"',
+    ].join("\n"),
+  )
+  assert.equal(
+    translate("model.ts", 'import { Effect } from "effect"').code,
+    'import { Effect } from "effect"',
+  )
 })
 
 test("requirements are inferred through views, with nothing declared", async () => {
@@ -330,7 +381,7 @@ test("a listed file that does not exist is reported as tsc reports it", async (t
 
 test("diagnostics outside a translation keep their place, and inside one move back", () => {
   const text = "const a = <p />"
-  const translation = translate("/a/view.tsx", text)
+  const translation = translate("/a/view.tsx", text, jsx)
   const file = ts.createSourceFile("/a/view.tsx", translation.code, ts.ScriptTarget.Latest)
   const other = ts.createSourceFile("/a/other.ts", "const b = 1", ts.ScriptTarget.Latest)
   const diagnostic = (at: ts.SourceFile | undefined, start: number | undefined) => ({

@@ -3,6 +3,7 @@ import { NodeRuntime } from "@effect/platform-node"
 import { Console, Effect } from "effect"
 import { parseArguments } from "src/cli/arguments"
 import { DiagnosticsException } from "src/exceptions/DiagnosticsException"
+import { assertUnreachable } from "src/exhaustive/assertUnreachable"
 import { checkProjectEffect } from "src/program/check"
 import { formatDiagnostics, isError } from "src/report/format"
 
@@ -22,14 +23,15 @@ const program = Effect.gen(function* () {
 NodeRuntime.runMain(
   program.pipe(
     Effect.tapError((error) => {
-      switch (error._tag) {
-        case "DiagnosticsException":
-          // Already printed, with tsc's summary.
-          return Effect.void
-        case "ConfigException":
-        case "UsageException":
-          return Console.error(error.message)
+      if (error._tag === "DiagnosticsException") {
+        // Already printed, with tsc's summary.
+        return Effect.void
       }
+      if (error._tag === "ConfigException" || error._tag === "UsageException") {
+        return Console.error(error.message)
+      }
+      /* c8 ignore next 2 */
+      return assertUnreachable(error)
     }),
   ),
   { disableErrorReporting: true },

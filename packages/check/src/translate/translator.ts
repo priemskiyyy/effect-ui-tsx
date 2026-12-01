@@ -1,6 +1,7 @@
 import ts from "typescript"
 import { element, isJsxNode } from "src/translate/elements"
 import type { Names } from "src/translate/names"
+import { checkedSpecifier, isModuleSpecifier } from "src/translate/specifiers"
 import {
   featureNames,
   isAnnotatedView,
@@ -11,27 +12,31 @@ import {
 import type { Writer } from "src/translate/writer"
 
 /**
- * Walks a source file and writes it out with every JSX element translated. Code without JSX is
- * copied as it is. A feature's view gains a context parameter, which the elements inside it are
- * checked against. Elements anywhere else are checked against the file's loose context.
+ * Walks a source file and writes it out as the checker reads it: imports of effect-ui-tsx name its
+ * checked entry points, and, in a file whose JSX is effect-ui-tsx's, every element is a call. A
+ * feature's view gains a context parameter, which the elements inside it are checked against.
+ * Elements anywhere else are checked against the file's loose context. Other code is copied.
  */
 export class Translator {
   readonly features: FeatureNames
   private views = 0
   private elements = 0
+  private specifiers = 0
   private loose = false
 
   constructor(
     readonly source: ts.SourceFile,
     readonly writer: Writer,
     readonly names: Names,
+    // Whether the file's JSX is effect-ui-tsx's, and so translated.
+    private readonly jsx: boolean,
   ) {
     this.features = featureNames(source)
   }
 
-  /** Whether the file has any JSX, and so any translation. */
-  get translated() {
-    return this.elements > 0
+  /** Whether anything in the file was written differently. */
+  get changed() {
+    return this.elements > 0 || this.specifiers > 0
   }
 
   /** Records an element, and whether it is written outside a feature's view. */
@@ -44,17 +49,37 @@ export class Translator {
 
   /** Writes the source text of a node, from its full start to its end. */
   emit(node: ts.Node) {
-    if (isJsxNode(node)) {
+    if (isModuleSpecifier(node)) {
+      const checked = checkedSpecifier(node.text)
+      if (checked) {
+        this.specifier(node, checked)
+        return
+      }
+    }
+    if (this.jsx && isJsxNode(node)) {
       this.writer.copy(node.pos, node.getStart(this.source))
       element(this, node)
-    } else if (isAnnotatedView(node, this.features)) {
+      return
+    }
+    if (this.jsx && isAnnotatedView(node, this.features)) {
       this.annotatedView(node)
-    } else if (isInlineView(node, this.features)) {
+      return
+    }
+    if (this.jsx && isInlineView(node, this.features)) {
       this.between(node, node.pos, node.initializer.pos)
       this.view(node.initializer)
-    } else {
-      this.between(node, node.pos, node.end)
+      return
     }
+    this.between(node, node.pos, node.end)
+  }
+
+  // An import of effect-ui-tsx names the entry point of its checked types, in the same quotes.
+  private specifier(node: ts.StringLiteral, checked: string) {
+    const start = node.getStart(this.source)
+    const quote = this.source.text[start]
+    this.specifiers++
+    this.writer.copy(node.pos, start)
+    this.writer.replace(start, node.end, `${quote}${checked}${quote}`)
   }
 
   // Copies the text of a node from `start` to `end`, writing each child in it through `emit`.
@@ -90,13 +115,19 @@ export class Translator {
   // Writes a feature's view with the context parameter added after its props. A view that already
   // takes more than its props is written as it is.
   private view(node: ViewFunction) {
-    const { writer, source, names } = this
     const [props, ...others] = node.parameters
     if (others.length > 0 || props?.dotDotDotToken) {
       this.between(node, node.pos, node.end)
       return
     }
     this.views++
+    this.withContext(node)
+    this.views--
+  }
+
+  private withContext(node: ViewFunction) {
+    const { writer, source, names } = this
+    const [props] = node.parameters
     const close = node
       .getChildren(source)
       .find((child) => child.kind === ts.SyntaxKind.CloseParenToken)
@@ -104,21 +135,23 @@ export class Translator {
       this.between(node, node.pos, close.getStart(source))
       writer.write(props ? `, ${names.context}` : `${names.props}, ${names.context}`)
       this.between(node, close.getStart(source), node.end)
-    } else {
-      // An arrow without parentheses, which always has its one parameter: `props => …`.
-      const [parameter] = node.parameters
-      writer.copy(node.pos, parameter.getStart(source))
-      writer.write("(")
-      this.between(node, parameter.getStart(source), parameter.end)
-      writer.write(`, ${names.context})`)
-      this.between(node, parameter.end, node.end)
+      return
     }
-    this.views--
+    // An arrow without parentheses, which always has its one parameter: `props => …`.
+    const [parameter] = node.parameters
+    writer.copy(node.pos, parameter.getStart(source))
+    writer.write("(")
+    this.between(node, parameter.getStart(source), parameter.end)
+    writer.write(`, ${names.context})`)
+    this.between(node, parameter.end, node.end)
   }
 
   /** Adds what the translated elements refer to: the element functions, and the loose context. */
   finish() {
     const { names } = this
+    if (this.elements === 0) {
+      return
+    }
     this.writer.write(`\nimport * as ${names.jsx} from "effect-ui-tsx/checked/jsx-runtime"\n`)
     if (this.loose) {
       this.writer.write(`declare const ${names.context}: ${names.jsx}.Loose\n`)

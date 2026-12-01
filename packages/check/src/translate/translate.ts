@@ -1,5 +1,6 @@
 import ts from "typescript"
 import type { Mapping } from "src/mapping/mapping"
+import { usesEffectUiJsx } from "src/predicates/sources"
 import { namesFor } from "src/translate/names"
 import { Translator } from "src/translate/translator"
 import { Writer } from "src/translate/writer"
@@ -16,19 +17,20 @@ const unchanged = (text: string): Translation => ({
 })
 
 /**
- * Translates the JSX of a TSX file into calls that TypeScript can follow: each element carries what
- * it requires, and each handler is checked against its feature's message. Line N of the result is
- * line N of the file. A file without JSX, or one that does not parse, is returned as it is, so
- * TypeScript reports its syntax errors where they are.
+ * Translates a project file into what the checker reads. Its imports of effect-ui-tsx name the
+ * checked entry points. If its JSX is effect-ui-tsx's, by the file's pragma or the project's
+ * `jsxImportSource`, each element becomes a call that TypeScript can follow: it carries what it
+ * requires, and its handlers are checked against their feature's message. Line N of the result is
+ * line N of the file. A file with nothing to translate, or one that does not parse, is returned as
+ * it is, so TypeScript reports its syntax errors where they are.
  */
-export function translate(fileName: string, text: string): Translation {
-  const source = ts.createSourceFile(
-    fileName,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  )
+export function translate(
+  fileName: string,
+  text: string,
+  options: ts.CompilerOptions = {},
+): Translation {
+  const kind = fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, kind)
   // TypeScript records parser diagnostics on the SourceFile but omits them from its declaration.
   const { parseDiagnostics } = source as ts.SourceFile & {
     parseDiagnostics: ReadonlyArray<ts.DiagnosticWithLocation>
@@ -36,9 +38,10 @@ export function translate(fileName: string, text: string): Translation {
   if (parseDiagnostics.length > 0) {
     return unchanged(text)
   }
-  const translator = new Translator(source, new Writer(text), namesFor(text))
+  const jsx = usesEffectUiJsx(fileName, text, options)
+  const translator = new Translator(source, new Writer(text), namesFor(text), jsx)
   translator.emit(source)
-  if (!translator.translated) {
+  if (!translator.changed) {
     return unchanged(text)
   }
   translator.finish()
