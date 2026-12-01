@@ -5,14 +5,17 @@ import { UsageException } from "src/exceptions/UsageException"
 export interface Arguments {
   readonly project: string
   readonly pretty: boolean
+  /** The TypeScript package to check with, when one is named. */
+  readonly typescript: string | undefined
 }
 
 export const usage =
-  "Usage: effect-ui-tsx-check [--project <tsconfig.json>] [--pretty | --no-pretty]"
+  "Usage: effect-ui-tsx-check [--project <tsconfig.json>] [--typescript <package>] [--pretty | --no-pretty]"
 
 /**
  * Reads the command line. The project defaults to tsconfig.json in the current directory, and the
- * output is pretty when it goes to a terminal, as with tsc.
+ * output is pretty when it goes to a terminal, as with tsc. `--typescript` names the TypeScript
+ * package to check with, found from the project.
  */
 export const parseArguments = Effect.fn("cli.parseArguments")(function* (
   args: ReadonlyArray<string>,
@@ -20,12 +23,17 @@ export const parseArguments = Effect.fn("cli.parseArguments")(function* (
 ) {
   let project = "tsconfig.json"
   let pretty = terminal
+  let typescript: string | undefined
   for (let index = 0; index < args.length; index++) {
     const arg = args[index]
-    if (arg === "--project" || arg === "-p") {
+    if (arg === "--project" || arg === "-p" || arg === "--typescript") {
       const value = args[++index]
       if (value === undefined) {
-        return yield* new UsageException({ message: `${arg} needs a path.\n${usage}` })
+        return yield* new UsageException({ message: `${arg} needs a value.\n${usage}` })
+      }
+      if (arg === "--typescript") {
+        typescript = value
+        continue
       }
       project = value
       continue
@@ -36,5 +44,5 @@ export const parseArguments = Effect.fn("cli.parseArguments")(function* (
     }
     return yield* new UsageException({ message: `Unknown argument: ${arg}\n${usage}` })
   }
-  return { project, pretty } satisfies Arguments
+  return { project, pretty, typescript } satisfies Arguments
 })

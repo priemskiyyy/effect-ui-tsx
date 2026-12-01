@@ -1,6 +1,6 @@
 import ts from "typescript"
 import { toSource } from "src/mapping/mapping"
-import type { Translated } from "src/program/host"
+import type { Translated } from "src/program/translations"
 
 /**
  * Moves diagnostics from the translations TypeScript checked back to the files as they were

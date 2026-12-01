@@ -2,25 +2,34 @@ import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
+import { createRequire } from "node:module"
 import { join } from "node:path"
 import test, { type TestContext } from "node:test"
+import { pathToFileURL } from "node:url"
 import { Effect, Exit } from "effect"
 import ts from "typescript"
 import {
   checkProject,
   checkProjectEffect,
   ConfigException,
+  Engine,
+  engineFor,
+  EngineException,
   formatDiagnostics,
   isError,
   summary,
   toSource,
   translate,
+  typescript6,
+  typescript7,
   type Mapping,
+  type TypeScript7,
 } from "@priemskiyyy/effect-ui-tsx-check"
 import { parseArguments } from "../packages/check/dist/cli/arguments.js"
 import { assertUnreachable } from "../packages/check/dist/exhaustive/assertUnreachable.js"
 import { isIdentifierName } from "../packages/check/dist/predicates/identifiers.js"
 import { isProjectSource, usesEffectUiJsx } from "../packages/check/dist/predicates/sources.js"
+import { toDiagnostic } from "../packages/check/dist/engine/typescript7.js"
 import { sourceDiagnostics } from "../packages/check/dist/program/diagnostics.js"
 import { jsxText } from "../packages/check/dist/translate/text.js"
 import { Writer } from "../packages/check/dist/translate/writer.js"
@@ -34,6 +43,24 @@ const added = (names = { jsx: "__jsx", context: "__context" }, loose = true) =>
   (loose ? `declare const ${names.context}: ${names.jsx}.Loose\n` : "")
 const jsx = { jsxImportSource: "effect-ui-tsx" }
 const translated = (text: string) => translate("view.tsx", text, jsx).code
+
+// The repository has TypeScript 6 as `typescript` and TypeScript 7 as `typescript-check`. Each test
+// of a project runs on both.
+const require = createRequire(import.meta.url)
+const typescript6Version: string = require("typescript/package.json").version
+const typescript7Version: string = require("typescript-check/package.json").version
+const typescript7Api: TypeScript7 = await import(
+  pathToFileURL(require.resolve("typescript-check/unstable/sync")).href
+)
+const engines = [
+  { name: "TypeScript 6", version: typescript6Version, typescript: undefined, layer: typescript6 },
+  {
+    name: "TypeScript 7",
+    version: typescript7Version,
+    typescript: "typescript-check",
+    layer: typescript7(typescript7Api, typescript7Version),
+  },
+] as const
 
 function temporary(t: TestContext) {
   const path = mkdtempSync(join(tmpdir(), "effect-ui-tsx-check-"))
@@ -333,73 +360,173 @@ test("every import of effect-ui-tsx names the entry point its checked types are 
   )
 })
 
-test("requirements are inferred through views, with nothing declared", async () => {
-  const result = await checkProject(fixture("inferred"))
-  assert.deepEqual(result.diagnostics, [])
-  assert.ok(result.translated.some((file) => file.endsWith("inferred/page.tsx")))
-  assert.ok(result.translated.some((file) => file.endsWith("search/view/SearchView.tsx")))
-})
+for (const engine of engines) {
+  const options = { typescript: engine.typescript }
 
-test("without inferred requirements, every rule of JSX still applies", async () => {
-  // The fixture writes each rule as a @ts-expect-error, so a clean check proves each one.
-  const result = await checkProject(fixture("strict"))
-  assert.deepEqual(result.diagnostics, [])
-  assert.ok(result.translated.some((file) => file.endsWith("strict/page.tsx")))
-})
-
-test("each mistake is reported where it was written", async () => {
-  const { diagnostics } = await checkProject(fixture("mistakes"))
-  const reported = diagnostics.map((diagnostic) => {
-    const { line, character } = diagnostic.file!.getLineAndCharacterOfPosition(diagnostic.start!)
-    const text = ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")
-    return {
-      at: `${line + 1}:${character + 1}`,
-      code: diagnostic.code,
-      ends: text.split("\n").at(-1)!.trim(),
-    }
+  test(`requirements are inferred through views, with nothing declared (${engine.name})`, async () => {
+    const result = await checkProject(fixture("inferred"), options)
+    assert.equal(result.typescript, engine.version)
+    assert.deepEqual(result.diagnostics, [])
+    assert.ok(result.translated.some((file) => file.endsWith("inferred/page.tsx")))
+    assert.ok(result.translated.some((file) => file.endsWith("search/view/SearchView.tsx")))
   })
-  assert.deepEqual(reported, [
-    { at: "15:13", code: 2322, ends: `Type '"increment"' is not assignable to type '"setText"'.` },
-    {
-      at: "16:13",
-      code: 2561,
-      ends: reported[1]!.ends.startsWith(
-        "Object literal may only specify known properties, but 'onClik'",
-      )
-        ? reported[1]!.ends
-        : "",
-    },
-    { at: "17:24", code: 2339, ends: "Property 'valeu' does not exist on type 'InputPayload'." },
-    { at: "30:16", code: 2379, ends: "Type 'SearchCatalog' is not assignable to type 'never'." },
-  ])
-  assert.match(reported[1]!.ends, /Did you mean to write 'onClick'\?$/)
-  assert.equal(diagnostics[0]!.file!.text, readFileSync(diagnostics[0]!.file!.fileName, "utf8"))
-})
 
-test("a project that cannot be read fails with a ConfigException", async (t) => {
+  test(`without inferred requirements, every rule of JSX still applies (${engine.name})`, async () => {
+    // The fixture writes each rule as a @ts-expect-error, so a clean check proves each one.
+    const result = await checkProject(fixture("strict"), options)
+    assert.deepEqual(result.diagnostics, [])
+    assert.ok(result.translated.some((file) => file.endsWith("strict/page.tsx")))
+  })
+
+  test(`each mistake is reported where it was written (${engine.name})`, async () => {
+    const { diagnostics } = await checkProject(fixture("mistakes"), options)
+    const reported = diagnostics.map((diagnostic) => {
+      const { line, character } = diagnostic.file!.getLineAndCharacterOfPosition(diagnostic.start!)
+      const text = ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")
+      return {
+        at: `${line + 1}:${character + 1}`,
+        code: diagnostic.code,
+        ends: text.split("\n").at(-1)!.trim(),
+      }
+    })
+    assert.deepEqual(reported, [
+      {
+        at: "15:13",
+        code: 2322,
+        ends: `Type '"increment"' is not assignable to type '"setText"'.`,
+      },
+      {
+        at: "16:13",
+        code: 2561,
+        ends: reported[1]!.ends.startsWith(
+          "Object literal may only specify known properties, but 'onClik'",
+        )
+          ? reported[1]!.ends
+          : "",
+      },
+      { at: "17:24", code: 2339, ends: "Property 'valeu' does not exist on type 'InputPayload'." },
+      { at: "30:16", code: 2379, ends: "Type 'SearchCatalog' is not assignable to type 'never'." },
+    ])
+    assert.match(reported[1]!.ends, /Did you mean to write 'onClick'\?$/)
+    assert.equal(diagnostics[0]!.file!.text, readFileSync(diagnostics[0]!.file!.fileName, "utf8"))
+  })
+
+  test(`a project that cannot be read fails with a ConfigException (${engine.name})`, async (t) => {
+    const root = temporary(t)
+    const failure = async (config: string) => {
+      const exit = await Effect.runPromiseExit(
+        checkProjectEffect(config).pipe(Effect.provide(engine.layer)),
+      )
+      assert.ok(Exit.isFailure(exit))
+      const error = exit.cause.reasons.find((reason) => reason._tag === "Fail")
+      assert.ok(error?._tag === "Fail" && error.error instanceof ConfigException)
+      return error.error.message
+    }
+    assert.match(await failure(join(root, "missing.json")), /missing\.json/)
+    writeFileSync(join(root, "options.json"), '{ "compilerOptions": { "strictest": true } }')
+    assert.match(await failure(join(root, "options.json")), /options\.json\(1,24\).*strictest/)
+    writeFileSync(join(root, "solution.json"), '{ "files": [], "references": [{ "path": "./a" }] }')
+    assert.match(await failure(join(root, "solution.json")), /has no files of its own/)
+  })
+
+  test(`a file outside the views, or one that does not exist, is reported as tsc reports it (${engine.name})`, async (t) => {
+    const root = temporary(t)
+    writeFileSync(join(root, "plain.ts"), "export const count: string = 1\n")
+    writeFileSync(join(root, "tsconfig.json"), '{ "files": ["plain.ts", "missing.tsx"] }')
+    const { diagnostics } = await Effect.runPromise(
+      checkProjectEffect(join(root, "tsconfig.json")).pipe(Effect.provide(engine.layer)),
+    )
+    assert.deepEqual(
+      diagnostics.map((diagnostic) => [
+        diagnostic.code,
+        diagnostic.file?.fileName.endsWith("plain.ts"),
+      ]),
+      [
+        [6053, undefined],
+        [2322, true],
+      ],
+    )
+  })
+}
+
+test("a project is checked with its own TypeScript 7, or with the checker's TypeScript 6", async (t) => {
+  const engine = Effect.gen(function* () {
+    return yield* Engine
+  })
+  const version = (layer: ReturnType<typeof engineFor>) =>
+    Effect.runPromise(Effect.map(engine, ({ version }) => version).pipe(Effect.provide(layer)))
+  // The repository's `typescript` is TypeScript 6, which the checker runs itself.
+  assert.equal(await version(engineFor(fixture("inferred"))), ts.version)
+  assert.equal(await version(engineFor(fixture("inferred"), "typescript")), ts.version)
+  assert.equal(
+    await version(engineFor(fixture("inferred"), "typescript-check")),
+    typescript7Version,
+  )
+  // A project without a TypeScript of its own is checked with the checker's.
   const root = temporary(t)
-  const failure = async (config: string) => {
-    const exit = await Effect.runPromiseExit(checkProjectEffect(config))
+  const project = join(root, "tsconfig.json")
+  assert.equal(await version(engineFor(project)), ts.version)
+  const failure = async (layer: ReturnType<typeof engineFor>) => {
+    const exit = await Effect.runPromiseExit(engine.pipe(Effect.provide(layer)))
     assert.ok(Exit.isFailure(exit))
     const error = exit.cause.reasons.find((reason) => reason._tag === "Fail")
-    assert.ok(error?._tag === "Fail" && error.error instanceof ConfigException)
+    assert.ok(error?._tag === "Fail" && error.error instanceof EngineException)
     return error.error.message
   }
-  assert.match(await failure(join(root, "missing.json")), /missing\.json/)
-  writeFileSync(join(root, "options.json"), '{ "compilerOptions": { "strictest": true } }')
-  assert.match(await failure(join(root, "options.json")), /strictest/)
-  writeFileSync(join(root, "solution.json"), '{ "files": [], "references": [{ "path": "./a" }] }')
-  assert.match(await failure(join(root, "solution.json")), /has no files of its own/)
-  await assert.rejects(checkProject(join(root, "missing.json")), ConfigException)
+  // A package that is named must be there, and be one the checker can run.
+  assert.match(await failure(engineFor(project, "typescript-next")), /Cannot find typescript-next/)
+  // A directory of its own, since Node remembers where it found no package before.
+  const later = join(root, "later")
+  mkdirSync(join(later, "node_modules/typescript"), { recursive: true })
+  writeFileSync(
+    join(later, "node_modules/typescript/package.json"),
+    '{ "name": "typescript", "version": "7.1.0" }',
+  )
+  const unusable = join(later, "tsconfig.json")
+  assert.match(await failure(engineFor(unusable)), /typescript 7\.1\.0 has no API/)
+  await assert.rejects(checkProject(unusable), EngineException)
 })
 
-test("a listed file that does not exist is reported as tsc reports it", async (t) => {
-  const root = temporary(t)
-  writeFileSync(join(root, "tsconfig.json"), '{ "files": ["missing.tsx"] }')
-  const { diagnostics } = await checkProject(join(root, "tsconfig.json"))
+test("a diagnostic of TypeScript 7's API is one of TypeScript 6's", () => {
+  const file = ts.createSourceFile("/a/view.ts", "const a = 1", ts.ScriptTarget.Latest)
+  const files = (fileName: string) => (fileName === file.fileName ? file : undefined)
+  const found = {
+    fileName: "/a/view.ts",
+    pos: 6,
+    end: 7,
+    code: 2322,
+    category: ts.DiagnosticCategory.Error,
+    text: "Type 'number' is not assignable to type 'string'.",
+  }
+  assert.deepEqual(toDiagnostic(found, files), {
+    file,
+    start: 6,
+    length: 1,
+    category: ts.DiagnosticCategory.Error,
+    code: 2322,
+    messageText: found.text,
+  })
+  // A chain of messages, related locations, and a file TypeScript did not read.
+  const chained = toDiagnostic(
+    {
+      ...found,
+      messageChain: [{ ...found, text: "Because." }],
+      relatedInformation: [{ ...found, fileName: "/lib.d.ts", text: "Declared here." }],
+    },
+    files,
+  )
+  assert.equal(
+    ts.flattenDiagnosticMessageText(chained.messageText, "\n"),
+    `${found.text}\n  Because.`,
+  )
   assert.deepEqual(
-    diagnostics.map((diagnostic) => diagnostic.code),
-    [6053],
+    chained.relatedInformation?.map(({ file, start, messageText }) => [file, start, messageText]),
+    [[undefined, undefined, "Declared here."]],
+  )
+  const global = toDiagnostic({ ...found, fileName: undefined, messageChain: [] }, files)
+  assert.deepEqual(
+    [global.file, global.start, global.messageText],
+    [undefined, undefined, found.text],
   )
 })
 
@@ -476,17 +603,20 @@ test("diagnostics print as tsc prints them", () => {
 test("the command line takes a project and how to print", async () => {
   const parse = (args: ReadonlyArray<string>, terminal = false) =>
     Effect.runPromiseExit(parseArguments(args, terminal))
-  assert.deepEqual(await parse([]), Exit.succeed({ project: "tsconfig.json", pretty: false }))
-  assert.deepEqual(await parse([], true), Exit.succeed({ project: "tsconfig.json", pretty: true }))
-  assert.deepEqual(
-    await parse(["-p", "a.json", "--pretty"]),
-    Exit.succeed({ project: "a.json", pretty: true }),
-  )
+  const parsed = (project: string, pretty: boolean, typescript?: string) =>
+    Exit.succeed({ project, pretty, typescript })
+  assert.deepEqual(await parse([]), parsed("tsconfig.json", false))
+  assert.deepEqual(await parse([], true), parsed("tsconfig.json", true))
+  assert.deepEqual(await parse(["-p", "a.json", "--pretty"]), parsed("a.json", true))
   assert.deepEqual(
     await parse(["--project", "b.json", "--no-pretty"], true),
-    Exit.succeed({ project: "b.json", pretty: false }),
+    parsed("b.json", false),
   )
-  for (const args of [["--project"], ["--watch"]]) {
+  assert.deepEqual(
+    await parse(["--typescript", "typescript-check", "-p", "c.json"]),
+    parsed("c.json", false, "typescript-check"),
+  )
+  for (const args of [["--project"], ["--typescript"], ["--watch"]]) {
     const exit = await parse(args)
     assert.ok(Exit.isFailure(exit))
     assert.match(String(exit.cause), /UsageException/)
@@ -496,10 +626,15 @@ test("the command line takes a project and how to print", async () => {
 test("the CLI prints what it found and fails on errors", (t) => {
   const run = (...args: Array<string>) =>
     spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" })
-  const mistakes = run("-p", fixture("mistakes"), "--no-pretty")
-  assert.equal(mistakes.status, 1)
-  assert.match(mistakes.stdout, /mistakes\.tsx\(15,13\): error TS2322/)
-  assert.match(mistakes.stdout, /Found 4 errors\./)
+  for (const typescript of [[], ["--typescript", "typescript-check"]]) {
+    const mistakes = run("-p", fixture("mistakes"), "--no-pretty", ...typescript)
+    assert.equal(mistakes.status, 1)
+    assert.match(mistakes.stdout, /mistakes\.tsx\(15,13\): error TS2322/)
+    assert.match(mistakes.stdout, /Found 4 errors\./)
+  }
+  const unknown = run("-p", fixture("mistakes"), "--typescript", "typescript-next")
+  assert.equal(unknown.status, 1)
+  assert.match(unknown.stderr, /Cannot find typescript-next/)
   const clean = run("--project", fixture("inferred"))
   assert.equal(clean.status, 0)
   assert.equal(clean.stdout, "")

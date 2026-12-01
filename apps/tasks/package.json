@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "generate": "effect-ui-tsx src/shell src/board src/task",
-    "typecheck": "pnpm generate && node ../../node_modules/typescript-check/bin/tsc --noEmit && effect-ui-tsx-check -p tsconfig.check.json"
+    "typecheck": "pnpm generate && node ../../node_modules/typescript-check/bin/tsc --noEmit && effect-ui-tsx-check -p tsconfig.check.json && effect-ui-tsx-check -p tsconfig.json --typescript typescript-check"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560",
