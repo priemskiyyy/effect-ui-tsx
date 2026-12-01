@@ -15,7 +15,8 @@ export const checkedSpecifier = (specifier: string): string | undefined => check
  * an `import("…")` type, or a `declare module` augmentation.
  */
 export function isModuleSpecifier(node: ts.Node): node is ts.StringLiteral {
-  if (!ts.isStringLiteral(node)) {
+  // An unterminated one is a syntax error, which TypeScript reports as it was written.
+  if (!ts.isStringLiteral(node) || node.isUnterminated) {
     return false
   }
   const parent = node.parent

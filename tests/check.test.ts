@@ -190,7 +190,18 @@ test("other functions keep their parameters, and markup in them is loose", () =>
   )
 })
 
-test("a file without JSX, or that does not parse, is left as it is", () => {
+test("a file that does not parse keeps its JSX, and its imports are still read as checked", () => {
+  const broken = 'import { component } from "effect-ui-tsx"\nconst a = <div'
+  assert.equal(
+    translate("view.tsx", broken, jsx).code,
+    broken.replace('"effect-ui-tsx"', '"effect-ui-tsx/checked"'),
+  )
+  // An unterminated specifier stays, so TypeScript reports it as it was written.
+  const unterminated = 'import { component } from "effect-ui-tsx'
+  assert.equal(translate("view.tsx", unterminated, jsx).code, unterminated)
+})
+
+test("a file without JSX, or that does not parse and imports nothing to check, is left as it is", () => {
   for (const text of ["const a = 1", "const a = <div"]) {
     assert.deepEqual(translate("view.tsx", text, jsx), {
       code: text,

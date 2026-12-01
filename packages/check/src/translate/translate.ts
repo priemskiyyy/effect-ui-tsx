@@ -21,8 +21,7 @@ const unchanged = (text: string): Translation => ({
  * checked entry points. If its JSX is effect-ui-tsx's, by the file's pragma or the project's
  * `jsxImportSource`, each element becomes a call that TypeScript can follow: it carries what it
  * requires, and its handlers are checked against their feature's message. Line N of the result is
- * line N of the file. A file with nothing to translate, or one that does not parse, is returned as
- * it is, so TypeScript reports its syntax errors where they are.
+ * line N of the file. A file with nothing to translate is returned as it is.
  */
 export function translate(
   fileName: string,
@@ -35,10 +34,9 @@ export function translate(
   const { parseDiagnostics } = source as ts.SourceFile & {
     parseDiagnostics: ReadonlyArray<ts.DiagnosticWithLocation>
   }
-  if (parseDiagnostics.length > 0) {
-    return unchanged(text)
-  }
-  const jsx = usesEffectUiJsx(fileName, text, options)
+  // A file that does not parse keeps its JSX, so TypeScript reports its syntax errors where they
+  // are. Its imports are still read as checked, so the files that import it keep their types.
+  const jsx = parseDiagnostics.length === 0 && usesEffectUiJsx(fileName, text, options)
   const translator = new Translator(source, new Writer(text), namesFor(text), jsx)
   translator.emit(source)
   if (!translator.changed) {
