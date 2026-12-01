@@ -7,6 +7,9 @@ import { ESLint } from "eslint"
 import { moduleDeclaration } from "../packages/compiler/dist/source/module.js"
 import { parseFile } from "../packages/compiler/dist/source/syntax.js"
 
+// Oxlint run through Node, since node_modules/.bin holds shell shims, which Windows runs only in a shell.
+const oxlint = "node_modules/oxlint/bin/oxlint"
+
 const fixtures = [
   {
     name: "valid",
@@ -122,8 +125,8 @@ test("ESLint and Oxlint report the same diagnostics on the same TypeScript sourc
       name + " (ESLint)",
     )
     const ox = spawnSync(
-      "node_modules/.bin/oxlint",
-      ["--config", "oxlint.config.ts", "--format", "json", file],
+      process.execPath,
+      [oxlint, "--config", "oxlint.config.ts", "--format", "json", file],
       { encoding: "utf8" },
     )
     const resultJson: { diagnostics: { code?: string }[] } = JSON.parse(ox.stdout)
@@ -157,7 +160,7 @@ test("descriptor fixtures agree across the compiler, ESLint and Oxlint", async (
     writeFileSync(file, source)
     const [lint] = await eslint.lintFiles([file])
     assert.equal(lint.messages.length === 0, accepted, body)
-    const ox = spawnSync("node_modules/.bin/oxlint", ["--format", "json", file], {
+    const ox = spawnSync(process.execPath, [oxlint, "--format", "json", file], {
       encoding: "utf8",
     })
     const { diagnostics }: { diagnostics: { code: string }[] } = JSON.parse(ox.stdout)

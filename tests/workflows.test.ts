@@ -105,7 +105,8 @@ test("colliding output paths, reserved actions and default exports report author
     assert.equal(error.code, "EUI102")
     // Every code the compiler reports is described in its diagnostics table.
     assert.ok(error.code in diagnostics)
-    assert.equal(error.location.file, controller)
+    // esbuild writes a path with forward slashes, on Windows too.
+    assert.equal(error.location.file.replaceAll("\\", "/"), controller.replaceAll("\\", "/"))
     assert.ok(error.location.lineText.slice(error.location.column).startsWith("match"))
     return true
   })

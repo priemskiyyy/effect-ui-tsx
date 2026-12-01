@@ -436,9 +436,12 @@ for (const engine of engines) {
       const exit = await Effect.runPromiseExit(
         checkProjectEffect(config).pipe(Effect.provide(engine.layer)),
       )
-      assert.ok(Exit.isFailure(exit))
+      assert.ok(Exit.isFailure(exit), config)
       const error = exit.cause.reasons.find((reason) => reason._tag === "Fail")
-      assert.ok(error?._tag === "Fail" && error.error instanceof ConfigException)
+      assert.ok(
+        error?._tag === "Fail" && error.error instanceof ConfigException,
+        `${config}: ${Cause.pretty(exit.cause)}`,
+      )
       return error.error.message
     }
     assert.match(await failure(join(root, "missing.json")), /missing\.json/)
@@ -803,6 +806,7 @@ test("the CLI watches a project, and checks it again as its files change", async
   const exited = new Promise((resolve) => watcher.on("exit", resolve))
   let output = ""
   watcher.stdout.setEncoding("utf8").on("data", (chunk: string) => (output += chunk))
+  watcher.stderr.setEncoding("utf8").on("data", (chunk: string) => (output += chunk))
   // Waits for a check to report what it found. A change is written again until the watcher sees
   // it, since watching may start a moment after the first check.
   const next = async (found: RegExp, change?: () => void) => {
@@ -830,7 +834,8 @@ test("the CLI watches a project, and checks it again as its files change", async
   )
   await next(/Found 0 errors\. Watching for file changes\./, () => writeFileSync(config, options))
   watcher.kill("SIGINT")
-  assert.equal(await exited, 130)
+  // Interrupted, it exits as tsc does. Windows has no signals, and ends the process at once.
+  assert.equal(await exited, process.platform === "win32" ? null : 130)
   const unwatchable = spawnSync(
     process.execPath,
     [cli, "-p", join(root, "nowhere", "tsconfig.json"), "--watch", "--no-pretty"],

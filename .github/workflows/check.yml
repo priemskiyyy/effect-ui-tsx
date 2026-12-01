@@ -17,7 +17,12 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      - if: matrix.os == 'ubuntu-latest'
+        run: pnpm check
+      # The same checks, with coverage measured on Linux alone: Windows cannot stop a process
+      # gently, and a child process ended at once writes no coverage.
+      - if: matrix.os == 'windows-latest'
+        run: pnpm typecheck && pnpm format:check && pnpm lint && pnpm generate && node --test "tests/*.test.ts"
       # The VS Code extension, for trying it from a pull request before it is published.
       - if: matrix.os == 'ubuntu-latest'
         run: pnpm package:vscode

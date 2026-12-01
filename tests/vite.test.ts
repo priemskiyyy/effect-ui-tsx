@@ -111,8 +111,11 @@ test("a Vite build reports a mistake in a feature, with its position when it has
   const line = source.split("\n").findIndex((text) => text.includes("clear:")) + 1
   await assert.rejects(run(), (error: Error) => {
     // Vite prints the plugin, the authored file and the position ahead of the message.
+    // Vite and TypeScript write a path with forward slashes, on Windows too.
     assert.ok(
-      error.message.includes(`[plugin effect-ui-tsx] ${controller}:${line}:`),
+      error.message
+        .replaceAll("\\", "/")
+        .includes(`[plugin effect-ui-tsx] ${controller.replaceAll("\\", "/")}:${line}:`),
       error.message,
     )
     assert.match(error.message, /\[EUI102\] Action "match" is reserved by Effect UI/)
