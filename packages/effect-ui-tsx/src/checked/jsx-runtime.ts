@@ -136,7 +136,9 @@ export type TagNode<T> = T extends Tag
 export declare function tag<X extends Context<any>, const T>(
   context: X,
   tag: T,
-  props: TagProps<T, MessageOf<X>>,
+  // The tag alone says what it is. Inferring it from the props as well would make TypeScript try
+  // every tag of the vocabulary, a union too complex to represent, when a handler is a function.
+  props: NoInfer<TagProps<T, MessageOf<X>>>,
 ): TagNode<T>
 
 /**
