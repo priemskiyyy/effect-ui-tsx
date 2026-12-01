@@ -139,6 +139,13 @@ export declare function tag<X extends Context<any>, const T>(
   props: TagProps<T, MessageOf<X>>,
 ): TagNode<T>
 
+/**
+ * A feature's view, typed by its annotation without losing what it returns. The checker reads
+ * `const V: View<C> = (…) => …` as `const V = view<View<C>>()((…) => …)`, which keeps the
+ * annotation on its line and the view's own return type, as `satisfies` would.
+ */
+export declare function view<T>(): <F extends T>(view: F) => F
+
 /** `<>…</>`: a fragment. */
 export declare function fragment<X extends Context<any>, const C extends ReadonlyArray<Content>>(
   context: X,
