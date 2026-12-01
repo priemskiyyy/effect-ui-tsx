@@ -104,7 +104,7 @@ TypeScript 7's native language server has no plugins yet, so the editor runs Typ
 - Every view in the repository is translated, and each copied piece must stay on its line.
 - Fixture projects are checked in both modes and on both engines: each mistake reported where it was written, and every rule of JSX still applied.
 - A real tsserver must report the CLI's diagnostics, show the inferred requirements on hover, complete, format, and recover from a view that stops parsing. Another loads the plugin from the packaged extension, as VS Code does.
-- The packed packages, installed from their tarballs into a fresh project, report what `tsc` passes.
+- After each release, `pnpm verify:release` installs the published packages from npm into a fresh project, where `tsc` passes a view that the checker must report.
 - This repository and the task board check themselves with the checker on TypeScript 6 and 7.
 
 Coverage of every package is 100%.

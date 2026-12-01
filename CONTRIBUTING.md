@@ -51,7 +51,7 @@ pnpm check                      # builds every dist, and runs every check
 pnpm -r publish --otp <code>    # publishes each package whose version npm does not have, in dependency order
 ```
 
-`pnpm -r publish` writes each `workspace:` dependency as the version it stands for, publishes from `main` alone, and skips a version npm already has. npm's one-time password expires in seconds, so publish only once the checks have passed. Then tag each package published, as `git tag @priemskiyyy/effect-ui-tsx-check@0.1.0`, and push the tags.
+`pnpm -r publish` writes each `workspace:` dependency as the version it stands for, publishes from `main` alone, and skips a version npm already has. npm's one-time password expires in seconds, so publish only once the checks have passed. Once npm serves the release, which can take a few minutes, `pnpm verify:release` installs it into a fresh project, as a user would, and expects the checker to report what `tsc` passes. Then tag each package published, as `git tag @priemskiyyy/effect-ui-tsx-check@0.1.0`, and push the tags.
 
 The VS Code extension is published apart, from the `.vsix` that `pnpm package:vscode` writes, with a token of the publisher named in `packages/vscode/package.json`:
 
