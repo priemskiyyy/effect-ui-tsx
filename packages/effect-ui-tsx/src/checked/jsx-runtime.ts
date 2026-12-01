@@ -113,33 +113,83 @@ type ComponentRequirements<C> =
     : C extends Component.Lazy<infer _Props, infer _Events, infer R, infer _Slot>
       ? R
       : Component.Requirements<C>
-/** The props of a tag that is a component or a function view. */
-export type TagProps<T, Msg> = T extends Tag
-  ? ElementProps<T, Msg> & Keyed & { children?: Passed }
+/** The props of a component used as a tag, where content passed to it must need nothing. */
+export type TagProps<T, Msg> = ComponentProps<T, Msg, Node<never>, Passed>
+/** What a component used as a tag requires. */
+export type TagNode<T> = Node<
+  // Without inferred requirements, the props already reject a component that needs something, so
+  // the element carries nothing and the error is reported once.
+  InferredRequirements extends true ? ComponentRequirements<T> : never
+>
+
+// Where requirements are inferred, each place a component takes content, such as a slot, its
+// children, a fallback or a headless view, is a place to infer what that content requires. The
+// content renders with the host of the view that passes it, so what it requires is that view's.
+type Props<P, Slots, Children, Fallback, Drawn> = Omit<
+  P,
+  "slots" | "children" | "fallback" | "view"
+> &
+  ("slots" extends keyof P
+    ? { slots?: { [Name in keyof NonNullable<P["slots" & keyof P]>]?: Slots } }
+    : {}) &
+  ("children" extends keyof P ? { children?: Children } : {}) &
+  (P extends { fallback?: (failure: infer Failure) => unknown }
+    ? { fallback?: (failure: Failure) => Fallback }
+    : {}) &
+  (P extends { view: (parts: infer Parts) => unknown } ? { view: (parts: Parts) => Drawn } : {})
+type ComponentTag<T, Msg> = InferredRequirements extends true
+  ? // Content that is not passed is Content, which adds nothing.
+    <
+      Slots extends Content = Content,
+      Children extends Content = Content,
+      Fallback extends Content = Content,
+      Drawn extends Content = Content,
+    >(
+      props: Props<ComponentProps<T, Msg, Content, Content>, Slots, Children, Fallback, Drawn>,
+    ) => Node<
+      | ComponentRequirements<T>
+      | RequirementsOf<Slots>
+      | RequirementsOf<Children>
+      | RequirementsOf<Fallback>
+      | RequirementsOf<Drawn>
+    >
+  : (props: TagProps<T, Msg>) => TagNode<T>
+
+/**
+ * A tag as the checker calls it with its props:
+ *
+ * - a tag of the vocabulary chosen at run time takes its element's props, and its children count
+ *   as an element's do
+ * - a component takes its props, and what it requires counts where requirements are inferred
+ * - a function view is itself, so a generic one infers its type parameters from its props, and one
+ *   that takes no props takes an empty object, as JSX gives it
+ */
+export type Tagged<T, Msg> = T extends Tag
+  ? <const Children extends Content = never>(
+      props: ElementProps<T, Msg> & { children?: Children },
+    ) => Node<RequirementsOf<Children>>
   : T extends AnyComponent
-    ? ComponentProps<T, Msg, Node<never>, Passed> & Keyed
-    : T extends (props: infer Props) => unknown
-      ? Props & Keyed
-      : never
-/** What a tag that is a component or a function view requires. */
-export type TagNode<T> = T extends Tag
-  ? Node<never>
-  : T extends AnyComponent
-    ? // Without inferred requirements, the props already reject a component that needs something,
-      // so the element carries nothing and the error is reported once.
-      Node<InferredRequirements extends true ? ComponentRequirements<T> : never>
-    : T extends (props: never) => infer Returned
-      ? Returned
+    ? ComponentTag<T, Msg>
+    : T extends (...props: infer Parameters) => infer Returned
+      ? Parameters extends []
+        ? (props: {}) => Returned
+        : T
       : never
 
-/** `<Search …/>`: a component, a function view, or a tag chosen at run time, used as a tag. */
+/**
+ * `<Search …/>`: a component, a function view, or a tag chosen at run time, used as a tag. The
+ * tag alone says what it is, and the call it returns takes the props: `tag(context, Search)({…})`.
+ */
 export declare function tag<X extends Context<any>, const T>(
   context: X,
   tag: T,
-  // The tag alone says what it is. Inferring it from the props as well would make TypeScript try
-  // every tag of the vocabulary, a union too complex to represent, when a handler is a function.
-  props: NoInfer<TagProps<T, MessageOf<X>>>,
-): TagNode<T>
+): Tagged<T, MessageOf<X>>
+
+/**
+ * `key={…}` on a component or a function view: the key Effect UI tells the child apart by, which
+ * is not one of its props. The checker reads it as `{ ...key(…), … }`.
+ */
+export declare function key(key: string | number): {}
 
 /**
  * A feature's view, typed by its annotation without losing what it returns. The checker reads

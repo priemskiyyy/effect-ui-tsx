@@ -101,15 +101,28 @@ test("children become arguments, and a comment between them stays on its line", 
   )
 })
 
-test("a component or function view takes its children as the children prop", () => {
+test("a component or function view is called with its props, its children among them", () => {
   assert.equal(
     translated(
-      'const a = <Panel key="p">\n  <p>one</p>\n</Panel>\nconst b = <Panel>\n  one {two}\n</Panel>\nconst c = <Panel />\nconst d = <Panel>{...rest}</Panel>',
+      'const a = <Panel title="t">\n  <p>one</p>\n</Panel>\nconst b = <Panel>\n  one {two}\n</Panel>\nconst c = <Panel />\nconst d = <Panel>{...rest}</Panel>',
     ),
-    'const a = __jsx.tag(__context, Panel, { key: "p",\n children: __jsx.el(__context, "p", {}, "one")\n})\n' +
-      'const b = __jsx.tag(__context, Panel, {\n children: ["one ", two\n]})\n' +
-      "const c = __jsx.tag(__context, Panel, {})\n" +
-      "const d = __jsx.tag(__context, Panel, { children: [...rest]})" +
+    'const a = __jsx.tag(__context, Panel)({ title: "t",\n children: __jsx.el(__context, "p", {}, "one")\n})\n' +
+      'const b = __jsx.tag(__context, Panel)({\n children: ["one ", two\n]})\n' +
+      "const c = __jsx.tag(__context, Panel)({})\n" +
+      "const d = __jsx.tag(__context, Panel)({ children: [...rest]})" +
+      added(),
+  )
+})
+
+test("the key of a component or function view is checked apart from its props", () => {
+  assert.equal(
+    translated(
+      'const a = <Panel key="p" title="t" />\nconst b = <Row key={id} />\nconst c = <Row key />\nconst d = <p key={id} />',
+    ),
+    'const a = __jsx.tag(__context, Panel)({ ...__jsx.key("p"), title: "t",})\n' +
+      "const b = __jsx.tag(__context, Row)({ ...__jsx.key(id),})\n" +
+      "const c = __jsx.tag(__context, Row)({ ...__jsx.key(true),})\n" +
+      'const d = __jsx.el(__context, "p", { key: id,})' +
       added(),
   )
 })
@@ -119,7 +132,7 @@ test("a tag name chooses the element function", () => {
     translated(
       `const a = <><my-element a="1" /><svg:rect /><this /><this.Item /><parts.Item x={1} /><List<string> items={[]} /></>`,
     ),
-    `const a = __jsx.fragment(__context, __jsx.custom(__context, "my-element", { a: "1",}), __jsx.el(__context, "svg:rect", {}), __jsx.tag(__context, this, {}), __jsx.tag(__context, this.Item, {}), __jsx.tag(__context, parts.Item, { x: 1,}), __jsx.tag(__context, List, { items: [],}))` +
+    `const a = __jsx.fragment(__context, __jsx.custom(__context, "my-element", { a: "1",}), __jsx.el(__context, "svg:rect", {}), __jsx.tag(__context, this)({}), __jsx.tag(__context, this.Item)({}), __jsx.tag(__context, parts.Item)({ x: 1,}), __jsx.tag(__context, List<string>)({ items: [],}))` +
       added(),
   )
 })

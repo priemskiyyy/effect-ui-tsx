@@ -1,5 +1,6 @@
 import { component, controller, model, type View, type ViewProps } from "effect-ui-tsx"
 import type { ActionMessage, JSX } from "effect-ui-tsx/jsx-runtime"
+import { Panel } from "../../../../examples/panel/module"
 import { Search } from "../../../../examples/search/module"
 
 // Without requirements: "inferred", the checker keeps every rule of JSX and adds its own.
@@ -36,6 +37,23 @@ const TabsView: View<typeof tabs> = ({ action }) => (
     <Search key="search" />
     {/* @ts-expect-error Through the builder, as through a tag. */}
     <section>{(host) => Search(host, { key: "built" })}</section>
+    {/* @ts-expect-error In a slot, as anywhere else. */}
+    <Panel key="panel" slots={{ title: <Search key="search" /> }} />
+    {/* @ts-expect-error A key is a string or a number. */}
+    <Button key={{ id: 1 }}>Keyed</Button>
   </nav>
 )
+
+// A generic function view infers its type parameters from its props, or takes them written out.
+const List = <Item,>(props: { items: ReadonlyArray<Item>; show: (item: Item) => JSX.Element }) => (
+  <ul>{props.items.map(props.show)}</ul>
+)
+export const names = (
+  <List key="names" items={["Ada"]} show={(name) => <li>{name.toUpperCase()}</li>} />
+)
+// @ts-expect-error The items are strings, not the numbers the type argument says.
+export const counts = <List<number> items={["one"]} show={(count) => <li>{count.toFixed()}</li>} />
+// A function view without props takes none.
+const Divider = () => <hr />
+export const divided = <Divider key="divider" />
 export const Tabs = component({ name: "Tabs", controller: tabs, view: TabsView })

@@ -41,7 +41,7 @@ export const TabsView = ((props, context) =>
 const Note = (props: { text: string; onPick: jsx.ActionMessage }) =>
   jsx.el(loose, "p", { onClick: props.onPick }, props.text)
 // @ts-expect-error A function view's props are checked as the tag's.
-export const misnamed = jsx.tag(loose, Note, { txt: "x", onPick: counterAction.increment() })
+export const misnamed = jsx.tag(loose, Note)({ txt: "x", onPick: counterAction.increment() })
 
 // Without `requirements: "inferred"`, what a view shows needs nothing, as for JSX: a tag or a
 // builder child that still needs a service is an error. tests/fixtures/check/inferred has the
@@ -52,14 +52,14 @@ const PageView = ((props, context) =>
     "main",
     {},
     props.state.tab === "one"
-      ? jsx.tag(context, Note, { text: "One", onPick: props.action.show("two") })
+      ? jsx.tag(context, Note)({ text: "One", onPick: props.action.show("two") })
       : "Nothing",
     jsx.fragment(
       context,
       [1, 2].map((key) => jsx.el(context, "p", { key }, key)),
     ),
     // @ts-expect-error Search still needs its catalog.
-    jsx.tag(context, Search, { key: "search" }),
+    jsx.tag(context, Search)({ ...jsx.key("search") }),
     // @ts-expect-error Through the builder as through a tag.
     jsx.build(context, (host) => Search(host, { key: "built" })),
   )) satisfies View<typeof tabs>
@@ -77,6 +77,6 @@ const host = controller(model({}))
 const Host = component({
   name: "Host",
   controller: host,
-  view: ({ components }, context) => jsx.tag(context, components.Search, { key: "search" }),
+  view: ({ components }, context) => jsx.tag(context, components.Search)({ ...jsx.key("search") }),
 })
 export const hostNeeds: Same<Component.Requirements<typeof Host>, SearchCatalog> = true

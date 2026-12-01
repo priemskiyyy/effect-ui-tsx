@@ -52,7 +52,8 @@ const isMeaningful = (child: ts.JsxChild) =>
  *
  * - `<button onClick={…}>Save</button>` as `el(context, "button", { onClick: … }, "Save")`
  * - `<my-element …>` as `custom(context, "my-element", { … })`
- * - `<Search key="s">…</Search>` as `tag(context, Search, { key: "s", children: … })`
+ * - `<Search key="s">…</Search>` as `tag(context, Search)({ ...key("s"), children: … })`
+ * - `<List<string> …/>` as `tag(context, List<string>)({ … })`
  * - `<>…</>` as `fragment(context, …)`
  *
  * The call maps to the tag name, where TypeScript reports a problem with the element as a whole.
@@ -72,15 +73,12 @@ export function element(translator: Translator, node: JsxNode) {
   writer.span(name.getStart(source), name.end, () => {
     writer.skip(start, name.getStart(source))
     writer.write(`${names.jsx}.${target.call}(${names.context}, `)
-    tagName(translator, name, target)
-    // Explicit type arguments, as in <List<string> …>, are left out.
-    writer.skip(name.end, opening.attributes.pos)
-    writer.write(", {")
+    tag(translator, opening, target)
     let cursor = opening.attributes.pos
     for (const property of opening.attributes.properties) {
       // Whitespace and comments between attributes stay, so a @ts-expect-error there still applies.
       writer.copy(cursor, property.getStart(source))
-      attribute(translator, property)
+      attribute(translator, property, target)
       writer.write(",")
       cursor = property.end
     }
@@ -113,23 +111,38 @@ function fragment(translator: Translator, node: ts.JsxFragment) {
   })
 }
 
-// A tag of the vocabulary is written as its name in quotes, any other tag as the expression it is.
-function tagName(translator: Translator, name: ts.JsxTagNameExpression, target: Callee) {
+// A tag of the vocabulary is written as its name in quotes, and its props follow. Any other tag is
+// written as the expression it is, with its type arguments, and returns the call that takes its
+// props, so a generic function view infers its type parameters from them.
+function tag(
+  translator: Translator,
+  opening: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
+  target: Callee,
+) {
   const { writer, source } = translator
+  const name = opening.tagName
   if (target._tag === "Value") {
-    writer.copy(name.getStart(source), name.end)
+    writer.copy(name.getStart(source), opening.attributes.pos)
+    writer.write(")({")
     return
   }
   writer.replace(name.getStart(source), name.end, JSON.stringify(target.name))
+  // A tag of the vocabulary takes no type arguments.
+  writer.skip(name.end, opening.attributes.pos)
+  writer.write(", {")
 }
 
 /** Writes an attribute as a property: `onClick={save}` as `onClick: save`, `disabled` as `disabled: true`. */
-function attribute(translator: Translator, property: ts.JsxAttributeLike) {
+function attribute(translator: Translator, property: ts.JsxAttributeLike, target: Callee) {
   const { writer, source } = translator
   if (ts.isJsxSpreadAttribute(property)) {
     writer.skip(property.getStart(source), property.expression.pos)
     writer.write("...")
     inside(translator, property, property.expression)
+    return
+  }
+  if (target._tag === "Value" && attributeName(property.name) === "key") {
+    key(translator, property)
     return
   }
   const name = property.name
@@ -142,6 +155,22 @@ function attribute(translator: Translator, property: ts.JsxAttributeLike) {
   }
   writer.skip(name.end, value.getStart(source))
   attributeValue(translator, value)
+}
+
+// The key of a component or a function view is not one of its props: `key="a"` is written as
+// `...key("a")`, which checks the key and adds nothing.
+function key(translator: Translator, property: ts.JsxAttribute) {
+  const { writer, source, names } = translator
+  const name = property.name
+  writer.replace(name.getStart(source), name.end, `...${names.jsx}.key(`)
+  const value = property.initializer
+  if (!value) {
+    writer.write("true)")
+    return
+  }
+  writer.skip(name.end, value.getStart(source))
+  attributeValue(translator, value)
+  writer.write(")")
 }
 
 function propertyName(translator: Translator, name: ts.JsxAttributeName) {
