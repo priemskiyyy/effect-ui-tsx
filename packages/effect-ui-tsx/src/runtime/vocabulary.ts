@@ -220,12 +220,14 @@ export type InferredRequirements = Register extends { readonly requirements: "in
   ? true
   : false
 // A component is only a tag once nothing is left for its parent to provide, unless the checker
-// infers what it requires.
+// infers what it requires. The error names what is left: the services the component requires.
 type Provided<Requirements, Props> = [Requirements] extends [never]
   ? Props
   : InferredRequirements extends true
     ? Props
-    : { "Provide this component's Layers with Component.provide before using it as a tag": never }
+    : {
+        "Provide this component's Layers with Component.provide before using it as a tag": Requirements
+      }
 
 /**
  * The props of a component used as a tag: its own props, an on… handler for each event it reports,

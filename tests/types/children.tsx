@@ -1,5 +1,5 @@
 import { Component } from "@effect/ui"
-import type { ActionMessage } from "effect-ui-tsx/jsx-runtime"
+import type { ActionMessage, JSX } from "effect-ui-tsx/jsx-runtime"
 import { Schema } from "effect"
 import { component, controller, model, type View } from "effect-ui-tsx"
 import { Counter } from "../../examples/counter"
@@ -116,13 +116,21 @@ export const framed = (
   </main>
 )
 
+type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
+// The error for a component that is not provided yet names the services it still requires.
+export const namesWhatIsLeft: Same<
+  JSX.LibraryManagedAttributes<typeof Search, {}>,
+  {
+    "Provide this component's Layers with Component.provide before using it as a tag": SearchCatalog
+  }
+> = true
+
 // A declared component is a tag in the view, and what it requires becomes the feature's own.
 const host = controller(model({ open: true }))
   .components({ Search })
   .actions(({ set }) => ({ setOpen: set("open") }))
 const HostView: View<typeof host> = ({ components }) => <components.Search key="search" />
 const HostFeature = component({ name: "HostFeature", controller: host, view: HostView })
-type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
 export const requiresTheCatalog: Same<
   Component.Requirements<typeof HostFeature>,
   SearchCatalog
