@@ -118,8 +118,15 @@ Then point TypeScript's JSX at the package:
 ```
 
 - Effect UI requires `strict` and `exactOptionalPropertyTypes`.
-- On TypeScript 6 and earlier, also set `skipLibCheck`. The Effect UI snapshot's own declarations exceed the checker's instantiation depth there. TypeScript 7 checks them in full.
+- On TypeScript 6 and earlier, also set `skipLibCheck`. The Effect UI snapshot's own declarations exceed TypeScript's instantiation depth there. TypeScript 7 checks them in full.
 - In an application that also uses another JSX runtime, put `/** @jsxImportSource effect-ui-tsx */` at the top of each Effect view instead of setting `jsxImportSource` globally.
+
+To check each handler against its own feature, and infer what views require, add [effect-ui-tsx-check](packages/check/README.md), and in VS Code [the extension](packages/vscode/README.md):
+
+```sh
+pnpm add -D @priemskiyyy/effect-ui-tsx-check
+pnpm effect-ui-tsx-check
+```
 
 ## Run the examples
 
