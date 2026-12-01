@@ -84,10 +84,14 @@ Checking a view against its own feature's message costs more than checking it ag
 | Check                          | Time  |
 | ------------------------------ | ----- |
 | `tsc`, TypeScript 7            | 0.4 s |
-| The checker, with TypeScript 7 | 3.8 s |
-| The checker, with TypeScript 6 | 6.7 s |
+| The checker, with TypeScript 7 | 1.8 s |
+| The checker, with TypeScript 6 | 5.8 s |
 
-The time grows with the number of elements, about 1 ms each with TypeScript 7, and translating takes a few percent of it. Nesting does not reach TypeScript's limits: views nested 50 deep check, and with the deepest feature's Layer left out, the checker names its service at the root, 200 features up.
+The time grows with the number of elements, about a third of a millisecond each with TypeScript 7, and translating takes a few percent of it. Most of it is each element's props, worked out for each feature's message, so whatever depends on the tag alone, such as the names of its events, is worked out once for each tag.
+
+Nesting does not reach TypeScript's limits: views nested 50 deep check, and with the deepest feature's Layer left out, the checker names its service at the root, 200 features up.
+
+In the editor, TypeScript 6's tsserver checks a view of the same project again in under 200 ms after an edit, and the view of 300 rows in about 650 ms.
 
 ## In the editor
 

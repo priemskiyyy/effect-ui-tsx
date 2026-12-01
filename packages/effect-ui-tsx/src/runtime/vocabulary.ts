@@ -140,11 +140,17 @@ export interface Attributes extends SvgHints {
   // from the DOM lib if misspelled attributes become a problem.
   [attribute: AttributeName]: unknown
 }
+// Each event under its handler's name, with what the tag's event carries, or never for another
+// element's. It depends on the tag alone, so TypeScript works the names out once for each tag,
+// however many features' messages its handlers are checked against.
+type EventPayloads<K extends Tag> = {
+  [E in EventName as `on${Capitalize<E>}`]: E extends keyof EventsOf<K> ? EventsOf<K>[E] : never
+}
 /** An on… prop for each event of the tag. Another element's event, or an unknown name, is rejected. */
 export type Events<K extends Tag, Msg> = {
-  [E in EventName as `on${Capitalize<E>}`]?: E extends keyof EventsOf<K>
-    ? Listener<EventsOf<K>[E], Msg> | undefined
-    : never
+  [P in keyof EventPayloads<K>]?: [EventPayloads<K>[P]] extends [never]
+    ? never
+    : Listener<EventPayloads<K>[P], Msg> | undefined
 }
 /** The props of a tag, without its children. */
 export type ElementProps<K extends Tag, Msg> = Attributes &
@@ -166,13 +172,18 @@ export interface CustomElementProps<Msg> {
   [event: `on${string}`]: Listener<any, Msg> | undefined
 }
 
-// Each event a child component reports becomes an on… prop, named like a DOM event.
-type EventHandlers<Events, Msg> = {
+// Each event a child component reports under an on… name, like a DOM event's. It depends on the
+// events alone, so the names are worked out once for each component.
+type Reported<Events> = {
   [
     E in Events as E extends { readonly _tag: infer Name extends string }
       ? `on${Capitalize<Name>}`
       : never
-  ]?: (event: E) => Msg
+  ]: E
+}
+// Each event a child component reports becomes an on… prop, which returns the parent's message.
+type EventHandlers<Events, Msg> = {
+  [P in keyof Reported<Events>]?: (event: Reported<Events>[P]) => Msg
 }
 type Failure = Parameters<NonNullable<View.Child.Options<unknown, never, never>["onFailure"]>>[0]
 // What Effect UI takes for any child, next to its props and events.
