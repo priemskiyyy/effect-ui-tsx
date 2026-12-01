@@ -1,11 +1,12 @@
 import { Effect, Layer, Option } from "effect"
 import { existsSync, readFileSync } from "node:fs"
-import { dirname, resolve } from "node:path"
+import { dirname } from "node:path"
 import ts from "typescript"
 import { Engine } from "src/engine/Engine"
 import { ConfigException } from "src/exceptions/ConfigException"
 import { EngineException } from "src/exceptions/EngineException"
 import { isProjectSource } from "src/predicates/sources"
+import { typescriptPath } from "src/program/paths"
 import { Translations } from "src/program/translations"
 
 /** A diagnostic as TypeScript 7's API reports it. */
@@ -107,7 +108,7 @@ export const typescript7 = (typescript: TypeScript7, version: string, name = "ty
   Layer.succeed(Engine, {
     version,
     check: Effect.fn("check.typescript7")(function* (project: string) {
-      const path = resolve(project)
+      const path = typescriptPath(project)
       // TypeScript 7 throws for a missing tsconfig, as for any other failure, so it is not asked.
       if (!existsSync(path)) {
         return yield* new ConfigException({ path: project, message: `Cannot read file '${path}'.` })

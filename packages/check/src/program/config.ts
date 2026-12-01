@@ -1,6 +1,7 @@
 import { Effect } from "effect"
 import ts from "typescript"
 import { ConfigException } from "src/exceptions/ConfigException"
+import { typescriptPath } from "src/program/paths"
 
 const host: ts.FormatDiagnosticsHost = {
   getCurrentDirectory: ts.sys.getCurrentDirectory,
@@ -11,7 +12,7 @@ const host: ts.FormatDiagnosticsHost = {
 /** Reads a project's tsconfig.json as `tsc -p` does. Its errors fail with a `ConfigException`. */
 export const readConfig = Effect.fn("check.readConfig")(function* (path: string) {
   const unrecoverable: Array<ts.Diagnostic> = []
-  const parsed = ts.getParsedCommandLineOfConfigFile(path, undefined, {
+  const parsed = ts.getParsedCommandLineOfConfigFile(typescriptPath(path), undefined, {
     ...ts.sys,
     onUnRecoverableConfigFileDiagnostic: (diagnostic) => unrecoverable.push(diagnostic),
   })
