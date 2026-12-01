@@ -43,41 +43,33 @@ const Note = (props: { text: string; onPick: jsx.ActionMessage }) =>
 // @ts-expect-error A function view's props are checked as the tag's.
 export const misnamed = jsx.tag(loose, Note, { txt: "x", onPick: counterAction.increment() })
 
-// What a child requires reaches the element, the function view and the feature that show it.
-const Results = (props: { title: string }) =>
-  jsx.el(
-    loose,
-    "section",
-    {},
-    jsx.el(loose, "h2", {}, props.title),
-    jsx.build(loose, (host) => Search(host, { key: "search" })),
-  )
-export const resultsNeed: Same<jsx.RequirementsOf<ReturnType<typeof Results>>, SearchCatalog> = true
+// Without `requirements: "inferred"`, what a view shows needs nothing, as for JSX: a tag or a
+// builder child that still needs a service is an error. tests/fixtures/check/inferred has the
+// other mode, where the requirement reaches the feature instead.
 const PageView = ((props, context) =>
   jsx.el(
     context,
     "main",
     {},
-    props.state.tab === "one" ? jsx.tag(context, Results, { title: "Find" }) : "Nothing",
+    props.state.tab === "one"
+      ? jsx.tag(context, Note, { text: "One", onPick: props.action.show("two") })
+      : "Nothing",
     jsx.fragment(
       context,
       [1, 2].map((key) => jsx.el(context, "p", { key }, key)),
     ),
+    // @ts-expect-error Search still needs its catalog.
+    jsx.tag(context, Search, { key: "search" }),
+    // @ts-expect-error Through the builder as through a tag.
+    jsx.build(context, (host) => Search(host, { key: "built" })),
   )) satisfies View<typeof tabs>
 const Page = component({ name: "Page", controller: tabs, view: PageView })
-export const pageNeeds: Same<Component.Requirements<typeof Page>, SearchCatalog> = true
+export const pageNeeds: Same<Component.Requirements<typeof Page>, never> = true
 export const pageMessage: Same<
   Component.Message<typeof Page>,
   { readonly _tag: "show" } & { readonly value: "one" | "two" }
 > = true
-const Provided = Page.pipe(
-  Component.provide([SearchCatalog.http(new URL("https://catalog.example.invalid"))]),
-)
-export const providedNeeds: Same<Component.Requirements<typeof Provided>, never> = true
 
-// Without `requirements: "inferred"`, a tag still takes only a provided component.
-// @ts-expect-error Search still needs its catalog.
-export const unprovided = jsx.tag(loose, Search, { key: "search" })
 // A declared component is a tag, and its requirements are the feature's own.
 const host = controller(model({}))
   .components({ Search })
@@ -88,7 +80,3 @@ const Host = component({
   view: ({ components }, context) => jsx.tag(context, components.Search, { key: "search" }),
 })
 export const hostNeeds: Same<Component.Requirements<typeof Host>, SearchCatalog> = true
-
-// A value annotated as JSX promises it needs nothing.
-// @ts-expect-error The element needs the catalog.
-export const annotated: jsx.JSX.Element = jsx.tag(loose, Results, { title: "Find" })
