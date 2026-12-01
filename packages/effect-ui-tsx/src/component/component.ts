@@ -10,7 +10,16 @@ import { render, type ActionMessage, type JSX } from "src/runtime/jsx-runtime"
 // A query entry as a controller holds it, before its args are read from the current state.
 type AnyQuery = { args: (shown: object) => unknown }
 
-type Props<F extends Fields, PR extends Fields, O, Slot extends string, Q, Parts, Rd> = {
+/** What a view receives, with the actions typed as `Action`. The checker types them per feature. */
+export type FeatureProps<
+  F extends Fields,
+  PR extends Fields,
+  Slot extends string,
+  Q,
+  Parts,
+  Rd,
+  Action,
+> = {
   state: State<F>
   props: State<PR>
   /** The shared state the feature reads, by the name it declared each under. */
@@ -21,12 +30,29 @@ type Props<F extends Fields, PR extends Fields, O, Slot extends string, Q, Parts
   queries: QueryResults<Q>
   /** Where the parent's content for each declared slot goes. Place each one once. */
   slots: { readonly [Name in Slot]: ViewModule.Outlet }
-  action: {
+  action: Action
+}
+type Props<
+  F extends Fields,
+  PR extends Fields,
+  O,
+  Slot extends string,
+  Q,
+  Parts,
+  Rd,
+> = FeatureProps<
+  F,
+  PR,
+  Slot,
+  Q,
+  Parts,
+  Rd,
+  {
     [K in keyof O]: O[K] extends { args: (...args: infer Args) => unknown }
       ? (...args: Args) => ActionMessage
       : never
   }
-}
+>
 /**
  * What a controller's view receives: the current `state`, the `props` from the parent, one
  * `action` per message and the `slots` it declared. Use `ViewProps<typeof myController>["action"]` to pass the actions on to a
