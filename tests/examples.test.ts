@@ -4,6 +4,7 @@ import { MessageLog } from "@effect/ui"
 import { BrowserHost } from "@effect/ui/html"
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
 import { Effect } from "effect"
+import type * as Direct from "./fixtures/direct"
 import type * as Examples from "./fixtures/examples"
 import { load, runDom, until } from "#support"
 
@@ -218,6 +219,29 @@ test("one feature composes the others as tags inside slotted cards", async (t) =
         assert.equal(count.textContent, "Clicked 1 times")
       }),
     ).pipe(Effect.provideService(MessageLog.MessageLog, memory)),
+  )
+})
+
+test("a component shown without its Layers runs with the services of whoever mounts the root", async (t) => {
+  const { Page, SearchCatalog } = await load<typeof Direct>("tests/fixtures/direct.tsx")
+  GlobalRegistrator.register()
+  t.after(() => GlobalRegistrator.unregister())
+  const container = document.createElement("div")
+  document.body.append(container)
+  const catalog = SearchCatalog.toLayer(({ query }) => Effect.succeed([`${query} from the root`]))
+  await runDom(
+    Effect.scoped(
+      Effect.gen(function* () {
+        yield* BrowserHost.mountEffect(Page, {}, container)
+        const settled = (check: () => unknown) => Effect.promise(() => until(check))
+        yield* settled(() => container.querySelector("input"))
+        const input = container.querySelector("input")
+        assert.ok(input)
+        input.value = "tea"
+        input.dispatchEvent(new Event("input", { bubbles: true }))
+        yield* settled(() => container.textContent?.includes("tea from the root"))
+      }),
+    ).pipe(Effect.provide(catalog)),
   )
 })
 

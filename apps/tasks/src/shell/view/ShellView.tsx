@@ -1,8 +1,12 @@
+import { Board } from "../../board/module"
 import { AppRoute, boardLink } from "../../routes"
+import { TaskPage } from "../../task/module"
 import { Button } from "../../ui/Button"
 import type { View } from "../module"
 
-export const ShellView: View = ({ state, action, components: { BoardPage, TaskDetailPage } }) => (
+// Each page needs the tasks API. The checker passes that up to whoever mounts the shell, so main.ts
+// provides it once, for every page.
+export const ShellView: View = ({ state, action }) => (
   <div class={state.dark && "dark"}>
     <div class="min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <div class="mx-auto max-w-2xl space-y-6 p-6">
@@ -24,10 +28,10 @@ export const ShellView: View = ({ state, action, components: { BoardPage, TaskDe
         )}
         <main>
           {AppRoute.match(state.route, {
-            Board: () => <BoardPage key="board" />,
+            Board: () => <Board key="board" />,
             // The id is the key, so another task mounts a fresh page.
             Task: ({ params }) => (
-              <TaskDetailPage
+              <TaskPage
                 key={params.id}
                 id={params.id}
                 onRenamed={({ title }) => action.notify({ text: `Saved “${title}”.` })}

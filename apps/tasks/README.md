@@ -20,4 +20,4 @@ pnpm dev:app
 
 The tasks live in memory and answer after a short delay, standing in for a server. Reloading the page resets them.
 
-The shell declares its pages with `.components()`, so the tasks API is provided once, in `main.ts`.
+The task board is checked with [effect-ui-tsx-check](../../packages/check/README.md), with requirements inferred. The shell shows each page as a plain tag, and what a page needs reaches the shell through its view, so the tasks API is provided once, in `main.ts`. Leave it out there, and `tsc` still passes, while the checker reports the mount in `main.ts`, naming each query and command the pages need: `AddTask | CompleteTask | GetTask | ListTasks | RemoveTask | SaveTask`.

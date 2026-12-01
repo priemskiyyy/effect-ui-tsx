@@ -71,6 +71,8 @@ const shellController = controller().components({ BoardPage: Board, TaskPage }).
 const ShellView: View = ({ components: { BoardPage } }) => <BoardPage key="board" />
 ```
 
+With [effect-ui-tsx-check](../packages/check/README.md) and inferred requirements there is nothing to declare: `<Board key="board" />` is a tag as it is, and what it requires reaches the feature through its view. The [task board](../apps/tasks/) is written that way.
+
 The other kinds of Effect UI component are tags as well:
 
 ```tsx

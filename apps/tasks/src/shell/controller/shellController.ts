@@ -1,16 +1,11 @@
 import { Head, Router } from "@effect/ui"
 import { HtmlSubscription } from "@effect/ui/html"
 import { Schema } from "effect"
-import { Board } from "../../board/module"
 import { AppRoute } from "../../routes"
-import { TaskPage } from "../../task/module"
 import { controller } from "../module"
 
 export const shellController = controller()
   .props({ route: AppRoute })
-  // Declaring the pages here leaves the tasks API they need to whoever mounts the shell, so it is
-  // provided in one place instead of on each page.
-  .components({ BoardPage: Board, TaskDetailPage: TaskPage })
   .init(({ route }) => ({ route, dark: false, notice: "" }))
   .head(() => [Head.titleTemplate((title) => `${title} · Tasks`)])
   .actions(({ on, set }) => ({
