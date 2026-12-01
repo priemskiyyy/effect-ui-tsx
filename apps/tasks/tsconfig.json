@@ -10,7 +10,12 @@
     "exactOptionalPropertyTypes": true,
     "noEmit": true,
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "plugins": [
+      {
+        "name": "@priemskiyyy/effect-ui-tsx-typescript-plugin"
+      }
+    ]
   },
   "include": ["src", "vite.config.ts"]
 }

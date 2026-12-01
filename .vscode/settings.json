@@ -1,0 +1,5 @@
+{
+  // The workspace's TypeScript loads effect-ui-tsx-typescript-plugin from the tsconfigs.
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true
+}

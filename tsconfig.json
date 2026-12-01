@@ -10,7 +10,12 @@
     "noEmit": true,
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"],
-    "moduleSuffixes": [".effect-ui", ""]
+    "moduleSuffixes": [".effect-ui", ""],
+    "plugins": [
+      {
+        "name": "@priemskiyyy/effect-ui-tsx-typescript-plugin"
+      }
+    ]
   },
   "include": ["examples", "scripts", "tests", "*.config.ts"],
   "exclude": ["tests/fixtures/check"]
