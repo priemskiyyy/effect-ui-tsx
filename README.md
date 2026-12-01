@@ -44,6 +44,7 @@ Effect.runFork(Layer.launch(BrowserHost.mount(Counter, {}, document.getElementBy
 - **Works with no tooling.** The package is a JSX runtime and three functions. Any bundler that handles TSX works as it is.
 - **An optional compiler removes the wiring.** Declare `module({ name: "FilterField" })` and it finds the model, controller and view by convention.
 - **Typed from the model outwards.** `state`, every `action`, and every event payload are inferred. A wrong field, payload or event is reported where you wrote it.
+- **Types that flow through JSX, with [effect-ui-tsx-check](packages/check/README.md).** It reads views as TypeScript reads Effect UI's builder code, so another feature's action passed to a handler, and a service nobody provides, are errors that `tsc` misses. [The VS Code extension](packages/vscode/README.md) shows them as you type.
 
 > [!NOTE]
 > Effect UI is experimental and has no npm release yet. This package is built against a pinned snapshot of it, and both can change.

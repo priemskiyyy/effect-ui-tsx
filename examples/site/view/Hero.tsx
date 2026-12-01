@@ -1,6 +1,6 @@
 import { Counter } from "../../counter"
 import { ArrowRight, Bolt, GitHubIcon, Package, Shield, Sparkle } from "../../ui/icons"
-import { effectUi, guide, repository } from "../../ui/links"
+import { checker, guide, repository } from "../../ui/links"
 import { highlight } from "./highlight"
 
 // The counter example as the README shows it. The preview beside it runs that component.
@@ -44,7 +44,7 @@ const features = [
   {
     icon: Shield,
     title: "Typed from the model outwards",
-    text: "State, every action and every event payload are inferred, and checked where you write them.",
+    text: "State, actions and payloads are inferred, and effect-ui-tsx-check follows them through JSX.",
   },
   {
     icon: Bolt,
@@ -70,9 +70,9 @@ const Code = ({ source }: { source: string }) => (
 export const Hero = () => (
   <div class="hero">
     <div class="hero-copy">
-      <a class="pill" href={effectUi}>
+      <a class="pill" href={checker}>
         <span class="pill-tag">New</span>
-        Open source, built for Effect UI
+        Types that flow through JSX
         <ArrowRight />
       </a>
       <h1>
