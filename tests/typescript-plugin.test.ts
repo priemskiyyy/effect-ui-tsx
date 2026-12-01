@@ -19,6 +19,7 @@ import {
 } from "../packages/typescript-plugin/dist/language/language.js"
 import { usesEffectUiTsx } from "../packages/typescript-plugin/dist/project/project.js"
 import { checkedService } from "../packages/typescript-plugin/dist/service/service.js"
+import { pluginPack, stageExtension } from "../scripts/vscode-extension/stage.ts"
 
 const jsx = { jsxImportSource: "effect-ui-tsx" }
 const language = checkedLanguage(ts, () => jsx)
@@ -458,5 +459,29 @@ test("an extension's plugin reads each project that uses effect-ui-tsx, and leav
   } finally {
     await server.exit()
     rmSync(elsewhere, { recursive: true })
+  }
+})
+
+test("the VS Code extension ships the plugin, bundled, where VS Code's TypeScript loads it", async () => {
+  const extension = mkdtempSync(join(tmpdir(), "effect-ui-tsx-vscode-"))
+  await stageExtension(extension)
+  const server = tsserver(["--globalPlugins", pluginPack, "--pluginProbeLocations", extension])
+  try {
+    server.notify("open", { file: global })
+    const checked = await server.request<Diagnostics>("semanticDiagnosticsSync", { file: global })
+    assert.deepEqual(codes(checked), anotherFeaturesAction)
+    // A project that also names the plugin in its tsconfig loads two copies, and reads each file once.
+    const mistakes = resolve("tests/fixtures/check/mistakes/mistakes.tsx")
+    server.notify("open", { file: mistakes })
+    const twice = await server.request<Diagnostics>("semanticDiagnosticsSync", { file: mistakes })
+    assert.deepEqual(codes(twice), [
+      [2322, 15, 13],
+      [2561, 16, 13],
+      [2339, 17, 24],
+      [2379, 30, 16],
+    ])
+  } finally {
+    await server.exit()
+    rmSync(extension, { recursive: true })
   }
 })

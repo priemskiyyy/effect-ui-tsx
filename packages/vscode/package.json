@@ -1,0 +1,38 @@
+{
+  "name": "effect-ui-tsx-vscode",
+  "displayName": "effect-ui-tsx",
+  "version": "0.1.0",
+  "private": true,
+  "description": "effect-ui-tsx-check in VS Code: each handler checked against its own feature, and what a view requires inferred through JSX.",
+  "categories": [
+    "Linters",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "effect",
+    "effect-ui",
+    "jsx",
+    "tsx",
+    "typescript"
+  ],
+  "homepage": "https://github.com/priemskiyyy/effect-ui-tsx/tree/main/packages/vscode#readme",
+  "bugs": "https://github.com/priemskiyyy/effect-ui-tsx/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/priemskiyyy/effect-ui-tsx.git",
+    "directory": "packages/vscode"
+  },
+  "publisher": "priemskiyyy",
+  "contributes": {
+    "typescriptServerPlugins": [
+      {
+        "name": "effect-ui-tsx-typescript-plugin-pack",
+        "enableForWorkspaceTypeScriptVersions": true
+      }
+    ]
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  }
+}

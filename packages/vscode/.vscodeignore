@@ -1,0 +1,6 @@
+**
+!package.json
+!README.md
+!LICENSE
+!dist/plugin.cjs
+!node_modules/effect-ui-tsx-typescript-plugin-pack/**
