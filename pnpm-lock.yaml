@@ -148,6 +148,9 @@ importers:
       '@effect/ui-kit':
         specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560
         version: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560(effect@4.1.7))(effect@4.1.7)
+      '@priemskiyyy/effect-ui-tsx-check':
+        specifier: workspace:*
+        version: link:../../packages/check
       '@priemskiyyy/effect-ui-tsx-compiler':
         specifier: workspace:*
         version: link:../../packages/compiler

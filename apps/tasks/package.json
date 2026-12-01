@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "generate": "effect-ui-tsx src/shell src/board src/task",
-    "typecheck": "pnpm generate && node ../../node_modules/typescript-check/bin/tsc --noEmit"
+    "typecheck": "pnpm generate && node ../../node_modules/typescript-check/bin/tsc --noEmit && effect-ui-tsx-check -p tsconfig.check.json"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560",
@@ -20,6 +20,7 @@
     "@effect/platform-node": "4.1.7",
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@df04560",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560",
+    "@priemskiyyy/effect-ui-tsx-check": "workspace:*",
     "@priemskiyyy/effect-ui-tsx-compiler": "workspace:*",
     "@tailwindcss/vite": "^4.0.0",
     "tailwindcss": "^4.0.0",
