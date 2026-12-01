@@ -265,6 +265,13 @@ test("requirements are inferred through views, with nothing declared", async () 
   assert.ok(result.translated.some((file) => file.endsWith("search/view/SearchView.tsx")))
 })
 
+test("without inferred requirements, every rule of JSX still applies", async () => {
+  // The fixture writes each rule as a @ts-expect-error, so a clean check proves each one.
+  const result = await checkProject(fixture("strict"))
+  assert.deepEqual(result.diagnostics, [])
+  assert.ok(result.translated.some((file) => file.endsWith("strict/page.tsx")))
+})
+
 test("each mistake is reported where it was written", async () => {
   const { diagnostics } = await checkProject(fixture("mistakes"))
   const reported = diagnostics.map((diagnostic) => {
