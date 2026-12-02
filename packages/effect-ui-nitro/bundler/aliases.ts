@@ -6,16 +6,21 @@ import { dirname, join } from "node:path"
 // - `@effect/ui-native/kit` resolves to this package's kit: the kit's own modules, with the few
 //   that reach into React Native replaced (see src/kit). The app's imports, and effect-ui-tsx's
 //   `effect-ui-tsx/native/kit`, get it unchanged otherwise.
+// - `react-native/asset-registry`, which the kit's `Image` reads, resolves to a registry with no
+//   assets (see src/kit/asset-registry.ts).
 // - `import.meta.env` (or `import.meta?.env`) becomes `undefined`, which Hermes can parse.
 //   Effect's ConfigProvider.fromEnv reads it, and an app on the phone has none.
 
-const kit = join(dirname(new URL(import.meta.url).pathname), "..", "src", "kit", "index.ts")
+const kit = join(dirname(new URL(import.meta.url).pathname), "..", "src", "kit")
+
+const resolved: Readonly<Record<string, string>> = {
+  "@effect/ui-native/kit": join(kit, "index.ts"),
+  "react-native/asset-registry": join(kit, "asset-registry.ts"),
+}
 
 export const aliases = {
   name: "effect-ui-nitro",
-  resolveId(source: string) {
-    return source === "@effect/ui-native/kit" ? kit : null
-  },
+  resolveId: (source: string): string | null => resolved[source] ?? null,
   // The replacement keeps each column where it was, so `map: null` keeps the source map.
   transform: {
     filter: { code: /import\.meta\??\.env/ },

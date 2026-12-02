@@ -1,7 +1,7 @@
 // `@effect/ui-native/kit` on NitroUI. The bundler resolves the kit's barrel here (see
 // bundler/aliases.ts), so effect-ui-tsx's `effect-ui-tsx/native/kit` and the app's own imports get
-// the kit's real modules, unchanged, except those that reach React Native's Fabric: `Css`,
-// `Image` and `ImageBackground`, and `Animation`'s `set`, which this file replaces.
+// the kit's real modules, unchanged, except those that reach React Native's Fabric: `Css` and
+// `Animation`'s `set`, which this file replaces.
 export * as AccessibilityInfo from "@effect/ui-native/kit/AccessibilityInfo"
 export * from "@effect/ui-native/kit/ActivityIndicator"
 export * as Alert from "@effect/ui-native/kit/Alert"
@@ -13,7 +13,8 @@ export * as Css from "./css.ts"
 export * as Dimensions from "@effect/ui-native/kit/Dimensions"
 export * from "@effect/ui-native/kit/Drawer"
 export * as I18nManager from "@effect/ui-native/kit/I18nManager"
-export * from "./image.ts"
+export * from "@effect/ui-native/kit/Image"
+export * from "@effect/ui-native/kit/ImageBackground"
 export * from "@effect/ui-native/kit/InputAccessory"
 export * as Keyboard from "@effect/ui-native/kit/Keyboard"
 export * from "@effect/ui-native/kit/KeyboardAvoidingView"

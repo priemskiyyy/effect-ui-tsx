@@ -23,6 +23,16 @@ preload = ["./node_modules/effect-ui-nitro/bundler/preload.ts"]
 
 [apps/native-nitro](../../apps/native-nitro/) is the showcase on it.
 
+## What it draws
+
+Effect UI's native element set: views, scroll views, text with nested runs and fonts, and inputs.
+From the kit: `Pressable`, `Pan`, `SafeArea`, `Image` (a URL, or an image file the app imports),
+`Switch`, `ActivityIndicator`, `RefreshControl`, `Animation.style`, `Animation.named` and
+`Animation.set` with `animationEnd`, the keyboard subscription and `Keyboard.Dismiss`, and the CSS
+background pattern. Scroll views report React Native's scroll events and `contentSizeChange`, and
+take `scrollTo` and `scrollToEnd`. `testID`s are accessibility identifiers, so UI tests find views
+as they do on Fabric.
+
 ## Layout
 
 ```
@@ -32,7 +42,8 @@ src/
   device.ts     the device the kit's Keyboard and Dimensions read: the keyboard, the window's size
   nitro.ts      NitroUI and HostKit: the one module that names their natives
   style/        React Native's style, read into what NitroUI's views take: colors, layout, looks,
-                borders, text runs, patterns and traits. Pure, and tested in Node
+                borders, text runs, patterns, traits and the kit's controls. Pure, and tested in
+                Node
   host/         Effect UI's Renderer.Host on NitroUI
     host.ts       the renderer's tree, mirrored into NitroUI's views
     commit.ts     between renders: which views to set, then one layout of the tree
@@ -40,6 +51,7 @@ src/
     painted.ts    what each view was last given, so a commit sets only what changed
     gestures.ts   press and pan events from NitroUI's gesture recognizers
     animation.ts  the kit's Animation.style and Animation.set, as UIKit animators
+    image.ts      an image's source, loaded into NitroUI's image view
     layout.ts     a layout, set on NitroUI's layout engine
     views.ts      a view put into NitroUI's view tree and layout tree together
   kit/          @effect/ui-native/kit as NitroUI's bundler resolves it: the kit's own modules,

@@ -7,7 +7,7 @@ import type * as Showcase from "../src/index.ts"
 
 // The native showcase in Node: the same TSX the simulator runs, mounted on Effect UI's TestHost and
 // found by the testIDs the e2e tests tap.
-test("the native showcase counts, switches scheme, sorts cards, plays and keeps its tasks", async () => {
+test("the native showcase counts, switches scheme, sorts cards, plays, keeps its tasks and syncs", async () => {
   const { App, ApplyScheme } = await load<typeof Showcase>("apps/native/src/index.ts")
   const schemes: Array<string> = []
   const applyScheme = ApplyScheme.toLayer(({ scheme }) => Effect.sync(() => schemes.push(scheme)))
@@ -76,6 +76,34 @@ test("the native showcase counts, switches scheme, sorts cards, plays and keeps 
         yield* act("tasks-clear", "press")
         assert.equal(text("tasks-done"), "0 of 2")
         assert.equal(root.all(Locator.testId("task-1")).length, 0)
+
+        // A sync spins until it's done, from the button or from a pull on the page, and the page
+        // shows it refreshing meanwhile.
+        assert.equal(text("sync-status"), "Not synced yet")
+        yield* act("sync-now", "press")
+        assert.equal(text("sync-status"), "Syncing…")
+        assert.equal(element("page-refresh").props["value"], true)
+        yield* Effect.sleep("1300 millis")
+        yield* TestHost.settle
+        assert.equal(text("sync-status"), "Synced once")
+        assert.equal(root.all(Locator.testId("sync-spinner")).length, 0)
+        yield* act("page-refresh", "refresh")
+        assert.equal(text("sync-status"), "Syncing…")
+        yield* Effect.sleep("1300 millis")
+        yield* TestHost.settle
+        assert.equal(text("sync-status"), "Synced 2 times")
+
+        // The switch.
+        assert.equal(text("cellular-status"), "Wi-Fi only")
+        yield* act("cellular", "change", { checked: true })
+        assert.equal(text("cellular-status"), "Uses mobile data")
+
+        // Scrolled past the hero, the page offers its way back to the top, and only then.
+        assert.equal(root.all(Locator.testId("to-top")).length, 0)
+        yield* act("page", "scroll", { x: 0, y: 900 })
+        assert.equal(root.all(Locator.testId("to-top")).length, 1)
+        yield* act("page", "scroll", { x: 0, y: 40 })
+        assert.equal(root.all(Locator.testId("to-top")).length, 0)
       }),
     ).pipe(Effect.provide(Layer.merge(TestHost.layer(), applyScheme))),
   )

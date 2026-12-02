@@ -3,6 +3,7 @@ import type * as Renderer from "@effect/ui/Renderer"
 import type * as Context from "effect/Context"
 import {
   Application,
+  makeImageView,
   nitro,
   RichText,
   ScrollView,
@@ -10,6 +11,7 @@ import {
   type TextInput,
   type ViewController,
 } from "../nitro.ts"
+import { switchLookOf } from "../style/controls.ts"
 import { rename, setAnimation } from "./animation.ts"
 import { makeCommits } from "./commit.ts"
 import { fire, isPressable } from "./events.ts"
@@ -88,6 +90,18 @@ export function makeNitroHost(controller: ViewController): NitroHost {
         () => nitro().kit.setInputListener(input, undefined),
       )
     },
+    image: (node) => {
+      node.view = makeImageView()
+    },
+    // The switch is made now, so its size is known when the node is first laid out.
+    switch: (node) => {
+      const view = Application.createView()
+      node.view = view
+      node.control = nitro().kit.setSwitch(view, switchLookOf(node.initial), undefined)
+    },
+    activityIndicator: (node) => {
+      node.view = Application.createView()
+    },
   }
 
   const create = (tag: Element, props: Readonly<Record<string, unknown>>) => {
@@ -97,11 +111,14 @@ export function makeNitroHost(controller: ViewController): NitroHost {
     return node
   }
 
-  // Elements NitroUI has no view for yet, such as a switch, draw as plain views, with a warning.
+  // Elements NitroUI has no view for yet draw as plain views, with a warning.
   const warned = new Set<string>()
   const createElement = (tag: string, props: Readonly<Record<string, unknown>>) => {
     if (isElement(tag)) {
       return create(tag, props)
+    }
+    if (tag === "refreshControl") {
+      return new NitroNode(tag, props)
     }
     if (!warned.has(tag)) {
       warned.add(tag)
@@ -147,6 +164,14 @@ export function makeNitroHost(controller: ViewController): NitroHost {
     }
     retext(parent)
     unlink(node)
+    repaintAround(node, parent)
+  }
+
+  // A refresh control is drawn by the scroll view it's in.
+  const repaintAround = (node: NitroNode, parent: NitroNode | undefined) => {
+    if (node.tag === "refreshControl" && parent !== undefined) {
+      commits.repaint(parent)
+    }
   }
 
   const dispose = (node: NitroNode) => {
@@ -185,6 +210,7 @@ export function makeNitroHost(controller: ViewController): NitroHost {
         node.props[name] = value
       }
       commits.repaint(node)
+      repaintAround(node, node.parent)
       retext(node)
     },
     insertBefore(parent, node, ref) {
@@ -192,6 +218,7 @@ export function makeNitroHost(controller: ViewController): NitroHost {
         takeOut(node)
       }
       link(parent, node, ref)
+      repaintAround(node, parent)
       // A string, or a text inside a text, is part of its text's label and has no view.
       if (parent.textRoot !== undefined) {
         retext(parent)
@@ -215,8 +242,10 @@ export function makeNitroHost(controller: ViewController): NitroHost {
     nextOf: (node) => node.next,
     setEvents(node, handlers, dispatch, options) {
       node.events = { handlers, dispatch, options }
+      // A scroll view reports the scroll events its handlers ask for.
+      commits.repaint(node)
       commits.rewire(node)
-      commits.measure(node, handlers["layout"] !== undefined)
+      commits.measure(node)
     },
     commit: commits.commit,
   }
@@ -232,18 +261,32 @@ export function makeNitroHost(controller: ViewController): NitroHost {
   })
 
   // The kit hands back the nodes this host made, typed as Fabric's.
-  const inputOf = (node: unknown): TextInput | undefined => {
-    const nitroNode = node as NitroNode
-    return nitroNode.tag === "input" ? (nitroNode.view as TextInput) : undefined
-  }
+  const own = (node: unknown): NitroNode => node as NitroNode
+  const inputOf = (node: unknown): TextInput | undefined =>
+    own(node).tag === "input" ? (own(node).view as TextInput) : undefined
+  const scrollOf = (node: unknown): ScrollView | undefined =>
+    own(node).tag === "scroll" ? (own(node).view as ScrollView) : undefined
+  // HostKit keeps a scroll within its content, so the end is as far as it goes.
+  const end = 1e9
 
   const operations: Context.Service.Shape<typeof Native.Host> = {
     focus: (node) => inputOf(node)?.focus(),
     blur: (node) => inputOf(node)?.blur(),
-    // NitroUI's scroll views don't expose their offset yet.
-    scrollTo: () => {},
-    scrollToEnd: () => {},
-    measure: (node) => (node as unknown as NitroNode).view?.getFrameInWindow(),
+    scrollTo: (node, x, y, animated = true) => {
+      const scroll = scrollOf(node)
+      if (scroll !== undefined) {
+        nitro().kit.scrollTo(scroll, x, y, animated)
+      }
+    },
+    scrollToEnd: (node, animated = true) => {
+      const scroll = scrollOf(node)
+      if (scroll === undefined) {
+        return
+      }
+      const horizontal = own(node).props["horizontal"] === true
+      nitro().kit.scrollTo(scroll, horizontal ? end : 0, horizontal ? 0 : end, animated)
+    },
+    measure: (node) => own(node).view?.getFrameInWindow(),
     command: () => {},
     accessibilityEvent: () => {},
   }

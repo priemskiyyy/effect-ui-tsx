@@ -1,14 +1,30 @@
-import type { Animator, View } from "../nitro.ts"
+import type { Animator, ControlSize, View } from "../nitro.ts"
 import type { Layout } from "../style/layout.ts"
 import { Painted } from "./painted.ts"
 
 // A node of the tree Effect UI renders: an element of the native element set, a raw string, or
 // the window's root. Its children are a linked list, as the renderer walks them with `nextOf`.
 
-/** The elements this host draws: Effect UI's native element set, and the kit's safe area. */
-export const elements = ["view", "scroll", "text", "input", "safeArea"] as const
+/**
+ * The elements this host draws with a view of their own: Effect UI's native element set, and the
+ * kit's safe area, image, switch and spinner.
+ */
+export const elements = [
+  "view",
+  "scroll",
+  "text",
+  "input",
+  "safeArea",
+  "image",
+  "switch",
+  "activityIndicator",
+] as const
 export type Element = (typeof elements)[number]
-export type Tag = Element | "#text" | "#root"
+/**
+ * A node's tag. The kit's `RefreshControl` has no view: it gives the scroll view it's in a
+ * pull-to-refresh control.
+ */
+export type Tag = Element | "refreshControl" | "#text" | "#root"
 
 export const isElement = (tag: string): tag is Element => elements.includes(tag as Element)
 
@@ -88,6 +104,10 @@ export class NitroNode {
   readonly input: Input = { value: undefined, muted: false }
   /** The views that draw its border beneath its children, by piece. */
   readonly borders = new Map<string, BorderView>()
+  /** A switch's own size, as UIKit draws it. */
+  control: ControlSize | undefined
+  /** Counts an image's loads, so only the latest shows. */
+  loads = 0
 
   constructor(
     readonly tag: Tag,
@@ -118,6 +138,16 @@ export class NitroNode {
       text += child.tag === "#text" ? child.text : child.joinedText
     }
     return text
+  }
+
+  /** The pull-to-refresh control among a scroll's children. */
+  get refreshControl(): NitroNode | undefined {
+    for (let child = this.first; child !== undefined; child = child.next) {
+      if (child.tag === "refreshControl") {
+        return child
+      }
+    }
+    return undefined
   }
 
   /** This node and every node inside it. */

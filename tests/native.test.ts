@@ -92,6 +92,14 @@ test("the native kit's elements are TSX tags that keep the kit's behaviour", asy
       assert.equal(element("link").props["accessibilityRole"], "link")
       assert.deepEqual(element("image").props["source"], { uri: "https://effect.website/icon.png" })
       assert.equal(element("spinner").props["size"], "large")
+      assert.deepEqual(
+        ["refresh", "still"].map((id) => [element(id).tag, element(id).props["value"]]),
+        [
+          ["refreshControl", false],
+          ["refreshControl", false],
+        ],
+      )
+      assert.equal(element("refresh").props["tintColor"], "tomato")
       // A view's id names a scroll view an animation follows, unique to the instance.
       assert.match(String(element("list").props["animationSource"]), /Kit-list$/)
 
@@ -104,6 +112,9 @@ test("the native kit's elements are TSX tags that keep the kit's behaviour", asy
       assert.equal(Locator.textOf(element("switched")), "Off")
       yield* act("switch", "change", { checked: true })
       assert.equal(Locator.textOf(element("switched")), "On")
+      // A pull asks the feature to refresh, and the control shows what the feature says.
+      yield* act("refresh", "refresh", {})
+      assert.equal(element("refresh").props["value"], true)
 
       // The stack draws its screen from TSX. A virtual view keeps its size while it is far, and
       // draws its content when it is near, reporting each change of mode.

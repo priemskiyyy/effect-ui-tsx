@@ -8,6 +8,7 @@ import {
   Link,
   Pan,
   Pressable,
+  RefreshControl,
   SafeArea,
   Stack,
   Switch,
@@ -15,12 +16,13 @@ import {
 } from "effect-ui-tsx/native/kit"
 
 // Every tag of the native kit, in one feature.
-const kitModel = model({ presses: 0, dragged: 0, on: false })
+const kitModel = model({ presses: 0, dragged: 0, on: false, refreshing: false })
 
 export const kitController = controller(kitModel).actions(({ on }) => ({
   pressed: on({}, (state) => ({ ...state, presses: state.presses + 1 })),
   dragged: on({ dx: Schema.Number }, (state, { dx }) => ({ ...state, dragged: dx })),
   toggled: on({ checked: Schema.Boolean }, (state, { checked }) => ({ ...state, on: checked })),
+  refreshed: on({}, (state) => ({ ...state, refreshing: !state.refreshing })),
 }))
 
 const screens = [{ key: "home", route: "Home" }] as const
@@ -56,6 +58,13 @@ const KitView: View<typeof kitController> = ({ state, action, id }) => {
       <text testID="switched">{state.on ? "On" : "Off"}</text>
       <ActivityIndicator testID="spinner" size="large" />
       <scroll testID="list" apply={Animation.source(list)}>
+        <RefreshControl
+          testID="refresh"
+          refreshing={state.refreshing}
+          onRefresh={() => action.refreshed()}
+          tintColor="tomato"
+        />
+        <RefreshControl testID="still" refreshing={false} />
         <VirtualView
           testID="far"
           hidden={{ width: 100, height: 40 }}

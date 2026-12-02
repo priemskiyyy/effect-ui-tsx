@@ -8,7 +8,8 @@ internal import UIKit
 /// view and works on the UIKit view behind it.
 final class HybridHostKit: HybridHostKitSpec {
   func setAccessibility(view: any HybridViewSpec, info: AccessibilityInfo) throws {
-    let target: UIView = view.view
+    // A switch is the UIKit switch in its view, as React Native's is: UI tests tap it by its id.
+    let target: UIView = SwitchRelay.existing(on: view.view)?.control ?? view.view
     target.accessibilityIdentifier = info.identifier
     target.accessibilityHint = info.hint
     switch info.kind {
@@ -177,10 +178,67 @@ final class HybridHostKit: HybridHostKitSpec {
     KeyboardTapCloser.of(target).taps = taps
     KeyboardAvoider.of(target).isEnabled = avoid
   }
+
+  func setScrollListener(
+    scroll: any HybridScrollViewSpec, phases: [ScrollPhase],
+    listener: (any Callback<ScrollEvent, Void>)?
+  ) throws {
+    guard let target = scroll.view as? UIScrollView else { return }
+    let relay = ScrollRelay.of(target)
+    relay.phases = Set(phases)
+    relay.listener = listener
+  }
+
+  func scrollTo(scroll: any HybridScrollViewSpec, x: Double, y: Double, animated: Bool) throws {
+    guard let target = scroll.view as? UIScrollView else { return }
+    let inset = target.adjustedContentInset
+    let least = CGPoint(x: -inset.left, y: -inset.top)
+    let most = CGPoint(
+      x: max(least.x, target.contentSize.width + inset.right - target.bounds.width),
+      y: max(least.y, target.contentSize.height + inset.bottom - target.bounds.height))
+    let point = CGPoint(x: min(max(x, least.x), most.x), y: min(max(y, least.y), most.y))
+    target.setContentOffset(point, animated: animated)
+  }
+
+  func setRefresh(
+    scroll: any HybridScrollViewSpec, look: RefreshLook?, listener: (any Callback<(), Void>)?
+  ) throws {
+    guard let target = scroll.view as? UIScrollView else { return }
+    guard let look else {
+      RefreshRelay.detach(from: target)
+      return
+    }
+    RefreshRelay.of(target).apply(look, listener: listener)
+  }
+
+  func setSwitch(
+    view: any HybridViewSpec, look: SwitchLook, listener: (any Callback<Bool, Void>)?
+  ) throws -> ControlSize {
+    let target: UIView = view.view
+    let relay = SwitchRelay.of(target)
+    relay.apply(look, listener: listener)
+    let size = relay.control.intrinsicContentSize
+    return ControlSize(width: size.width, height: size.height)
+  }
+
+  func setActivityIndicator(view: any HybridViewSpec, look: IndicatorLook) throws {
+    let target: UIView = view.view
+    let spinner = attached(to: target, key: &spinnerKey) {
+      centered(UIActivityIndicatorView(style: .medium), in: target)
+    }
+    spinner.style = look.large ? .large : .medium
+    spinner.color = look.color.map(Typesetter.color)
+    spinner.hidesWhenStopped = look.hidesWhenStopped
+    if look.animating {
+      spinner.startAnimating()
+      return
+    }
+    spinner.stopAnimating()
+  }
 }
 
 // One object of type `T` kept on `owner` for as long as the owner lives.
-private func attached<T: AnyObject>(
+func attached<T: AnyObject>(
   to owner: AnyObject, key: UnsafeRawPointer, make: () -> T
 ) -> T {
   if let found = objc_getAssociatedObject(owner, key) as? T { return found }
@@ -193,6 +251,7 @@ private var relayKey: UInt8 = 0
 private var gateKey: UInt8 = 0
 private var closerKey: UInt8 = 0
 private var avoiderKey: UInt8 = 0
+private var spinnerKey: UInt8 = 0
 
 /// Tells the host when an input gains or loses focus, and when its return key is pressed. A
 /// single-line field ends editing on return, as React Native's does by default.

@@ -4,18 +4,30 @@ import {
   nitro,
   type ContainerView,
   type EdgeInsets,
+  type ImageView,
   type RichText,
   type ScrollView,
   type TextInput,
   type View,
 } from "../nitro.ts"
 import { borderPieces, type BorderPiece } from "../style/borders.ts"
+import { nativeColor } from "../style/color.ts"
+import {
+  indicatorLookOf,
+  refreshLookOf,
+  resizeModeOf,
+  scrollEvents,
+  scrollPhasesOf,
+  switchLookOf,
+  switchStyleOf,
+} from "../style/controls.ts"
 import { inRow, layoutOf, padded, type Layout } from "../style/layout.ts"
 import { lookOf, type Look } from "../style/look.ts"
 import { textContentOf } from "../style/text.ts"
 import { accessibilityOf, inputLookOf, keyboardTapsOf } from "../style/traits.ts"
 import { equal, flatten, type Style } from "../style/values.ts"
-import { isPressable, optionOf } from "./events.ts"
+import { fire, isPressable, optionOf } from "./events.ts"
+import { imageSourceOf, showImage } from "./image.ts"
 import { applyLayout } from "./layout.ts"
 import { isElement, NitroNode, type Element } from "./node.ts"
 import { insertView, removeView } from "./views.ts"
@@ -47,10 +59,15 @@ interface Views {
   readonly scroll: ScrollView
   readonly text: RichText
   readonly input: TextInput
+  readonly image: ImageView
+  readonly switch: ContainerView
+  readonly activityIndicator: ContainerView
 }
 
 /** How an element is drawn, past what every element has. */
 interface Kind<V extends View> {
+  /** Its style with what the element itself adds, such as a switch's own size. */
+  readonly style?: (style: Style, node: NitroNode) => Style
   /** The layout its style asks for. */
   readonly layout: (style: Style, insets: EdgeInsets) => Layout
   /** Whether it clips its content, as a scroll view does. */
@@ -75,6 +92,24 @@ const kinds: { readonly [E in Element]: Kind<Views[E]> } = {
   scroll: { layout: scrollLayout, clips: true, paint: paintScroll },
   text: { layout: (style) => layoutOf(style), clips: false, paint: paintText },
   input: { layout: (style) => layoutOf(style), clips: false, paint: paintInput },
+  // As React Native's, an image clips what it draws to its bounds.
+  image: { layout: (style) => layoutOf(style), clips: true, paint: paintImage },
+  switch: {
+    style: (style, node) => switchStyleOf(style, node.control),
+    layout: (style) => layoutOf(style),
+    clips: false,
+    container: (view) => view,
+    paint: paintSwitch,
+  },
+  activityIndicator: {
+    layout: (style) => layoutOf(style),
+    clips: false,
+    container: (view) => view,
+    paint: (node, view) =>
+      node.painted.indicator.set(indicatorLookOf(node.props), (look) =>
+        nitro().kit.setActivityIndicator(view, look),
+      ),
+  },
 }
 
 function paintElement<E extends Element>(
@@ -86,7 +121,8 @@ function paintElement<E extends Element>(
 ): void {
   const kind = kinds[tag]
   const drawn = view as Views[E]
-  const style = styleOf(node)
+  const shown = styleOf(node)
+  const style = kind.style === undefined ? shown : kind.style(shown, node)
   const container = kind.container?.(drawn)
   const look = lookOf(style, kind.clips)
   // A container draws its border with views of its own, beneath its children.
@@ -264,10 +300,57 @@ function paintScroll(node: NitroNode, scroll: ScrollView): void {
     scroll.showsVerticalScrollIndicator = next.verticalIndicator
     scroll.showsHorizontalScrollIndicator = next.horizontalIndicator
   })
+  node.painted.scrollPhases.set(scrollPhasesOf(node.events?.handlers ?? {}), (phases) =>
+    nitro().kit.setScrollListener(
+      scroll,
+      [...phases],
+      phases.length === 0
+        ? undefined
+        : ({ phase, ...payload }) => fire(node, scrollEvents[phase], payload),
+    ),
+  )
+  const control = node.refreshControl
+  node.painted.refresh.set(
+    control === undefined ? undefined : refreshLookOf(control.props),
+    (look) =>
+      nitro().kit.setRefresh(scroll, look, look === undefined ? undefined : () => pulled(node)),
+  )
   const content = node.content
   if (content !== undefined) {
     paintContent(node, content)
   }
+}
+
+// A pull shows the spinner on its own. The control's `refreshing` is the Model's, so the next
+// paint sets it again, whatever the Model makes of the pull.
+function pulled(scroll: NitroNode): void {
+  const control = scroll.refreshControl
+  if (control === undefined) {
+    return
+  }
+  scroll.painted.refresh.forget()
+  fire(control, "refresh", {})
+}
+
+function paintSwitch(node: NitroNode, view: ContainerView): void {
+  node.painted.switchLook.set(switchLookOf(node.props), (look) => {
+    node.control = nitro().kit.setSwitch(view, look, (on) => {
+      // The switch shows the toggle at once. Its `value` is the Model's, so the next paint sets
+      // it again, whatever the Model makes of the toggle.
+      node.painted.switchLook.forget()
+      fire(node, "change", { checked: on })
+    })
+  })
+}
+
+function paintImage(node: NitroNode, view: ImageView, style: Style): void {
+  node.painted.resizeMode.set(resizeModeOf(style["resizeMode"]), (mode) => {
+    view.resizeMode = mode
+  })
+  node.painted.tint.set(nativeColor(style["tintColor"]), (color) => view.setTintColor(color))
+  node.painted.image.set(imageSourceOf(node.props["source"]), (source) =>
+    showImage(node, view, source),
+  )
 }
 
 // A scroll's content: laid out by `contentContainerStyle`, and never shrunk to the scroll's size.

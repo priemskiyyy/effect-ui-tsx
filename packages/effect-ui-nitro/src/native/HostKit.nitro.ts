@@ -58,6 +58,60 @@ export type PanAxis = "free" | "x" | "y"
 /** When a tap on a scroll view closes the keyboard, as React Native's `keyboardShouldPersistTaps`. */
 export type KeyboardTaps = "never" | "always" | "handled"
 
+/** Where a scroll view's content is, and how big it and the scroll view are, in points. */
+export interface ScrollEvent {
+  phase: ScrollPhase
+  x: number
+  y: number
+  contentWidth: number
+  contentHeight: number
+  width: number
+  height: number
+}
+
+/**
+ * What a scroll view just did: it moved, a finger began or stopped dragging it, or it began or
+ * stopped gliding on after the finger left.
+ */
+export type ScrollPhase = "scroll" | "beginDrag" | "endDrag" | "momentumBegin" | "momentumEnd"
+
+/** A pull-to-refresh control's look, and whether it shows that it's refreshing. */
+export interface RefreshLook {
+  refreshing: boolean
+  /** 0xRRGGBBAA. */
+  tintColor?: number
+  /** The text under the spinner. */
+  title?: string
+  titleColor?: number
+  /** How far down the spinner sits, in points. */
+  offset: number
+}
+
+/** A switch's state and colors, each 0xRRGGBBAA. */
+export interface SwitchLook {
+  on: boolean
+  disabled: boolean
+  thumbColor?: number
+  /** The track while off. */
+  offColor?: number
+  /** The track while on. */
+  onColor?: number
+}
+
+/** A spinner's state, color and size. */
+export interface IndicatorLook {
+  animating: boolean
+  color?: number
+  large: boolean
+  hidesWhenStopped: boolean
+}
+
+/** A control's own size, in points. */
+export interface ControlSize {
+  width: number
+  height: number
+}
+
 /** UIKit behavior that NitroUI's views don't expose, for the Effect UI host. */
 @iOS({ language: "swift", implementation: { className: "HybridHostKit" } })
 export declare class HostKit extends HybridObject {
@@ -88,4 +142,35 @@ export declare class HostKit extends HybridObject {
    * insetting and scrolling the scroll view.
    */
   setScrollKeyboard(scroll: ScrollView, taps: KeyboardTaps, avoid: boolean): void
+  /**
+   * Calls `listener` as the scroll view scrolls and as dragging and gliding begin and end, for the
+   * phases in `phases` only; undefined, or no phases, stops.
+   */
+  setScrollListener(
+    scroll: ScrollView,
+    phases: ScrollPhase[],
+    listener: ((event: ScrollEvent) => void) | undefined,
+  ): void
+  /** Scrolls the content to `x`, `y`, kept within what the scroll view can show. */
+  scrollTo(scroll: ScrollView, x: number, y: number, animated: boolean): void
+  /**
+   * Gives the scroll view a pull-to-refresh control that calls `listener` when pulled, or takes
+   * it away when `look` is undefined.
+   */
+  setRefresh(
+    scroll: ScrollView,
+    look: RefreshLook | undefined,
+    listener: (() => void) | undefined,
+  ): void
+  /**
+   * Draws a UIKit switch, centered in the view, that calls `listener` with the state the user
+   * asked for. The switch shows `look.on` until the next call. Returns the switch's own size.
+   */
+  setSwitch(
+    view: View,
+    look: SwitchLook,
+    listener: ((on: boolean) => void) | undefined,
+  ): ControlSize
+  /** Draws a UIKit spinner, centered in the view. */
+  setActivityIndicator(view: View, look: IndicatorLook): void
 }

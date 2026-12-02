@@ -1,4 +1,4 @@
-import { Curve, layoutNode, nitro } from "../nitro.ts"
+import { Curve, layoutNode, nitro, type View } from "../nitro.ts"
 import { equal } from "../style/values.ts"
 import { commitMotion } from "./animation.ts"
 import { fire } from "./events.ts"
@@ -8,15 +8,18 @@ import type { NitroNode } from "./node.ts"
 // A host's work between renders. The renderer changes nodes, and the host notes which need their
 // views set and which may need new recognizers. A commit, at the end of the renderer's flush, sets
 // those views, then solves the layout of the whole tree once and tells `layout` handlers of the
-// frames that moved.
+// frames that moved, and `contentSizeChange` handlers of the scroll contents that grew or shrank.
 
 export interface Commits {
   /** Sets `node`'s views at the next commit. */
   readonly repaint: (node: NitroNode) => void
   /** Gives `node` the recognizers its handlers need at the next commit. */
   readonly rewire: (node: NitroNode) => void
-  /** Reports `node`'s frame to its `layout` handler as it changes, or stops. */
-  readonly measure: (node: NitroNode, measured: boolean) => void
+  /**
+   * Reports `node`'s frame to its `layout` handler as it changes, and a scroll's content size to
+   * its `contentSizeChange` handler, as its handlers ask.
+   */
+  readonly measure: (node: NitroNode) => void
   /** Forgets `node`, which has left the tree. */
   readonly forget: (node: NitroNode) => void
   readonly commit: () => void
@@ -40,6 +43,7 @@ export function makeCommits(surface: Surface): Commits {
   const repainted = new Set<NitroNode>()
   const rewired = new Set<NitroNode>()
   const measured = new Map<NitroNode, Frame | undefined>()
+  const sized = new Map<NitroNode, Frame | undefined>()
   let easing: { readonly seconds: number; readonly until: number } | undefined
 
   const layout = () => {
@@ -55,17 +59,44 @@ export function makeCommits(surface: Surface): Commits {
     if (ease !== undefined) {
       root.animate(ease.seconds, Curve.EaseOut, () => api.NLApplyLayout(node)).startAnimation()
     }
-    for (const [node, last] of measured) {
-      const view = node.view
+    report(
+      measured,
+      (node) => node.view,
+      (node, { x, y, width, height }) => fire(node, "layout", { layout: { x, y, width, height } }),
+    )
+    report(
+      sized,
+      (node) => node.content,
+      (node, { width, height }) => fire(node, "contentSizeChange", { width, height }),
+    )
+  }
+
+  // Tells each node whose view's frame moved since it was last told.
+  const report = (
+    told: Map<NitroNode, Frame | undefined>,
+    viewOf: (node: NitroNode) => View | undefined,
+    tell: (node: NitroNode, frame: Frame) => void,
+  ) => {
+    for (const [node, last] of told) {
+      const view = viewOf(node)
       if (view === undefined || node.disposed) {
         continue
       }
       const { x, y, width, height } = view.getFrame()
       const next = { x, y, width, height }
       if (!equal(last, next)) {
-        measured.set(node, next)
-        fire(node, "layout", { layout: next })
+        told.set(node, next)
+        tell(node, next)
       }
+    }
+  }
+
+  const watch = (told: Map<NitroNode, Frame | undefined>, node: NitroNode, on: boolean) => {
+    if (on && !told.has(node)) {
+      told.set(node, undefined)
+    }
+    if (!on) {
+      told.delete(node)
     }
   }
 
@@ -106,18 +137,16 @@ export function makeCommits(surface: Surface): Commits {
   return {
     repaint: (node) => repainted.add(node),
     rewire: (node) => rewired.add(node),
-    measure: (node, on) => {
-      if (on && !measured.has(node)) {
-        measured.set(node, undefined)
-      }
-      if (!on) {
-        measured.delete(node)
-      }
+    measure: (node) => {
+      const handlers = node.events?.handlers ?? {}
+      watch(measured, node, handlers["layout"] !== undefined)
+      watch(sized, node, handlers["contentSizeChange"] !== undefined)
     },
     forget: (node) => {
       repainted.delete(node)
       rewired.delete(node)
       measured.delete(node)
+      sized.delete(node)
     },
     commit,
     requestLayout,

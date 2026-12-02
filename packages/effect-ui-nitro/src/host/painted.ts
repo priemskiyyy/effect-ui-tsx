@@ -1,8 +1,18 @@
-import type { AccessibilityInfo, InputLook, KeyboardTaps } from "../nitro.ts"
+import type {
+  AccessibilityInfo,
+  IndicatorLook,
+  InputLook,
+  KeyboardTaps,
+  RefreshLook,
+  ScrollPhase,
+  SwitchLook,
+} from "../nitro.ts"
+import type { ResizeMode } from "../style/controls.ts"
 import type { Layout } from "../style/layout.ts"
 import type { Look } from "../style/look.ts"
 import type { TextContent } from "../style/text.ts"
 import { equal } from "../style/values.ts"
+import type { ImageSource } from "./image.ts"
 
 // What the host last set on a node's views. A commit works a node's style out again in full, and
 // each part of it reaches the views only when it differs from what they were last given.
@@ -49,5 +59,14 @@ export class Painted {
   readonly placeholder = new Last<string | undefined>()
   readonly inputLook = new Last<InputLook>()
   readonly scroll = new Last<ScrollSettings>()
+  /** The scroll events a scroll's handlers ask for. */
+  readonly scrollPhases = new Last<ReadonlyArray<ScrollPhase>>()
+  /** A scroll's pull-to-refresh control, from the `RefreshControl` among its children. */
+  readonly refresh = new Last<RefreshLook | undefined>()
+  readonly switchLook = new Last<SwitchLook>()
+  readonly indicator = new Last<IndicatorLook>()
+  readonly image = new Last<ImageSource>()
+  readonly resizeMode = new Last<ResizeMode>()
+  readonly tint = new Last<number | undefined>()
   readonly interactive = new Last<boolean>()
 }

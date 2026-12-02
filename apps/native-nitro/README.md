@@ -19,10 +19,3 @@ pnpm start                   # NitroUI's dev server on port 8082, for the instal
 `pnpm test:ios` runs the e2e tests on the simulator named iPhone 17. Set `E2E_IOS_DEVICE` to a
 simulator's name or UDID to use another. It reuses a running dev server. The root's `pnpm typecheck` checks the app with tsc and
 effect-ui-tsx-check.
-
-## What the host draws
-
-Everything the showcase uses: views, scroll views, text with nested runs and fonts, inputs, the
-kit's `Pressable`, `Pan` and `SafeArea`, `Animation.style`, `Animation.named` and `Animation.set`,
-`animationEnd`, the keyboard subscription and Done, the CSS background pattern, and testIDs as
-accessibility identifiers. Not yet: scroll events, `scrollTo`, and images.

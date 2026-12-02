@@ -12,6 +12,13 @@ export const numberOr = (value: unknown, fallback: number): number =>
 export const stringOf = (value: unknown): string | undefined =>
   typeof value === "string" && value !== "" ? value : undefined
 
+/** A field a struct may leave out: `{ [key]: value }`, or nothing when `value` is undefined. */
+export const optional = <K extends string, A>(
+  key: K,
+  value: A | undefined,
+): { readonly [P in K]?: A } =>
+  (value === undefined ? {} : { [key]: value }) as { readonly [P in K]?: A }
+
 /** `value` when it is one of `values`, else `fallback`. */
 export const oneOf = <A extends string>(value: unknown, values: ReadonlyArray<A>, fallback: A): A =>
   values.includes(value as A) ? (value as A) : fallback

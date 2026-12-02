@@ -9,7 +9,7 @@ import type {
 } from "../nitro.ts"
 import { nativeColor } from "./color.ts"
 import { weightOf } from "./text.ts"
-import { stringOf, type Style } from "./values.ts"
+import { optional, stringOf, type Style } from "./values.ts"
 
 // React Native's props for what a view is to assistive technology and UI tests, for an input's
 // look and keyboard, and for a scroll's keyboard, as HostKit takes them.
@@ -102,9 +102,9 @@ export function inputLookOf(style: Style, props: Style): InputLook {
   }
   return {
     ...look,
-    ...(family === undefined ? {} : { fontFamily: family }),
-    ...(placeholder === undefined ? {} : { placeholderColor: placeholder }),
-    ...(cursor === undefined ? {} : { cursorColor: cursor }),
+    ...optional("fontFamily", family),
+    ...optional("placeholderColor", placeholder),
+    ...optional("cursorColor", cursor),
   }
 }
 

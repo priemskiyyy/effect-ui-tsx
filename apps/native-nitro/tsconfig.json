@@ -3,7 +3,7 @@
   "compilerOptions": {
     "jsxImportSource": "effect-ui-tsx/native",
     "allowImportingTsExtensions": true,
-    "types": ["node"]
+    "types": ["node", "@effect/ui-native/assets"]
   },
   "include": ["src", "tests", "e2e.config.ts"]
 }

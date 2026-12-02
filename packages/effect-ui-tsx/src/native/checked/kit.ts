@@ -5,7 +5,7 @@ import type * as Kit from "@effect/ui-native/kit"
 import type { Entry } from "@effect/ui/RouterStack"
 import type { Node } from "src/checked/core"
 import type { KitProps, KitTag, ViewContent } from "src/native/checked/jsx-runtime"
-import type { ActivityIndicatorOwn, SwitchOwn } from "src/native/kit/controls"
+import type { ActivityIndicatorOwn, RefreshControlOwn, SwitchOwn } from "src/native/kit/controls"
 import type { PanOwn } from "src/native/kit/gestures"
 import type { VirtualViewOwn } from "src/native/kit/layout"
 import type { ImageOwn } from "src/native/kit/media"
@@ -38,6 +38,9 @@ interface SwitchKit extends KitProps {
 interface ActivityIndicatorKit extends KitProps {
   readonly props: On<ActivityIndicatorOwn, this["Msg"]>
 }
+interface RefreshControlKit extends KitProps {
+  readonly props: On<RefreshControlOwn<this["Msg"]>, this["Msg"]>
+}
 interface SafeAreaKit extends KitProps {
   readonly props: On<{}, this["Msg"]>
 }
@@ -51,6 +54,7 @@ export declare const Image: KitTag<ImageKit>
 export declare const Pan: KitTag<PanKit>
 export declare const Switch: KitTag<SwitchKit>
 export declare const ActivityIndicator: KitTag<ActivityIndicatorKit>
+export declare const RefreshControl: KitTag<RefreshControlKit>
 export declare const SafeArea: KitTag<SafeAreaKit>
 export declare const VirtualView: KitTag<VirtualViewKit>
 

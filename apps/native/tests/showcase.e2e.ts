@@ -4,7 +4,8 @@ import type config from "../e2e.config.ts"
 // Each test's fixtures are typed by the targets that run it: an iOS-only test has the device.
 const test = base.extend<{}, {}, typeof config>()
 
-// The showcase on the simulator, found by the testIDs its TSX gives its views.
+// The showcase on a simulator or an emulator, found by the testIDs its TSX gives its views. The
+// NitroUI example runs these same tests: its host makes each testID an accessibility identifier.
 
 // First, before any other test types: once the simulator has seen typed keys, it can keep its
 // keyboard down. iOS only: the Android emulator's hardware keyboard keeps the soft keyboard down.
@@ -16,7 +17,7 @@ test(
     const height = screen.getByTestId("keyboard-height")
     const done = screen.getByTestId("keyboard-done")
     // To the section after the demo, so the field is well inside the screen, clear of its edge.
-    await screen.scrollUntilVisible(screen.getByTestId("why"), { timeout: 60_000 })
+    await screen.scrollUntilVisible(screen.getByTestId("built-in"), { timeout: 60_000 })
     await expect(height).toHaveText("0")
     // Typing brings the keyboard up even once the simulator has seen typed keys, which a plain tap
     // after another test's typing does not.
@@ -31,7 +32,7 @@ test(
 
 test("the counter counts and restarts", async ({ app, screen }) => {
   await app.open()
-  // The first launch waits for Metro to bundle the app.
+  // The first launch waits for the dev server to bundle the app.
   await expect(screen.getByTestId("count")).toHaveText("0", { timeout: 60_000 })
   await screen.getByTestId("increment").tap()
   await screen.getByTestId("increment").tap()
@@ -109,4 +110,44 @@ test("the animations play and play back", async ({ app, screen }) => {
   await expect(play).toHaveAccessibleName("Play it back")
   await play.tap()
   await expect(play).toHaveAccessibleName("Play")
+})
+
+test("a sync spins until it's done, and the switch toggles", async ({ app, screen }) => {
+  await app.open()
+  const status = screen.getByTestId("sync-status")
+  const cellular = screen.getByTestId("cellular-status")
+  await screen.scrollUntilVisible(cellular, { timeout: 60_000 })
+  await expect(screen.getByTestId("sync-icon")).toBeVisible()
+  await expect(status).toHaveText("Not synced yet")
+  await screen.getByTestId("sync-now").tap()
+  await expect(status).toHaveText("Syncing…")
+  await expect(screen.getByTestId("sync-spinner")).toBeVisible()
+  await expect(status).toHaveText("Synced once")
+  await expect(screen.getByTestId("sync-spinner")).toHaveCount(0)
+  await expect(cellular).toHaveText("Wi-Fi only")
+  await screen.getByTestId("cellular").tap()
+  await expect(cellular).toHaveText("Uses mobile data")
+})
+
+test("pulling the page down syncs, and Top scrolls back up", async ({ app, screen }) => {
+  await app.open()
+  const scheme = screen.getByTestId("scheme")
+  await expect(scheme).toBeVisible({ timeout: 60_000 })
+  // A pull from the top of the page, past where the refresh control takes it.
+  const page = (await screen.getByTestId("page").boundingBox())!
+  const x = page.x + page.width / 2
+  await screen.swipe({
+    from: { x, y: page.y + page.height * 0.15 },
+    to: { x, y: page.y + page.height * 0.7 },
+    duration: 800,
+  })
+  const status = screen.getByTestId("sync-status")
+  await screen.scrollUntilVisible(status, { timeout: 60_000 })
+  await expect(status).toHaveText("Synced once")
+  // Far enough down, the page offers its way back.
+  const top = screen.getByTestId("to-top")
+  await expect(top).toBeVisible()
+  await top.tap()
+  await expect(scheme).toBeVisible()
+  await expect(top).toHaveCount(0)
 })

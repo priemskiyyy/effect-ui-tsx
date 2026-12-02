@@ -1,39 +1,57 @@
 // NitroUI's natives, in the one module that names them: its views, its layout engine, its gesture
-// recognizers, its appearance and keyboard, and HostKit, this app's own module for what NitroUI's
-// views do not have yet. All of it is NitroUI's MIT packages' public API.
+// recognizers, its images, its appearance and keyboard, and HostKit, this package's own module for
+// what NitroUI's views do not have yet. All of it is NitroUI's MIT packages' public API.
 //
 // nitro-ui-renderer exports its views from `nitro-ui-renderer/hybrids`. Everything else it exports
-// from its root, alongside its React renderer, which this app neither bundles nor type-checks. So
-// the types here are read off the views where they can be, the three recognizers and the
-// appearance are declared with the members the host uses, the classes NitroUI registers by name
+// from its root, alongside its React renderer, which this package neither bundles nor type-checks. So
+// the types here are read off the views where they can be, the three recognizers, the image view
+// and the appearance are declared with the members the host uses, the classes NitroUI registers by name
 // are made by that name, as its own bindings make them, and its enums are plain numbers.
 import { NitroModules } from "nitro-core"
 import type { API, NLNodeRef } from "nitro-ui-layout"
 import {
   Application,
+  ImageFactory,
+  ImageLoader,
   ScrollView,
   ScrollViewContent,
   ViewController,
   Window,
+  type Image,
   type TextInput,
   type View,
 } from "nitro-ui-renderer/hybrids"
 import { HostKit, RichText } from "./native/index.ts"
 
-export { Application, RichText, ScrollView, ScrollViewContent, ViewController, Window }
+export {
+  Application,
+  ImageFactory,
+  ImageLoader,
+  RichText,
+  ScrollView,
+  ScrollViewContent,
+  ViewController,
+  Window,
+}
 export type {
   AccessibilityInfo,
   Capitalize,
+  ControlSize,
+  IndicatorLook,
   InputEvent,
   InputLook,
   KeyboardKind,
   KeyboardTaps,
   PanAxis,
+  RefreshLook,
   ReturnKey,
   RichTextAlign,
+  ScrollEvent,
+  ScrollPhase,
+  SwitchLook,
   TextRun,
 } from "./native/index.ts"
-export type { API, NLNodeRef, TextInput, View }
+export type { API, Image, NLNodeRef, TextInput, View }
 
 /** A view that also draws a gradient and shadows, as `Application.createView` makes. */
 export type ContainerView = ReturnType<typeof Application.createView>
@@ -67,6 +85,14 @@ export interface PanGestureRecognizer extends GestureRecognizer {
   onPan?: ((recognizer: PanGestureRecognizer, view: View) => void) | undefined
 }
 
+/** A view that draws an image, as NitroUI's `<Image>` does. */
+export interface ImageView extends View {
+  image?: Image | ImageLoader | undefined
+  resizeMode?: "cover" | "contain" | "center" | "stretch" | undefined
+  /** Paints the image's pixels in one color, keeping their alpha. Undefined takes it away. */
+  setTintColor(color?: number): void
+}
+
 /** NitroUI's `GestureRecognizerState`. */
 export const GestureState = {
   Possible: 0,
@@ -96,6 +122,8 @@ export const makeLongPress = (): LongPressGestureRecognizer =>
 
 export const makePan = (): PanGestureRecognizer =>
   new (registered<new () => PanGestureRecognizer>("PanGestureRecognizer"))()
+
+export const makeImageView = (): ImageView => new (registered<new () => ImageView>("ImageView"))()
 
 /** The app's light or dark appearance, which UIKit's own views and the status bar follow. */
 export interface Appearance {
