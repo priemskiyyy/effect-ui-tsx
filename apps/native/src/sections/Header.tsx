@@ -1,8 +1,8 @@
 import { Pressable } from "effect-ui-tsx/native/kit"
-import { elevation, Mark, type Palette, type PressHandler } from "../ui/index.ts"
+import { elevation, Mark, type Look, type PressHandler } from "../ui/index.ts"
 
 /** The mark and the name, and a button that turns the lights off or on. */
-export const Header = (props: { p: Palette; dark: boolean; toggle: PressHandler }) => (
+export const Header = (props: { p: Look; dark: boolean; toggle: PressHandler }) => (
   <view
     style={{
       flexDirection: "row",

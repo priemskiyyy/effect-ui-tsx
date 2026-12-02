@@ -61,6 +61,15 @@
     },
     "./checked/jsx-runtime": {
       "types": "./dist/checked/jsx-runtime.d.ts"
+    },
+    "./native/checked": {
+      "types": "./dist/native/checked/index.d.ts"
+    },
+    "./native/checked/jsx-runtime": {
+      "types": "./dist/native/checked/jsx-runtime.d.ts"
+    },
+    "./native/checked/kit": {
+      "types": "./dist/native/checked/kit.d.ts"
     }
   },
   "scripts": {

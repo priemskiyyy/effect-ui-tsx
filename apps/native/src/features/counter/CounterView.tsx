@@ -1,9 +1,9 @@
 import type { View } from "effect-ui-tsx/native"
-import { Button, Chrome, Dots, font, Live, palettes, Window } from "../../ui/index.ts"
+import { Button, Chrome, Dots, Live, lookOf, Window } from "../../ui/index.ts"
 import type { counterController } from "./controller.ts"
 
 export const CounterView: View<typeof counterController> = ({ state, props, action }) => {
-  const p = palettes[props.dark ? "dark" : "light"]
+  const p = lookOf(props.dark, props.mono)
   return (
     <Window p={p} testID="counter">
       <Chrome p={p} label={props.engine}>
@@ -33,7 +33,7 @@ export const CounterView: View<typeof counterController> = ({ state, props, acti
           >
             {state.count}
           </text>
-          <text style={{ fontFamily: font.mono, color: p.fgSubtle, fontSize: 12 }}>
+          <text style={{ fontFamily: p.mono, color: p.fgSubtle, fontSize: 12 }}>
             {state.count === 1 ? "1 click" : `${state.count} clicks`}
           </text>
         </view>

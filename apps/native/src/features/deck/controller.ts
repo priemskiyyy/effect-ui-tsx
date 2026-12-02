@@ -3,7 +3,7 @@ import { controller } from "effect-ui-tsx/native"
 import { deckModel, sortedTo } from "./model.ts"
 
 export const deckController = controller(deckModel)
-  .props({ dark: Schema.Boolean })
+  .props({ dark: Schema.Boolean, mono: Schema.String })
   .actions(({ on }) => ({
     held: on({}, (state) => (state.leaving === 0 ? { ...state, held: true } : state)),
     // Far enough, or a flick, sends the card off to that side. Anything less springs it back.

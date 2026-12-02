@@ -122,5 +122,19 @@ export const code = {
 /** The page's radii, in points. */
 export const radius = { chip: 5, control: 8, card: 14, window: 16, pill: 999 } as const
 
-/** The page's fonts: the system sans, and a monospace for code and labels. */
-export const font = { mono: "Menlo" } as const
+/**
+ * The page's monospace, for code and labels: Menlo on iOS, and the system's own on Android, which
+ * has no Menlo. The sans is the system's on both.
+ */
+export const monoFor = (os: string) => (os === "android" ? "monospace" : "Menlo")
+
+/** How the app looks: its scheme's colors, and the platform's monospace. */
+export interface Look extends Palette {
+  readonly mono: string
+}
+
+/** The look of the light or dark scheme, with a platform's monospace. */
+export const lookOf = (dark: boolean, mono: string): Look => ({
+  ...palettes[dark ? "dark" : "light"],
+  mono,
+})

@@ -39,7 +39,9 @@ export interface FeatureNames {
   readonly component: ReadonlySet<string>
 }
 
-const isPackage = (specifier: string) => specifier === "effect-ui-tsx"
+// The feature API of effect-ui-tsx, for HTML and for native views.
+const isPackage = (specifier: string) =>
+  specifier === "effect-ui-tsx" || specifier === "effect-ui-tsx/native"
 // A feature's generated module exports its own View type.
 const isPackageOrModule = (specifier: string) =>
   isPackage(specifier) || specifier === "./module" || specifier.endsWith("/module")

@@ -6,11 +6,10 @@ import {
   Chrome,
   Dots,
   elevation,
-  font,
-  palettes,
+  lookOf,
   radius,
   Window,
-  type Palette,
+  type Look,
 } from "../../ui/index.ts"
 import type { deckController } from "./controller.ts"
 import { cards, sortAt, sortedTo, type Card } from "./model.ts"
@@ -41,6 +40,7 @@ const animate = (name: string, style: Animation.Style, transition: Animation.Tra
 const Stamp = (props: {
   label: string
   color: string
+  mono: string
   side: "left" | "right"
   name?: string | undefined
 }) => (
@@ -60,33 +60,45 @@ const Stamp = (props: {
       opacity: props.name === undefined ? 0 : undefined,
     }}
   >
-    <text style={{ fontFamily: font.mono, color: props.color, fontSize: 11, fontWeight: "700" }}>
+    <text style={{ fontFamily: props.mono, color: props.color, fontSize: 11, fontWeight: "700" }}>
       {props.label}
     </text>
   </view>
 )
 
 const Face = (props: {
-  p: Palette
+  p: Look
   card: Card
   ship?: string | undefined
   later?: string | undefined
 }) => (
   <>
-    <text style={{ fontFamily: font.mono, color: props.p.fgSubtle, fontSize: 11 }}>
+    <text style={{ fontFamily: props.p.mono, color: props.p.fgSubtle, fontSize: 11 }}>
       {`#${props.card.tag}`}
     </text>
     <text style={{ color: props.p.fg, fontSize: 21, fontWeight: "700", letterSpacing: -0.5 }}>
       {props.card.title}
     </text>
     <text style={{ color: props.p.fgMuted, fontSize: 14, lineHeight: 20 }}>{props.card.text}</text>
-    <Stamp label="SHIP IT" color={props.p.successFill} side="right" name={props.ship} />
-    <Stamp label="LATER" color={props.p.accent} side="left" name={props.later} />
+    <Stamp
+      label="SHIP IT"
+      mono={props.p.mono}
+      color={props.p.successFill}
+      side="right"
+      name={props.ship}
+    />
+    <Stamp
+      label="LATER"
+      mono={props.p.mono}
+      color={props.p.accent}
+      side="left"
+      name={props.later}
+    />
   </>
 )
 
 export const DeckView: View<typeof deckController> = ({ state, props, action, id }) => {
-  const p = palettes[props.dark ? "dark" : "light"]
+  const p = lookOf(props.dark, props.mono)
   const names = { top: id("top"), ship: id("ship"), later: id("later") }
   // Each move shows the card and its stamps where the finger is, on the UI thread, with no render.
   const follow = (dx: number) => {
@@ -181,7 +193,7 @@ export const DeckView: View<typeof deckController> = ({ state, props, action, id
         }}
       >
         <text style={{ color: p.fgMuted, fontSize: 13 }}>Swipe right to ship, left for later</text>
-        <text testID="sorted" style={{ fontFamily: font.mono, color: p.fgSubtle, fontSize: 11 }}>
+        <text testID="sorted" style={{ fontFamily: p.mono, color: p.fgSubtle, fontSize: 11 }}>
           {`${state.shipped} shipped · ${state.later} later`}
         </text>
       </view>

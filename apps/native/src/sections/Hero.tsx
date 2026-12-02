@@ -1,7 +1,7 @@
-import { GradientText, Pill, type Palette } from "../ui/index.ts"
+import { GradientText, Pill, type Look } from "../ui/index.ts"
 
 /** The landing page's opening: the pill, the headline with its gradient, and the lede. */
-export const Hero = (props: { p: Palette }) => (
+export const Hero = (props: { p: Look }) => (
   <view style={{ alignItems: "center", gap: 18, paddingTop: 20 }}>
     <Pill p={props.p} tag="New" label="Effect UI, now native" />
     <text

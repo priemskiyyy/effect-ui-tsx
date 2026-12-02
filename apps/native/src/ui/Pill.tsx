@@ -1,8 +1,8 @@
 import { elevation } from "./elevation.ts"
-import { radius, type Palette } from "./theme.ts"
+import { radius, type Look } from "./theme.ts"
 
 /** A rounded label with a tag in front, as the landing page's "New" pill. */
-export const Pill = (props: { p: Palette; tag: string; label: string }) => (
+export const Pill = (props: { p: Look; tag: string; label: string }) => (
   <view
     style={{
       flexDirection: "row",

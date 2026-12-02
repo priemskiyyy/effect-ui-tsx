@@ -1,0 +1,82 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { Locator, TestHost } from "@effect/ui/testing"
+import { Effect, Layer } from "effect"
+import type * as Showcase from "../apps/native/src/index"
+import { load } from "#support"
+
+// The native showcase in Node: the same TSX the simulator runs, mounted on Effect UI's TestHost and
+// found by the testIDs the e2e tests tap.
+test("the native showcase counts, switches scheme, sorts cards, plays and keeps its tasks", async () => {
+  const { App, ApplyScheme } = await load<typeof Showcase>("apps/native/src/index.ts")
+  const schemes: Array<string> = []
+  const applyScheme = ApplyScheme.toLayer(({ scheme }) => Effect.sync(() => schemes.push(scheme)))
+  await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const root = yield* TestHost.mount(App, {
+          engine: "Node",
+          initialDark: false,
+          mono: "Menlo",
+        })
+        const element = (id: string) => root.get(Locator.testId(id)) as TestHost.TestElement
+        const text = (id: string) => Locator.textOf(element(id))
+        const act = (id: string, event: string, payload?: unknown) =>
+          Effect.andThen(
+            Effect.sync(() => Locator.fire(element(id), event, payload)),
+            TestHost.settle,
+          )
+        yield* TestHost.settle
+
+        // The counter, and its restart.
+        assert.equal(text("count"), "0")
+        yield* act("increment", "press")
+        yield* act("increment", "press")
+        assert.equal(text("count"), "2")
+        yield* act("restart", "press")
+        assert.equal(text("count"), "0")
+
+        // The scheme toggle shows the other scheme through the engine's ApplyScheme.
+        assert.equal(element("scheme").props["accessibilityLabel"], "Use the dark scheme")
+        yield* act("scheme", "press")
+        assert.equal(element("scheme").props["accessibilityLabel"], "Use the light scheme")
+        yield* act("scheme", "press")
+        assert.deepEqual(schemes, ["dark", "light"])
+
+        // A card dragged far enough flies off to its side, and the next is on top once it lands.
+        // One let go short of either side stays.
+        const drag = (dx: number) =>
+          Effect.gen(function* () {
+            yield* act("card", "panStart", { dx: 0, dy: 0, vx: 0, vy: 0 })
+            yield* act("card", "pan", { dx, dy: 0, vx: 0, vy: 0 })
+            yield* act("card", "panEnd", { dx, dy: 0, vx: 0, vy: 0 })
+            yield* act("card", "animationEnd")
+          })
+        assert.equal(text("sorted"), "0 shipped · 0 later")
+        yield* drag(150)
+        assert.equal(text("sorted"), "1 shipped · 0 later")
+        yield* drag(-150)
+        assert.equal(text("sorted"), "1 shipped · 1 later")
+        yield* drag(30)
+        assert.equal(text("sorted"), "1 shipped · 1 later")
+
+        // The lanes play and play back.
+        assert.equal(element("play").props["accessibilityLabel"], "Play")
+        yield* act("play", "press")
+        assert.equal(element("play").props["accessibilityLabel"], "Play it back")
+
+        // A task is typed and added, ticked off, and cleared with the rest that are done.
+        assert.equal(text("tasks-done"), "2 of 4")
+        yield* act("task-draft", "input", { value: "Ship it" })
+        yield* act("task-add", "press")
+        assert.equal(element("task-5").props["accessibilityLabel"], "Ship it")
+        assert.equal(element("task-draft").props["value"], "")
+        yield* act("task-3", "press")
+        assert.equal(text("tasks-done"), "3 of 5")
+        yield* act("tasks-clear", "press")
+        assert.equal(text("tasks-done"), "0 of 2")
+        assert.equal(root.all(Locator.testId("task-1")).length, 0)
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestHost.layer(), applyScheme))),
+  )
+})

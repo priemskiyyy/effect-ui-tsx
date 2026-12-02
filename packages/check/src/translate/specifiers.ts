@@ -5,7 +5,17 @@ const checked: Readonly<Record<string, string>> = {
   "effect-ui-tsx": "effect-ui-tsx/checked",
   "effect-ui-tsx/jsx-runtime": "effect-ui-tsx/checked/jsx-runtime",
   "effect-ui-tsx/jsx-dev-runtime": "effect-ui-tsx/checked/jsx-runtime",
+  "effect-ui-tsx/native": "effect-ui-tsx/native/checked",
+  "effect-ui-tsx/native/jsx-runtime": "effect-ui-tsx/native/checked/jsx-runtime",
+  "effect-ui-tsx/native/jsx-dev-runtime": "effect-ui-tsx/native/checked/jsx-runtime",
+  "effect-ui-tsx/native/kit": "effect-ui-tsx/native/checked/kit",
 }
+
+/** The checked element functions a file's JSX is translated into calls of. */
+export const checkedRuntime = {
+  "effect-ui-tsx": "effect-ui-tsx/checked/jsx-runtime",
+  "effect-ui-tsx/native": "effect-ui-tsx/native/checked/jsx-runtime",
+} as const
 
 /** The module an import of effect-ui-tsx is checked against, or nothing for any other module. */
 export const checkedSpecifier = (specifier: string): string | undefined => checked[specifier]

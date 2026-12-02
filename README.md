@@ -44,6 +44,7 @@ Effect.runFork(Layer.launch(BrowserHost.mount(Counter, {}, document.getElementBy
 - **Works with no tooling.** The package is a JSX runtime and three functions. Any bundler that handles TSX works as it is.
 - **An optional compiler removes the wiring.** Declare `module({ name: "FilterField" })` and it finds the model, controller and view by convention.
 - **Typed from the model outwards.** `state`, every `action`, and every event payload are inferred. A wrong field, payload or event is reported where you wrote it.
+- **Native apps from the same features.** [`effect-ui-tsx/native`](docs/native.md) draws the view as real native views through Effect UI's native element set, with no React. The model and the controller do not change.
 - **Types that flow through JSX, with [effect-ui-tsx-check](packages/check/README.md).** It reads views as TypeScript reads Effect UI's builder code, so another feature's action passed to a handler, and a service nobody provides, are errors that `tsc` misses. [The VS Code extension](packages/vscode/README.md) shows them as you type.
 
 > [!NOTE]
@@ -154,7 +155,7 @@ pnpm dev
 | [Dashboard](examples/dashboard/)         | Every example as a tag inside a panel, a fallback, provided Layers                              |
 | [Site](examples/site/)                   | Routing: the shell of the examples page, with links, a catch-all route and a navigation command |
 
-Two applications show the package in an ordinary stack. [apps/react-host](apps/react-host/) is a React app with React Router and Tailwind that embeds features as islands, which is how an existing React codebase would adopt this (`pnpm dev:react`). [apps/tasks](apps/tasks/) is written with features throughout: a task board built with Vite, Tailwind, routing, queries, commands that refresh them, and Effect UI's devtools. Run it with `pnpm dev:app`.
+Three applications show the package in an ordinary stack. [apps/react-host](apps/react-host/) is a React app with React Router and Tailwind that embeds features as islands, which is how an existing React codebase would adopt this (`pnpm dev:react`). [apps/tasks](apps/tasks/) is written with features throughout: a task board built with Vite, Tailwind, routing, queries, commands that refresh them, and Effect UI's devtools. Run it with `pnpm dev:app`. [apps/native](apps/native/) is the landing page as a native iOS and Android app, with gestures, springs on the native driver and the keyboard, and e2e tests on the simulator.
 
 ## Author a feature
 
@@ -293,6 +294,7 @@ changeText.update({ text: "" }, { value: "needle" }, { placeholder: "" }) // { t
 | [Feature guide](docs/guide.md)                            | State and messages, props and events, slots, commands, queries, the document head, shared state, subscriptions         |
 | [Views and composition](docs/views.md)                    | The JSX mapping, control flow, components as tags, headless and lazy components                                        |
 | [Routing, devtools, testing and linting](docs/tooling.md) | The router, Effect UI's devtools, stories and scenes, server rendering and hydration, the lint rules, the type checker |
+| [Native views](docs/native.md)                            | Expo setup, the native tags and kit, animation, gestures and the keyboard, testing on Node and the simulator           |
 | [Reference](docs/reference.md)                            | What is not covered, the API at a glance, troubleshooting                                                              |
 | [The compiler](packages/compiler/README.md)               | The Vite and esbuild plugins, the command line, diagnostics                                                            |
 | [The type checker](packages/check/README.md)              | What it infers through JSX, how it reads a view, its limits                                                            |

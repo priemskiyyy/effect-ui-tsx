@@ -3,7 +3,7 @@ import { controller } from "effect-ui-tsx/native"
 import { tasksModel } from "./model.ts"
 
 export const tasksController = controller(tasksModel)
-  .props({ dark: Schema.Boolean })
+  .props({ dark: Schema.Boolean, mono: Schema.String })
   .actions(({ on, set }) => ({
     type: set("draft"),
     add: on({}, (state) => {

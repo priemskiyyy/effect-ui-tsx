@@ -2,8 +2,14 @@ import * as Kit from "@effect/ui-native/kit"
 import type { JSX } from "src/native/runtime/jsx"
 import { kitTag, type Message, type TagProps } from "src/native/kit/tag"
 
-type PressableOptions = NonNullable<Parameters<typeof Kit.Pressable<Message>>[1]>
-type PressableTag = Omit<PressableOptions, "element" | "props"> & Kit.PressableProps
+/** What a `Pressable` takes beside a view's props, its handlers returning `Msg`. */
+export type PressableOwn<Msg> = Omit<
+  NonNullable<Parameters<typeof Kit.Pressable<Msg>>[1]>,
+  "element" | "props"
+> &
+  Kit.PressableProps
+/** What a `Link` takes beside a view's props. */
+export type LinkOwn<Msg> = PressableOwn<Msg> & { readonly href: string }
 const pressHandlers = [
   "onPress",
   "onPressIn",
@@ -26,15 +32,13 @@ const pressProps = [
  * A view that reports presses the way a finger expects: `onPress` once the finger lifts inside
  * it, and `pressedStyle` while it is held.
  */
-export const Pressable: (props: TagProps<"view", PressableTag>) => JSX.Element = kitTag(
+export const Pressable: (props: TagProps<"view", PressableOwn<Message>>) => JSX.Element = kitTag(
   Kit.Pressable,
   { tag: "view", options: pressHandlers, props: pressProps },
 )
 
 /** A pressable that opens `href`: a path the app's routes parse, or a URL. */
-export const Link: (
-  props: TagProps<"view", PressableTag & { readonly href: string }>,
-) => JSX.Element = kitTag(Kit.Link, {
+export const Link: (props: TagProps<"view", LinkOwn<Message>>) => JSX.Element = kitTag(Kit.Link, {
   tag: "view",
   options: [...pressHandlers, "href"],
   props: pressProps,

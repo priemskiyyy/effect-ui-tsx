@@ -5,7 +5,7 @@ Limits, the API at a glance, and troubleshooting. Back to the [README](../README
 ## What is not covered yet
 
 - **Writing a headless component.** A feature always has a view. A component with parts instead is written with `Html.component`, and used from a feature as a tag.
-- **Other hosts.** A feature is an HTML component. Effect UI's terminal and native hosts are not supported.
+- **The terminal host.** A feature is an HTML component, or a native one with [`effect-ui-tsx/native`](native.md). Effect UI's terminal host is not supported.
 - **Untested:** the virtual list, the image helpers, what a canvas paints, and the file picker when it runs. happy-dom cannot exercise them. Drag and drop is checked by hand in [apps/tasks](../apps/tasks/), not by a test.
 
 Result messages such as `found` and `failed` in the search example are ordinary actions, so a view can also send them.

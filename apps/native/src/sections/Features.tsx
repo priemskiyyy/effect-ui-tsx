@@ -1,4 +1,4 @@
-import { elevation, font, radius, Section, type Palette } from "../ui/index.ts"
+import { elevation, radius, Section, type Look } from "../ui/index.ts"
 
 const features = [
   {
@@ -23,7 +23,7 @@ const features = [
   },
 ]
 
-const Feature = (props: { p: Palette; glyph: string; title: string; text: string }) => (
+const Feature = (props: { p: Look; glyph: string; title: string; text: string }) => (
   <view
     style={{
       width: "48.5%",
@@ -49,7 +49,7 @@ const Feature = (props: { p: Palette; glyph: string; title: string; text: string
       }}
     >
       <text
-        style={{ fontFamily: font.mono, color: props.p.accent, fontSize: 13, fontWeight: "700" }}
+        style={{ fontFamily: props.p.mono, color: props.p.accent, fontSize: 13, fontWeight: "700" }}
       >
         {props.glyph}
       </text>
@@ -62,7 +62,7 @@ const Feature = (props: { p: Palette; glyph: string; title: string; text: string
 )
 
 /** Why the showcase exists, in four cards, two to a row. */
-export const Features = (props: { p: Palette }) => (
+export const Features = (props: { p: Look }) => (
   <view style={{ gap: 16 }}>
     <Section
       p={props.p}

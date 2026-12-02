@@ -38,15 +38,19 @@ export function Stack<A>(
   )(props)
 }
 
+/** What a `VirtualView` takes beside a view's props, `onModeChange` returning `Msg`. */
+export interface VirtualViewOwn<Msg> {
+  readonly hidden?: Kit.VirtualViewSize | undefined
+  readonly onModeChange?: Listener<Kit.VirtualViewModeChange, Msg> | undefined
+}
+
 /**
  * Content drawn only while it is near the screen. `hidden` is the size it keeps while it is not,
  * and `onModeChange` reports when it changes.
  */
-export const VirtualView: (
-  props: TagProps<"view", { readonly hidden?: Kit.VirtualViewSize | undefined }> & {
-    readonly onModeChange?: Listener<Kit.VirtualViewModeChange, Message> | undefined
-  },
-) => JSX.Element = (props) => {
+export const VirtualView: (props: TagProps<"view", VirtualViewOwn<Message>>) => JSX.Element = (
+  props,
+) => {
   const { children, ...rest } = props
   return kitTag<typeof rest>(
     Kit.VirtualView,

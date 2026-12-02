@@ -1,7 +1,7 @@
-import { font, type Palette } from "./theme.ts"
+import type { Look } from "./theme.ts"
 
 /** The effect-ui-tsx mark: angle brackets on a rounded square. */
-export const Mark = (props: { p: Palette; size?: number }) => {
+export const Mark = (props: { p: Look; size?: number }) => {
   const size = props.size ?? 28
   return (
     <view
@@ -17,7 +17,7 @@ export const Mark = (props: { p: Palette; size?: number }) => {
     >
       <text
         style={{
-          fontFamily: font.mono,
+          fontFamily: props.p.mono,
           color: props.p.primaryFg,
           fontSize: size * 0.42,
           fontWeight: "700",

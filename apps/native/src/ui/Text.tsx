@@ -1,10 +1,10 @@
-import { font, type Palette } from "./theme.ts"
+import type { Look } from "./theme.ts"
 
 /** A section's opening: a monospaced eyebrow, a title and a line of text. */
-export const Section = (props: { p: Palette; eyebrow: string; title: string; text: string }) => (
+export const Section = (props: { p: Look; eyebrow: string; title: string; text: string }) => (
   <view style={{ gap: 8, paddingHorizontal: 4 }}>
     <text
-      style={{ fontFamily: font.mono, color: props.p.accent, fontSize: 11, letterSpacing: 1.2 }}
+      style={{ fontFamily: props.p.mono, color: props.p.accent, fontSize: 11, letterSpacing: 1.2 }}
     >
       {props.eyebrow.toUpperCase()}
     </text>

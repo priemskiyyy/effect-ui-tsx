@@ -3,15 +3,31 @@ import type ts from "typescript"
 
 const pragma = /@jsxImportSource\s+(\S+)/
 
+/** The JSX sources of effect-ui-tsx: one for HTML, and one for Effect UI's native element set. */
+export type JsxSource = "effect-ui-tsx" | "effect-ui-tsx/native"
+
+const isJsxSource = (source: string | undefined): source is JsxSource =>
+  source === "effect-ui-tsx" || source === "effect-ui-tsx/native"
+
 /**
- * Whether a file's JSX is effect-ui-tsx's: it is a TSX file whose own `@jsxImportSource` pragma
- * names effect-ui-tsx, or which names none in a project whose `jsxImportSource` does.
+ * Which of effect-ui-tsx's JSX a file is written in, if any: a TSX file's own `@jsxImportSource`
+ * pragma, or, without one, the project's `jsxImportSource`.
  */
+export function jsxSourceOf(
+  fileName: string,
+  text: string,
+  options: ts.CompilerOptions,
+): JsxSource | undefined {
+  if (!fileName.endsWith(".tsx")) {
+    return undefined
+  }
+  const source = pragma.exec(text)?.[1] ?? options.jsxImportSource
+  return isJsxSource(source) ? source : undefined
+}
+
+/** Whether a file's JSX is effect-ui-tsx's, for HTML or for native views. */
 export function usesEffectUiJsx(fileName: string, text: string, options: ts.CompilerOptions) {
-  return (
-    fileName.endsWith(".tsx") &&
-    (pragma.exec(text)?.[1] ?? options.jsxImportSource) === "effect-ui-tsx"
-  )
+  return jsxSourceOf(fileName, text, options) !== undefined
 }
 
 /**

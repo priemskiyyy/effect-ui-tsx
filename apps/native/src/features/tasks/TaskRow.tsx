@@ -1,13 +1,13 @@
 import type { ViewProps } from "effect-ui-tsx/native"
 import { Pressable } from "effect-ui-tsx/native/kit"
-import type { Palette } from "../../ui/index.ts"
+import type { Look } from "../../ui/index.ts"
 import type { tasksController } from "./controller.ts"
 import type { Task } from "./model.ts"
 
 type Action = ViewProps<typeof tasksController>["action"]
 
 // One task: a check that fills when it is done, and its title, struck through.
-export const TaskRow = (props: { p: Palette; task: Task; last: boolean; action: Action }) => {
+export const TaskRow = (props: { p: Look; task: Task; last: boolean; action: Action }) => {
   const { p, task } = props
   return (
     <Pressable
