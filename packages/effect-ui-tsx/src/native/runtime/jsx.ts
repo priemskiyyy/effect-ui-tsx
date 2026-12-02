@@ -1,6 +1,6 @@
 import type { View } from "@effect/ui"
 import type * as Native from "@effect/ui-native/Native"
-import type { ElementProps, Tag } from "src/native/vocabulary"
+import type { ElementProps, Tag } from "src/native/runtime/vocabulary"
 import type { ActionMessage } from "src/runtime/jsx"
 import type { AnyComponent, ComponentProps } from "src/runtime/vocabulary"
 

@@ -13,12 +13,12 @@
  */
 import type { Component, View } from "@effect/ui"
 import type * as Native from "@effect/ui-native/Native"
-import { native } from "src/native/engine"
+import { native } from "src/native/runtime/engine"
 import { Fragment, type Host as AnyHost, type Props } from "src/runtime/core"
-import type { JSX, Tag } from "src/native/jsx"
+import type { JSX, Tag } from "src/native/runtime/jsx"
 
 export type { ActionMessage } from "src/runtime/jsx"
-export type { JSX } from "src/native/jsx"
+export type { JSX } from "src/native/runtime/jsx"
 export { Fragment }
 
 type AnyComponent = Component.Any | Component.Headless.Any | Component.Lazy.Any
