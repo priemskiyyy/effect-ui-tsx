@@ -27,9 +27,11 @@ export function device(
   controller.addOnSizeChangedListener(() => emit("didUpdateDimensions", dimensions()))
   controller.addOnKeyboardInsetChangedListener((inset) => {
     const { width, height } = controller.view.getFrame()
+    // NitroUI measures the keyboard from the safe area's bottom; React Native, from the screen's.
+    const keyboard = inset > 0 ? inset + controller.view.safeAreaInsets.bottom : 0
     animateLayout(keyboardDuration / 1000)
-    emit(inset > 0 ? "keyboardWillChangeFrame" : "keyboardWillHide", {
-      endCoordinates: { screenX: 0, screenY: height - inset, width, height: inset },
+    emit(keyboard > 0 ? "keyboardWillChangeFrame" : "keyboardWillHide", {
+      endCoordinates: { screenX: 0, screenY: height - keyboard, width, height: keyboard },
       duration: keyboardDuration,
       easing: "keyboard",
     })
