@@ -1,4 +1,8 @@
-import { expect, test } from "e2e"
+import { expect, test as base } from "e2e"
+import type config from "../e2e.config.ts"
+
+// Each test's fixtures are typed by the targets that run it: an iOS-only test has the device.
+const test = base.extend<{}, {}, typeof config>()
 
 // The showcase on the simulator, found by the testIDs its TSX gives its views.
 

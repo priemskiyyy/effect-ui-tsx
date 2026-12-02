@@ -2,7 +2,7 @@ import type { API, NLNodeRef } from "nitro-ui-layout"
 
 // The layout a node's style asks for, resolved as React Native resolves it: an edge's own value
 // wins over its axis, and its axis over the value for every edge. Then only the fields that
-// changed are set on NitroUI's layout engine, Starlight.
+// changed are set on NitroUI's layout engine.
 
 /** A length as the layout engine takes it: points, a percentage, or NaN for auto. */
 export interface Length {

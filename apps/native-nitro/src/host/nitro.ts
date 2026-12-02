@@ -1,6 +1,6 @@
 // NitroUI's natives as the host uses them, from its MIT packages' public API: the views of
 // nitro-ui-renderer/hybrids, its gesture recognizers by their registered names, and the layout
-// engine, Starlight, which NitroUI installs as the global `nitroLayout`.
+// engine NitroUI installs as the global `nitroLayout`: Yoga, as app.json picks, the one Fabric uses.
 import { NitroModules } from "nitro-core"
 import type { API, NLNodeRef } from "nitro-ui-layout"
 import { Application, ScrollView, ScrollViewContent } from "nitro-ui-renderer/hybrids"

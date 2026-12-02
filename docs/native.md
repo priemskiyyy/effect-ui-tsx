@@ -31,7 +31,7 @@ export const Counter = component({
 })
 ```
 
-[apps/native](../apps/native/) is the landing page as a native app: the counter beside its code, a swipeable card deck, springs on the native driver, the keyboard as a subscription and a keyed task list, in light and dark, with e2e tests that drive it on the iOS simulator.
+[apps/native](../apps/native/) is the landing page as a native app: the counter beside its code, a swipeable card deck, springs on the native driver, the keyboard as a subscription and a keyed task list, in light and dark, with e2e tests that drive it on the iOS simulator and the Android emulator. [apps/native-nitro](../apps/native-nitro/) mounts the same `App` on [NitroUI](https://github.com/margelo/nitro-ui) instead of Fabric, through an Effect UI host of its own: the views and controllers do not depend on the engine that draws them.
 
 ## Set up an Expo app
 

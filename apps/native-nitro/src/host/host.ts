@@ -22,7 +22,7 @@ import { panAxisOf } from "./traits.ts"
 
 // Effect UI's Renderer.Host on NitroUI: the renderer creates, sets and moves nodes, and at the end
 // of each flush calls `commit`, which sets the changed nodes' views, solves the layout of the
-// whole tree once with Starlight, and reports new frames to `layout` handlers.
+// whole tree once with NitroUI's layout engine, and reports new frames to `layout` handlers.
 
 export interface NitroHost {
   readonly host: Renderer.Host<NitroNode>

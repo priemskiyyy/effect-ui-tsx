@@ -53,4 +53,4 @@ export default {
     },
   ],
   workers: 1,
-} satisfies E2EConfig
+} as const satisfies E2EConfig

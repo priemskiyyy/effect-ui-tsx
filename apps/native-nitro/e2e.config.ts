@@ -10,7 +10,7 @@ export default {
       name: "ios",
       engine: mobile({
         platform: "ios",
-        device: process.env["E2E_IOS_DEVICE"] ?? "E5BB8264-947C-4CCB-A5B2-01F9D76B3304",
+        device: process.env["E2E_IOS_DEVICE"] ?? "iPhone 17",
       }),
       app: {
         bundleId: "dev.effectuitsx.nitro",
@@ -25,4 +25,4 @@ export default {
     },
   ],
   workers: 1,
-} satisfies E2EConfig
+} as const satisfies E2EConfig

@@ -4,7 +4,7 @@ import { layoutApi, layoutNode, type Animator, type View } from "./nitro.ts"
 
 // A node of the tree Effect UI renders: an element of the native element set or a raw string,
 // and the NitroUI view that draws it. Children are a linked list, as the renderer walks them with
-// `nextOf`, and each insert is mirrored into NitroUI's view tree and Starlight's layout tree.
+// `nextOf`, and each insert is mirrored into NitroUI's view tree and its layout tree.
 
 /** The elements this host draws: Effect UI's native element set, and the kit's safe area. */
 export const elements = ["view", "scroll", "text", "input", "safeArea"] as const
