@@ -57,6 +57,8 @@
     "exclude": [
       "packages/effect-ui-tsx/dist/runtime/jsx.js",
       "packages/effect-ui-tsx/dist/runtime/vocabulary.js",
+      "packages/effect-ui-tsx/dist/native/vocabulary.js",
+      "packages/effect-ui-tsx/dist/native/jsx.js",
       "packages/effect-ui-tsx/dist/checked/**",
       "packages/effect-ui-tsx/dist/controller/queries.js"
     ],

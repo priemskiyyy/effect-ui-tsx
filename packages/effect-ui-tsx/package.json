@@ -33,6 +33,18 @@
       "types": "./dist/runtime/jsx-dev-runtime.d.ts",
       "import": "./dist/runtime/jsx-dev-runtime.js"
     },
+    "./native": {
+      "types": "./dist/native/index.d.ts",
+      "import": "./dist/native/index.js"
+    },
+    "./native/jsx-runtime": {
+      "types": "./dist/native/jsx-runtime.d.ts",
+      "import": "./dist/native/jsx-runtime.js"
+    },
+    "./native/jsx-dev-runtime": {
+      "types": "./dist/native/jsx-dev-runtime.d.ts",
+      "import": "./dist/native/jsx-dev-runtime.js"
+    },
     "./checked": {
       "types": "./dist/checked/index.d.ts"
     },
@@ -45,13 +57,13 @@
   },
   "devDependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-    "effect": "4.1.7",
-    "@effect/ui-native": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-native@9a74c82"
+    "@effect/ui-native": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-native@9a74c82",
+    "effect": "4.1.7"
   },
   "peerDependencies": {
     "@effect/ui": "0.0.0",
-    "effect": "^4.1.7",
-    "@effect/ui-native": "0.0.0"
+    "@effect/ui-native": "0.0.0",
+    "effect": "^4.1.7"
   },
   "peerDependenciesMeta": {
     "@effect/ui-native": {
