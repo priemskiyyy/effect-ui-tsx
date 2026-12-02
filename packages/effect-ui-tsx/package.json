@@ -45,10 +45,17 @@
   },
   "devDependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
-    "effect": "4.1.7"
+    "effect": "4.1.7",
+    "@effect/ui-native": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-native@9a74c82"
   },
   "peerDependencies": {
     "@effect/ui": "0.0.0",
-    "effect": "^4.1.7"
+    "effect": "^4.1.7",
+    "@effect/ui-native": "0.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@effect/ui-native": {
+      "optional": true
+    }
   }
 }
