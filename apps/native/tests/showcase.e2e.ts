@@ -74,32 +74,27 @@ test("the header switches the scheme, and back", async ({ app, screen }) => {
   await expect(scheme).toHaveAccessibleName(first!)
 })
 
-// iOS only for now: on Android, Effect UI's Pan does not take a drag inside a scroll view yet.
-test(
-  "a card swiped right ships, one swiped left waits",
-  { platforms: ["ios"] },
-  async ({ app, screen }) => {
-    await app.open()
-    const sorted = screen.getByTestId("sorted")
-    await screen.scrollUntilVisible(sorted, { timeout: 60_000 })
-    await expect(sorted).toHaveText("0 shipped · 0 later")
-    // A drag across the card, slow enough to be a pan. Its length is a share of the card's width, as
-    // a device measures in its own pixels: far enough to sort it, or too short to.
-    const drag = async (share: number) => {
-      const card = (await screen.getByTestId("card").boundingBox())!
-      const y = card.y + card.height / 2
-      const x = card.x + card.width / 2
-      await screen.swipe({ from: { x, y }, to: { x: x + card.width * share, y }, duration: 400 })
-    }
-    await drag(0.6)
-    await expect(sorted).toHaveText("1 shipped · 0 later")
-    await drag(-0.6)
-    await expect(sorted).toHaveText("1 shipped · 1 later")
-    // A short drag springs back and sorts nothing.
-    await drag(0.12)
-    await expect(sorted).toHaveText("1 shipped · 1 later")
-  },
-)
+test("a card swiped right ships, one swiped left waits", async ({ app, screen }) => {
+  await app.open()
+  const sorted = screen.getByTestId("sorted")
+  await screen.scrollUntilVisible(sorted, { timeout: 60_000 })
+  await expect(sorted).toHaveText("0 shipped · 0 later")
+  // A drag across the card, slow enough to be a pan. Its length is a share of the card's width, as
+  // a device measures in its own pixels: far enough to sort it, or too short to.
+  const drag = async (share: number) => {
+    const card = (await screen.getByTestId("card").boundingBox())!
+    const y = card.y + card.height / 2
+    const x = card.x + card.width / 2
+    await screen.swipe({ from: { x, y }, to: { x: x + card.width * share, y }, duration: 400 })
+  }
+  await drag(0.6)
+  await expect(sorted).toHaveText("1 shipped · 0 later")
+  await drag(-0.6)
+  await expect(sorted).toHaveText("1 shipped · 1 later")
+  // A short drag springs back and sorts nothing.
+  await drag(0.12)
+  await expect(sorted).toHaveText("1 shipped · 1 later")
+})
 
 test("the animations play and play back", async ({ app, screen }) => {
   await app.open()

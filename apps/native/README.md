@@ -31,9 +31,8 @@ pnpm start    # Metro, for the installed app
 ```
 
 `pnpm test:ios` runs the e2e tests on the iPhone 17 Pro simulator, and `pnpm test:android` on the
-running Android emulator. Both reuse a running Metro. Two tests run on iOS only for now: the
-emulator's hardware keyboard keeps its soft keyboard down, and Effect UI's `Pan` does not yet take
-a drag inside a scroll view on Android. The root's `pnpm test` runs [the Node test](tests/showcase.test.ts).
+running Android emulator. Both reuse a running Metro. The keyboard test runs on iOS only, as the
+emulator's hardware keyboard keeps its soft keyboard down. The root's `pnpm test` runs [the Node test](tests/showcase.test.ts).
 
 ## Devtools
 
