@@ -1,0 +1,2 @@
+# Xcode bundles the app from this folder: the same preload as ../bunfig.toml.
+preload = ["../node_modules/effect-ui-nitro/bundler/preload.ts"]

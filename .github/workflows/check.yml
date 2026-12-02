@@ -17,6 +17,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+      # NitroUI's CLI runs on Bun: the NitroUI example's install prepares its native modules with it.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
@@ -27,7 +31,7 @@ jobs:
       # The same checks on Windows and the oldest Node, with coverage measured once, above. Windows
       # cannot stop a process gently, and a child process ended at once writes no coverage.
       - if: matrix.os == 'windows-latest' || matrix.node != 24
-        run: pnpm typecheck && pnpm format:check && pnpm lint && pnpm generate && node --test "tests/*.test.ts"
+        run: pnpm typecheck && pnpm format:check && pnpm lint && pnpm generate && node --import ./tests/native-loader.ts --test "tests/*.test.ts" "apps/native/tests/*.test.ts" "packages/effect-ui-nitro/tests/*.test.ts"
       # The VS Code extension, for trying it from a pull request before it is published.
       - if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: pnpm package:vscode

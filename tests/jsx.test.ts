@@ -43,7 +43,8 @@ test("JSX maps attributes, state, events, keys and children onto the Effect UI b
             '<a href="/elsewhere">Count</a><button type="button" value="keep">Reverse</button>' +
             '<textarea></textarea><button type="reset">Forget</button>' +
             "<details><summary>More</summary></details>" +
-            '<div hx-get="/more" popover="manual" inert=""></div>' +
+            // happy-dom has no showPopover(), so Effect UI draws the closed popover in place, hidden.
+            '<div hx-get="/more" inert="" hidden=""></div>' +
             '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"></circle></svg>' +
             '<p><em>from the builder</em></p><h2 draggable="true">Builder props</h2>' +
             '<input type="checkbox"><ol></ol><fancy-note tone="warm">A custom element</fancy-note>' +

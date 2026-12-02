@@ -31,8 +31,13 @@ export type FeatureProps<
   /** Where the parent's content for each declared slot goes. Place each one once. */
   slots: { readonly [Name in Slot]: ViewModule.Outlet }
   action: Action
+  /**
+   * An id unique to this instance of the feature, the same on the server and in the browser: for
+   * a label's for, or the name of a native scroll view an animation follows.
+   */
+  id: (name: string, key?: string | number) => string
 }
-type Props<
+export type Props<
   F extends Fields,
   PR extends Fields,
   O,
@@ -127,8 +132,38 @@ export function component<
   Q,
   Slot
 > {
+  return assemble(Html.component, render, options)
+}
+
+// What assemble reads from the host Effect UI gives a view: the helper of any element set.
+interface ViewHost {
+  readonly props: object
+  readonly slots: object
+  readonly queries: object
+  readonly reads: object
+  readonly id: (name: string, key?: string | number) => string
+}
+
+// An element set's way to define a component, and to draw a JSX view on its host.
+type Define = Component.Define<any>
+type Draw = (element: never, host: never) => unknown
+
+/**
+ * Assembles a controller and its view with an element set's `component` and `render`: HTML's on
+ * the web, native views' on a phone. The element set's `component` function types the result.
+ */
+export function assemble(
+  define: Define,
+  draw: Draw,
+  options: {
+    name: string
+    controller: Controller<any, any, any, any, any, any, any, any, any>
+    view: (props: never) => unknown
+  },
+): any {
   const { model, operations, props, events, init, slots, subscribed, head } = options.controller
-  type Shown = { model: State<F>; props: State<PR>; queries: QueryResults<Q> }
+  // What the controller's functions read: the state, the props and the queries' results.
+  type Shown = { model: object; props: object; queries: QueryResults<any> }
   const shown = ($: Shown) => ({ state: $.model, props: $.props, queries: $.queries })
   const table = <A>(entry: (operation: AnyOperation, key: string) => A) =>
     Object.fromEntries(
@@ -138,7 +173,7 @@ export function component<
       ]),
     )
   // The tables below are assembled from the controller's keys at runtime, so Effect UI cannot infer
-  // them. The signature above states the same types.
+  // them. The element set's component function states the same types.
   const message: any = UiSchema.TaggedEnum(table((operation) => operation.payload) as never)
   const event: any = UiSchema.TaggedEnum(events as never)
   const action = table(
@@ -159,7 +194,7 @@ export function component<
       },
     ],
   )
-  const definition: any = Html.component({
+  const definition: any = define({
     name: options.name,
     props: Schema.Struct(props) as never,
     model: Schema.Struct(model.fields) as never,
@@ -175,7 +210,7 @@ export function component<
   })
   type Step = Component.Step<unknown, unknown, never> & { props: unknown; queries: never }
   return definition.make({
-    init: ($: { props: State<PR> }) => (init ? init($.props) : model.initial),
+    init: ($: { props: object }) => (init ? init($.props) : model.initial),
     update: table((operation) => (step: Step, received: never) => {
       const { props, queries } = step
       const next = operation.update(step.model, received, props, queries)
@@ -199,23 +234,20 @@ export function component<
     subscriptions:
       subscribed && (($: Shown) => subscribed({ ...shown($), action: action as never })),
     head: head && (($: Shown) => head(shown($))),
-    view: definition.view(
-      (
-        host: Html.H<unknown> & { props: State<PR>; slots: object; queries: object; reads: object },
-        state: State<F>,
-      ) =>
-        render(
-          options.view({
-            state,
-            action,
-            props: host.props,
-            slots: host.slots,
-            queries: host.queries,
-            components: options.controller.components,
-            reads: host.reads,
-          } as unknown as Props<F, PR, O, Slot, Q, Parts, Rd>),
-          host,
-        ),
+    view: definition.view((host: ViewHost, state: object) =>
+      draw(
+        options.view({
+          state,
+          action,
+          props: host.props,
+          slots: host.slots,
+          queries: host.queries,
+          components: options.controller.components,
+          reads: host.reads,
+          id: (name: string, key?: string | number) => host.id(name, key),
+        } as never) as never,
+        host as never,
+      ),
     ),
   })
 }

@@ -1,3 +1,4 @@
+import type { Component } from "@effect/ui"
 import { BrowserHost } from "@effect/ui/html"
 import { Fiber, Layer } from "effect"
 import type { Mountable } from "effect-ui-tsx"
@@ -10,7 +11,8 @@ import { islands } from "./runtime"
  */
 export function EffectIsland<Props, Events>(island: {
   component: Mountable<Props, Events>
-  props: NoInfer<Props>
+  // What Effect UI mounts with: the props, or an Effect that makes them.
+  props: Component.PropsInput<NoInfer<Props>>
   onEmit?: (event: Events) => void
 }) {
   const container = useRef<HTMLDivElement>(null)

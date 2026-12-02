@@ -23,32 +23,71 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./jsx-runtime": {
       "types": "./dist/runtime/jsx-runtime.d.ts",
-      "import": "./dist/runtime/jsx-runtime.js"
+      "import": "./dist/runtime/jsx-runtime.js",
+      "default": "./dist/runtime/jsx-runtime.js"
     },
     "./jsx-dev-runtime": {
       "types": "./dist/runtime/jsx-dev-runtime.d.ts",
-      "import": "./dist/runtime/jsx-dev-runtime.js"
+      "import": "./dist/runtime/jsx-dev-runtime.js",
+      "default": "./dist/runtime/jsx-dev-runtime.js"
+    },
+    "./native": {
+      "types": "./dist/native/index.d.ts",
+      "import": "./dist/native/index.js",
+      "default": "./dist/native/index.js"
+    },
+    "./native/jsx-runtime": {
+      "types": "./dist/native/runtime/jsx-runtime.d.ts",
+      "import": "./dist/native/runtime/jsx-runtime.js",
+      "default": "./dist/native/runtime/jsx-runtime.js"
+    },
+    "./native/jsx-dev-runtime": {
+      "types": "./dist/native/runtime/jsx-dev-runtime.d.ts",
+      "import": "./dist/native/runtime/jsx-dev-runtime.js",
+      "default": "./dist/native/runtime/jsx-dev-runtime.js"
+    },
+    "./native/kit": {
+      "types": "./dist/native/kit/index.d.ts",
+      "import": "./dist/native/kit/index.js",
+      "default": "./dist/native/kit/index.js"
     },
     "./checked": {
       "types": "./dist/checked/index.d.ts"
     },
     "./checked/jsx-runtime": {
       "types": "./dist/checked/jsx-runtime.d.ts"
+    },
+    "./native/checked": {
+      "types": "./dist/native/checked/index.d.ts"
+    },
+    "./native/checked/jsx-runtime": {
+      "types": "./dist/native/checked/jsx-runtime.d.ts"
+    },
+    "./native/checked/kit": {
+      "types": "./dist/native/checked/kit.d.ts"
     }
   },
   "scripts": {
     "prepack": "node ../../scripts/prepack.ts README.md LICENSE"
   },
   "devDependencies": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
+    "@effect/ui-native": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-native@9a74c82",
     "effect": "4.1.7"
   },
   "peerDependencies": {
     "@effect/ui": "0.0.0",
+    "@effect/ui-native": "0.0.0",
     "effect": "^4.1.7"
+  },
+  "peerDependenciesMeta": {
+    "@effect/ui-native": {
+      "optional": true
+    }
   }
 }

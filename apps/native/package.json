@@ -1,0 +1,37 @@
+{
+  "name": "native-example",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The effect-ui-tsx showcase, in the landing page's design, on React Native's Fabric without React. Other engines' examples mount its App.",
+  "type": "module",
+  "main": "src/main.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "EXPO_NO_TYPESCRIPT_SETUP=1 expo start --dev-client",
+    "ios": "EXPO_NO_TYPESCRIPT_SETUP=1 expo run:ios",
+    "android": "EXPO_NO_TYPESCRIPT_SETUP=1 expo run:android",
+    "prebuild": "expo prebuild",
+    "typecheck": "node ../../node_modules/typescript-check/bin/tsc --noEmit",
+    "test:ios": "AGENT_DEVICE_STATE_DIR=.agent-device e2e run --target ios",
+    "devtools": "effect-ui-devtools",
+    "test:android": "adb reverse tcp:8081 tcp:8081 && adb shell settings put secure show_ime_with_hard_keyboard 1 && AGENT_DEVICE_STATE_DIR=.agent-device e2e run --target android"
+  },
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
+    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@9a74c82",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
+    "@effect/ui-native": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-native@9a74c82",
+    "effect": "4.1.7",
+    "effect-ui-tsx": "workspace:*",
+    "expo": "~58.1.0",
+    "expo-dev-client": "~58.0.22",
+    "react": "19.3.0",
+    "react-native": "0.88.1"
+  },
+  "devDependencies": {
+    "@e2e-dev/mobile": "0.13.0",
+    "e2e": "0.26.0"
+  }
+}

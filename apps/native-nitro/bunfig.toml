@@ -1,0 +1,2 @@
+# Lets NitroUI's bundler bundle an Effect UI app (see effect-ui-nitro/bundler/preload.ts).
+preload = ["./node_modules/effect-ui-nitro/bundler/preload.ts"]

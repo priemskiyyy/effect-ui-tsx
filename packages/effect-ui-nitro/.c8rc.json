@@ -1,0 +1,22 @@
+{
+  "all": true,
+  "include": ["packages/effect-ui-nitro/src/**/*.ts"],
+  "exclude": [
+    "packages/effect-ui-nitro/src/native/**",
+    "packages/effect-ui-nitro/src/nitro.ts",
+    "packages/effect-ui-nitro/src/app.ts",
+    "packages/effect-ui-nitro/src/index.ts",
+    "packages/effect-ui-nitro/src/kit/index.ts",
+    "packages/effect-ui-nitro/src/kit/animation.ts",
+    "packages/effect-ui-nitro/src/kit/asset-registry.ts"
+  ],
+  "check-coverage": true,
+  "per-file": false,
+  "statements": 90,
+  "lines": 90,
+  "branches": 85,
+  "functions": 80,
+  "reporter": ["text-summary", "lcov"],
+  "reports-dir": "coverage/effect-ui-nitro",
+  "temp-directory": "coverage/.effect-ui-nitro-tmp"
+}

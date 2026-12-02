@@ -1,0 +1,36 @@
+{
+  "name": "native-nitro-example",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The effect-ui-tsx showcase on NitroUI's native views, without React: native-example's App, drawn by an Effect UI host for NitroUI.",
+  "type": "module",
+  "scripts": {
+    "postinstall": "nitro-ui prepare",
+    "start": "NITRO_DEV_SERVER_URL=http://localhost:8082 nitro-ui start",
+    "ios": "NITRO_DEV_SERVER_URL=http://localhost:8082 nitro-ui ios",
+    "typecheck": "node ../../node_modules/typescript-check/bin/tsc --noEmit",
+    "test:ios": "AGENT_DEVICE_STATE_DIR=.agent-device e2e run --target ios"
+  },
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
+    "@effect/ui-native": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-native@9a74c82",
+    "effect": "4.1.7",
+    "effect-ui-nitro": "workspace:*",
+    "effect-ui-tsx": "workspace:*",
+    "native-example": "workspace:*",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-networking": "0.2.1",
+    "nitro-ui-cli": "0.2.1",
+    "nitro-ui-core": "0.2.1",
+    "nitro-ui-dev": "0.2.1",
+    "nitro-ui-layout": "0.2.1",
+    "nitro-ui-layout-yoga": "0.2.1",
+    "nitro-ui-renderer": "0.2.1",
+    "nitro-ui-runtime": "0.2.1"
+  },
+  "devDependencies": {
+    "@e2e-dev/mobile": "0.13.0",
+    "@types/node": "26.6.11",
+    "e2e": "0.26.0"
+  }
+}

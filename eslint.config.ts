@@ -26,6 +26,8 @@ export default [
       "no-restricted-syntax": ["error", ...matching],
       // Every branch and loop body is a block, even a single return.
       curly: ["error", "all"],
+      // An assignment says it is one: `if (x === undefined) { x = … }`, never `x ??= …`.
+      "logical-assignment-operators": ["error", "never"],
       "effect-ui-tsx/no-generated-imports": "error",
       "effect-ui-tsx/type-only-view-import": "error",
       "effect-ui-tsx/valid-module-declaration": "error",

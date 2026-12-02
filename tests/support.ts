@@ -1,30 +1,8 @@
 import assert from "node:assert/strict"
-import { mkdirSync, mkdtempSync } from "node:fs"
-import { join } from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
-import { pathToFileURL } from "node:url"
 import { Effect, Scheduler } from "effect"
-import { build } from "esbuild"
 
-// Node runs TypeScript but not TSX, so a feature is bundled the way an application would bundle it.
-export async function load<Exports>(entry: string, options: { jsxDev?: boolean } = {}) {
-  const cache = join(process.cwd(), ".cache")
-  mkdirSync(cache, { recursive: true })
-  const outfile = join(mkdtempSync(join(cache, "test-")), "entry.mjs")
-  await build({
-    entryPoints: [entry],
-    outfile,
-    bundle: true,
-    format: "esm",
-    platform: "node",
-    packages: "external",
-    // Imports of a feature's module resolve to the module the compiler generated.
-    resolveExtensions: [".effect-ui.ts", ".tsx", ".ts", ".jsx", ".js", ".json"],
-    ...options,
-  })
-  const exports: Exports = await import(pathToFileURL(outfile).href)
-  return exports
-}
+export { load } from "./load.ts"
 
 export async function until(check: () => unknown) {
   const deadline = Date.now() + 5000

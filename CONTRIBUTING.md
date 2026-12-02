@@ -19,13 +19,17 @@ packages/
   lint-rules/       the rules, written once
   eslint-plugin/    eslint-plugin-effect-ui-tsx
   oxlint-plugin/    oxlint-plugin-effect-ui-tsx
-apps/               two applications: a React host with islands, and a task board
+  effect-ui-nitro/  Effect UI's native element set on NitroUI, and HostKit, its Swift module
+apps/               a React host with islands, a task board, and the native showcase on React
+                    Native's Fabric and on NitroUI
 docs/               the feature guide, split out of the README
 examples/           small features and the page that mounts them
-tests/              DOM, compiler and lint tests, and type fixtures
+tests/              DOM, native, compiler and lint tests, and type fixtures
 ```
 
-The tests bundle the examples with esbuild, mount them on the real Effect UI browser host in a DOM, and drive them with DOM events. The compiler tests run the CLI, the watcher and real esbuild builds against copies of an example. The lint test runs the same sources through ESLint and Oxlint and expects the same reports. The checker tests translate every view in the repository and check that each copied piece stays on its line, check fixture projects in both modes with both TypeScript 6 and TypeScript 7, and run the CLI, once and watching a project as it changes. The plugin tests run a real tsserver on a fixture and expect the CLI's diagnostics, the checked types on hover, completion, formatting, and recovery from a view that stops parsing while it is edited. Another tsserver loads the plugin as VS Code loads the extension's, from the extension as it is packaged. `pnpm package:vscode` packages it as a `.vsix`, and `pnpm stress:check` times the checker on a generated project of 200 features. Coverage of every package is gated at 100%.
+The tests bundle the examples with esbuild, mount them on the real Effect UI browser host in a DOM, and drive them with DOM events. The compiler tests run the CLI, the watcher and real esbuild builds against copies of an example. The lint test runs the same sources through ESLint and Oxlint and expects the same reports. The checker tests translate every view in the repository and check that each copied piece stays on its line, check fixture projects in both modes with both TypeScript 6 and TypeScript 7, and run the CLI, once and watching a project as it changes. The plugin tests run a real tsserver on a fixture and expect the CLI's diagnostics, the checked types on hover, completion, formatting, and recovery from a view that stops parsing while it is edited. Another tsserver loads the plugin as VS Code loads the extension's, from the extension as it is packaged. `pnpm package:vscode` packages it as a `.vsix`, and `pnpm stress:check` times the checker on a generated project of 200 features. The native tests mount the kit's tags and the showcase on Effect UI's test host, and effect-ui-nitro's run its host on a fake NitroUI. Coverage of every published package is gated at 100%. effect-ui-nitro, which isn't published yet, is gated as a whole (see [its README](packages/effect-ui-nitro/README.md#tests)).
+
+The native showcase's e2e tests drive the app on the iOS simulator and the Android emulator, on Fabric from [apps/native](apps/native/) and on NitroUI from [apps/native-nitro](apps/native-nitro/). They need Xcode or Android Studio, so `pnpm check` doesn't run them: each app's README says how.
 
 The [feature authoring skill](.agents/skills/effect-ui-tsx/SKILL.md) summarizes the conventions for coding assistants.
 
