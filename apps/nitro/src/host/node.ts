@@ -66,6 +66,10 @@ export class NitroNode {
   /** The kit's `Animation.style` spec, and the values it last animated to. */
   animation: Readonly<Record<string, AnimatedValue>> | undefined
   animated: Record<string, unknown> = {}
+  /** Counts the node's animations, so only the latest reports its end. */
+  animationRun: number | undefined
+  /** The views that draw its border beneath its children, by piece (see borders.ts). */
+  borders = new Map<string, { readonly view: View; layout: Layout | undefined }>()
 
   constructor(
     readonly tag: Tag,

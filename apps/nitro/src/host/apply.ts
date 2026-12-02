@@ -1,8 +1,10 @@
+import { borderPieces, type BorderPiece } from "./borders.ts"
 import { optionOf } from "./gestures.ts"
 import { applyLayout, layoutOf, type Layout } from "./layout.ts"
 import { lookOf, typographyOf, type Look, type Typography } from "./look.ts"
 import type { NitroNode } from "./node.ts"
 import {
+  Application,
   layoutApi,
   layoutNode,
   type ContainerView,
@@ -151,9 +153,15 @@ export function applyNode(node: NitroNode, insets: Insets, animated?: Style): vo
   }
   const style = styleOf(node, animated)
   const applied = node.applied
-  const look = lookOf(style, node.tag === "scroll")
+  // A container draws its border with views of its own, beneath its children.
+  const drawsBorders = node.tag === "view" || node.tag === "safeArea"
+  const full = lookOf(style, node.tag === "scroll")
+  const look = drawsBorders ? { ...full, borderColor: undefined, borderWidth: undefined } : full
   applyLook(view, look, applied.look)
   applied.look = look
+  if (drawsBorders) {
+    applyBorders(node, view, borderPieces(style), full)
+  }
   const layout = layoutFor(node, style, insets)
   applyLayout(layoutApi(), layoutNode(view), layout, applied.layout)
   applied.layout = layout
@@ -175,6 +183,64 @@ export function applyNode(node: NitroNode, insets: Insets, animated?: Style): vo
     applyContent(node, node.content)
   }
   view.afterUpdate()
+}
+
+// The first of a node's children that has a view, which border views go in front of.
+function firstChildView(node: NitroNode): View | undefined {
+  for (let child = node.first; child !== undefined; child = child.next) {
+    if (child.view !== undefined) {
+      return child.view
+    }
+  }
+  return undefined
+}
+
+function applyBorders(
+  node: NitroNode,
+  view: View,
+  pieces: ReadonlyArray<BorderPiece>,
+  look: Look,
+): void {
+  const api = layoutApi()
+  const wanted = new Set(pieces.map((piece) => piece.name))
+  for (const [name, drawn] of node.borders) {
+    if (!wanted.has(name as BorderPiece["name"])) {
+      view.removeChild(drawn.view)
+      api.NLRemoveChild(layoutNode(view), layoutNode(drawn.view))
+      node.borders.delete(name)
+    }
+  }
+  for (const piece of pieces) {
+    let drawn = node.borders.get(piece.name)
+    if (drawn === undefined) {
+      const created = Application.createView()
+      created.isUserInteractionEnabled = false
+      const before = firstChildView(node)
+      if (before === undefined) {
+        view.appendChild(created)
+        api.NLAppendChild(layoutNode(view), layoutNode(created))
+      }
+      if (before !== undefined) {
+        view.insertBefore(created, before)
+        api.NLInsertBefore(layoutNode(view), layoutNode(created), layoutNode(before))
+      }
+      drawn = { view: created, layout: undefined }
+      node.borders.set(piece.name, drawn)
+    }
+    const layout = layoutOf(piece.layout)
+    applyLayout(api, layoutNode(drawn.view), layout, drawn.layout)
+    drawn.layout = layout
+    if (piece.name === "frame") {
+      drawn.view.borderWidth = piece.width
+      drawn.view.setBorderColor(piece.color)
+      drawn.view.cornerRadius = look.cornerRadius
+      drawn.view.cornerCurve = look.cornerCurve
+    }
+    if (piece.name !== "frame") {
+      drawn.view.setBackgroundColor(piece.color)
+    }
+    drawn.view.afterUpdate()
+  }
 }
 
 // A scroll's content: laid out by `contentContainerStyle`, never shrunk to the scroll's size.
