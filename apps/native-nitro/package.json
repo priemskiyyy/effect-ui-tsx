@@ -1,8 +1,8 @@
 {
-  "name": "nitro-example",
+  "name": "native-nitro-example",
   "version": "0.0.0",
   "private": true,
-  "description": "effect-ui-tsx on NitroUI: the TSX of Effect UI's native element set, drawn by NitroUI's views, without React.",
+  "description": "The effect-ui-tsx showcase on NitroUI's native views, without React: native-example's App, drawn by an Effect UI host for NitroUI.",
   "type": "module",
   "scripts": {
     "postinstall": "nitro-ui prepare",

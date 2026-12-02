@@ -130,7 +130,7 @@ importers:
         specifier: 0.26.0
         version: 0.26.0
 
-  apps/nitro:
+  apps/native-nitro:
     dependencies:
       '@effect/ui':
         specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82
