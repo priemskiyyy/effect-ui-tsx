@@ -9,13 +9,13 @@
     "start": "NITRO_DEV_SERVER_URL=http://localhost:8082 nitro-ui start",
     "ios": "NITRO_DEV_SERVER_URL=http://localhost:8082 nitro-ui ios",
     "typecheck": "node ../../node_modules/typescript-check/bin/tsc --noEmit",
-    "test:ios": "AGENT_DEVICE_STATE_DIR=.agent-device e2e run --target ios",
-    "test": "node --test tests/*.test.ts"
+    "test:ios": "AGENT_DEVICE_STATE_DIR=.agent-device e2e run --target ios"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
     "@effect/ui-native": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-native@9a74c82",
     "effect": "4.1.7",
+    "effect-ui-nitro": "workspace:*",
     "effect-ui-tsx": "workspace:*",
     "native-example": "workspace:*",
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",

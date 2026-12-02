@@ -297,7 +297,7 @@ function paintInput(node: NitroNode, input: TextInput, style: Style): void {
   node.painted.placeholder.set(
     typeof placeholder === "string" ? placeholder : undefined,
     (text) => {
-      input.placeholder = text
+      input.placeholder = text ?? ""
       // HostKit draws the placeholder with the input's look, so a new one takes the look again.
       node.painted.inputLook.forget()
     },

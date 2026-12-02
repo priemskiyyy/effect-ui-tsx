@@ -18,7 +18,7 @@ import {
   type TextInput,
   type View,
 } from "nitro-ui-renderer/hybrids"
-import { HostKit, RichText } from "../Modules/HostKit/src/index.ts"
+import { HostKit, RichText } from "./native/index.ts"
 
 export { Application, RichText, ScrollView, ScrollViewContent, ViewController, Window }
 export type {
@@ -32,7 +32,7 @@ export type {
   ReturnKey,
   RichTextAlign,
   TextRun,
-} from "../Modules/HostKit/src/index.ts"
+} from "./native/index.ts"
 export type { API, NLNodeRef, TextInput, View }
 
 /** A view that also draws a gradient and shadows, as `Application.createView` makes. */

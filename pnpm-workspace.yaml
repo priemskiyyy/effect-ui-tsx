@@ -4,3 +4,8 @@ packages:
 allowBuilds:
   esbuild: true
   oxlint: true
+# One React across the workspace, the one Expo's React Native pins. Another version gives the
+# packages that build on React Native a second copy of it, and of Effect UI's native renderer.
+overrides:
+  react: 19.3.0
+  react-dom: 19.3.0

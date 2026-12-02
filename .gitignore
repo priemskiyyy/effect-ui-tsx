@@ -10,3 +10,6 @@ dist/
 # Copied into each package when it is packed.
 packages/*/LICENSE
 packages/effect-ui-tsx/README.md
+
+# Worktrees Claude Code makes for its agents.
+.claude/worktrees/

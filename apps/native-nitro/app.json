@@ -1,7 +1,7 @@
 {
   "name": "EffectUITSX",
   "entry": "src/index.ts",
-  "modules": ["Modules/*"],
+  "modules": [],
   "reactCompiler": false,
   "layoutEngine": "nitro-ui-layout-yoga"
 }

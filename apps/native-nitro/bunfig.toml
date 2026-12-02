@@ -1,2 +1,2 @@
-# Adds the app's module aliases to NitroUI's bundler (bundler/preload.ts).
-preload = ["./bundler/preload.ts"]
+# Lets NitroUI's bundler bundle an Effect UI app (see effect-ui-nitro/bundler/preload.ts).
+preload = ["./node_modules/effect-ui-nitro/bundler/preload.ts"]

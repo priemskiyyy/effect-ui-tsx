@@ -1,0 +1,36 @@
+{
+  "name": "effect-ui-nitro",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Effect UI's native element set on NitroUI's native views, with no React: a renderer host, the parts of the kit that reach into React Native, and HostKit, its UIKit module.",
+  "type": "module",
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./kit": "./src/kit/index.ts",
+    "./bundler": "./bundler/preload.ts"
+  },
+  "scripts": {
+    "typecheck": "node ../../node_modules/typescript-check/bin/tsc --noEmit",
+    "test": "node --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
+    "@effect/ui-native": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-native@9a74c82",
+    "@types/node": "26.6.11",
+    "effect": "4.1.7",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-layout": "0.2.1",
+    "nitro-ui-renderer": "0.2.1"
+  },
+  "peerDependencies": {
+    "@effect/ui": "*",
+    "@effect/ui-native": "*",
+    "effect": "^4.1.7",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-layout": "0.2.1",
+    "nitro-ui-renderer": "0.2.1"
+  }
+}

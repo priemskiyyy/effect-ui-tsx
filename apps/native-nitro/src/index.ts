@@ -5,18 +5,17 @@ import "nitro-ui-runtime"
 import "nitro-networking/installNetworkingGlobals"
 import { Effect, Layer } from "effect"
 import { App, ApplyScheme, monoFor } from "native-example"
-import * as NitroApp from "./app.ts"
-import { makeAppearance } from "./nitro.ts"
+import * as NitroApp from "effect-ui-nitro"
 
 // The showcase's light and dark switch, as NitroUI's appearance: UIKit's own colors follow it.
 const applyScheme = ApplyScheme.toLayer(({ scheme }) =>
-  Effect.sync(() => makeAppearance().setColorScheme(scheme)),
+  Effect.sync(() => NitroApp.makeAppearance().setColorScheme(scheme)),
 )
 
 // Read once the window exists: NitroUI knows the system's appearance only then.
 const props = Effect.sync(() => ({
   engine: "NitroUI · no React",
-  initialDark: makeAppearance().getColorScheme() === "dark",
+  initialDark: NitroApp.makeAppearance().getColorScheme() === "dark",
   mono: monoFor("ios"),
 }))
 

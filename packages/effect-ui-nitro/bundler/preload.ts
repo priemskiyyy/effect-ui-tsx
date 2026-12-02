@@ -1,10 +1,13 @@
 import { readFileSync } from "node:fs"
 import { plugin } from "bun"
 
-// NitroUI's bundler takes no plugins from an app. bunfig.toml runs this file before each `bun`
-// process in this folder, including the dev server `nitro-ui start` spawns, and it adds the app's
-// aliases (aliases.ts) to the bundler's plugins as Bun loads the bundler's source. If NitroUI
-// changes the lines this looks for, it fails loudly rather than bundling without the aliases.
+// NitroUI's bundler takes no plugins from an app, so this file adds aliases.ts to its plugins as
+// Bun loads the bundler's source. An app preloads it from its bunfig.toml, which Bun reads for each
+// `bun` process in the app's folder, including the dev server `nitro-ui start` spawns:
+//
+//   preload = ["./node_modules/effect-ui-nitro/bundler/preload.ts"]
+//
+// If NitroUI changes the lines this looks for, it fails loudly rather than bundle without them.
 
 const aliases = new URL("./aliases.ts", import.meta.url).pathname
 
