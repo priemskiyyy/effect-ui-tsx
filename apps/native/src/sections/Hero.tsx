@@ -1,9 +1,15 @@
-import { GradientText, Pill, type Look } from "../ui/index.ts"
+import { GradientText, Pill, type Look, type PressHandler } from "../ui/index.ts"
 
 /** The landing page's opening: the pill, the headline with its gradient, and the lede. */
-export const Hero = (props: { p: Look }) => (
+export const Hero = (props: { p: Look; onNews: PressHandler }) => (
   <view style={{ alignItems: "center", gap: 18, paddingTop: 20 }}>
-    <Pill p={props.p} tag="New" label="Effect UI, now native" />
+    <Pill
+      p={props.p}
+      tag="New"
+      label="Effect UI, now native"
+      onPress={props.onNews}
+      testID="news"
+    />
     <text
       testID="headline"
       style={{

@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Image,
   Link,
+  Modal,
   Pan,
   Pressable,
   RefreshControl,
@@ -16,13 +17,14 @@ import {
 } from "effect-ui-tsx/native/kit"
 
 // Every tag of the native kit, in one feature.
-const kitModel = model({ presses: 0, dragged: 0, on: false, refreshing: false })
+const kitModel = model({ presses: 0, dragged: 0, on: false, refreshing: false, sheet: true })
 
 export const kitController = controller(kitModel).actions(({ on }) => ({
   pressed: on({}, (state) => ({ ...state, presses: state.presses + 1 })),
   dragged: on({ dx: Schema.Number }, (state, { dx }) => ({ ...state, dragged: dx })),
   toggled: on({ checked: Schema.Boolean }, (state, { checked }) => ({ ...state, on: checked })),
   refreshed: on({}, (state) => ({ ...state, refreshing: !state.refreshing })),
+  closed: on({}, (state) => ({ ...state, sheet: false })),
 }))
 
 const screens = [{ key: "home", route: "Home" }] as const
@@ -57,6 +59,17 @@ const KitView: View<typeof kitController> = ({ state, action, id }) => {
       />
       <text testID="switched">{state.on ? "On" : "Off"}</text>
       <ActivityIndicator testID="spinner" size="large" />
+      {state.sheet ? (
+        <Modal
+          testID="sheet"
+          presentationStyle="pageSheet"
+          animationType="slide"
+          allowSwipeDismissal
+          onRequestClose={() => action.closed()}
+        >
+          <text>A sheet</text>
+        </Modal>
+      ) : null}
       <scroll testID="list" apply={Animation.source(list)}>
         <RefreshControl
           testID="refresh"

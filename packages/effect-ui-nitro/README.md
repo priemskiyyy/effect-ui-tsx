@@ -27,7 +27,8 @@ preload = ["./node_modules/effect-ui-nitro/bundler/preload.ts"]
 
 Effect UI's native element set: views, scroll views, text with nested runs and fonts, and inputs.
 From the kit: `Pressable`, `Pan`, `SafeArea`, `Image` (a URL, or an image file the app imports),
-`Switch`, `ActivityIndicator`, `RefreshControl`, `Animation.style`, `Animation.named` and
+`Switch`, `ActivityIndicator`, `RefreshControl`, `Modal` (full screen, as a sheet, or over the app),
+`Animation.style`, `Animation.named` and
 `Animation.set` with `animationEnd`, the keyboard subscription and `Keyboard.Dismiss`, and the CSS
 background pattern. Scroll views report React Native's scroll events and `contentSizeChange`, and
 take `scrollTo` and `scrollToEnd`. `testID`s are accessibility identifiers, so UI tests find views
@@ -36,7 +37,7 @@ as they do on Fabric.
 The kit's device APIs work as on iOS's Fabric: `Keyboard`, `Dimensions`, `Linking`, `Alert`
 (alerts and prompts), `Share`, `Vibration`, `AppState`, `Appearance` and `AccessibilityInfo`.
 
-Not yet: `Modal`, `Drawer`, `InputAccessory` and `StatusBar`, and Android. An element NitroUI has
+Not yet: `Drawer`, `InputAccessory` and `StatusBar`, and Android. An element NitroUI has
 no view for is drawn as a plain view, with a warning.
 
 ## Layout
@@ -59,6 +60,7 @@ src/
     gestures.ts   press and pan events from NitroUI's gesture recognizers
     animation.ts  the kit's Animation.style and Animation.set, as UIKit animators
     image.ts      an image's source, loaded into NitroUI's image view
+    modal.ts      a modal's own view controller, presented over the app
     layout.ts     a layout, set on NitroUI's layout engine
     views.ts      a view put into NitroUI's view tree and layout tree together
   kit/          @effect/ui-native/kit as NitroUI's bundler resolves it: the kit's own modules,

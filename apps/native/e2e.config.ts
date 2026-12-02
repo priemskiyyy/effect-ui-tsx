@@ -37,6 +37,8 @@ export default {
       app: {
         bundleId: "dev.effectuitsx.showcase",
         launchArguments: [
+          // Stopped first, so each test opens the app fresh, as on iOS.
+          "-S",
           "-a",
           "android.intent.action.VIEW",
           "-d",

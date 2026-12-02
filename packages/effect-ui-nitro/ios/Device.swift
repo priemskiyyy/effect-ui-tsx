@@ -111,7 +111,9 @@ func call<A>(_ listener: any Callback<A, Void>, _ arguments: A) {
 
 /// Presents `controller` over whatever the app shows now: its key window's top controller. On iPad
 /// a share sheet is a popover, anchored at the bottom of the screen.
-private func present(_ controller: UIViewController) {
+func present(
+  _ controller: UIViewController, animated: Bool = true, completion: (() -> Void)? = nil
+) {
   let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
   let windows = scenes.flatMap(\.windows)
   var top = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
@@ -121,7 +123,7 @@ private func present(_ controller: UIViewController) {
     popover.sourceView = top.view
     popover.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.maxY, width: 0, height: 0)
   }
-  top.present(controller, animated: true)
+  top.present(controller, animated: animated, completion: completion)
 }
 
 /// Tells the host as the app becomes active, inactive or goes to the background.

@@ -14,6 +14,7 @@ import { Features } from "./sections/Features.tsx"
 import { Footer } from "./sections/Footer.tsx"
 import { Header } from "./sections/Header.tsx"
 import { Hero } from "./sections/Hero.tsx"
+import { News } from "./sections/News.tsx"
 import { CodeWindow, elevation, lookOf, radius, Section } from "./ui/index.ts"
 
 // The showcase: the landing page's story, drawn as native views. Each engine's entry mounts it
@@ -25,6 +26,8 @@ const appModel = model({
   syncing: false,
   synced: 0,
   cellular: false,
+  /** What's new is open, in its sheet. */
+  news: false,
 })
 
 // How far down the page is before it offers a way back to the top.
@@ -76,6 +79,8 @@ export const appController = controller(appModel)
     source: on({}, (state) => state).run(() =>
       Linking.Open.make({ url: repository }).pipe(Command.asNoop),
     ),
+    openNews: on({}, (state) => ({ ...state, news: true })),
+    closeNews: on({}, (state) => ({ ...state, news: false })),
   }))
 
 const AppView: View<typeof appController> = ({ state, props, action }) => {
@@ -104,7 +109,7 @@ const AppView: View<typeof appController> = ({ state, props, action }) => {
             tintColor={p.fgMuted}
           />
           <Header p={p} dark={state.dark} toggle={() => action.toggleScheme()} />
-          <Hero p={p} />
+          <Hero p={p} onNews={() => action.openNews()} />
           <view style={{ gap: 16 }}>
             <Counter dark={state.dark} engine={props.engine} mono={props.mono} />
             <CodeWindow file="counter.tsx" source={counterSource} mono={props.mono} testID="code" />
@@ -169,6 +174,7 @@ const AppView: View<typeof appController> = ({ state, props, action }) => {
             <text style={{ color: p.fg, fontSize: 14, fontWeight: "600" }}>↑ Top</text>
           </Pressable>
         ) : null}
+        {state.news ? <News p={p} onClose={() => action.closeNews()} /> : null}
       </SafeArea>
     </view>
   )

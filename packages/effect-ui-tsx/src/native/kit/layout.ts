@@ -12,6 +12,31 @@ export const SafeArea: (props: JSX.Elements["view"]) => JSX.Element = kitTag(Kit
   tag: "view",
 })
 
+/** What a `Modal` takes beside a view's props: the kit's options. Its children are its content. */
+export type ModalOwn<Msg> = Kit.ModalOptions<Msg>
+
+/**
+ * Content in a native modal over the screen, shown while the tag is rendered. `onRequestClose`
+ * is the message Android's Back, or a sheet swiped away, sends: render the tag no more then.
+ */
+export const Modal: (props: TagProps<"view", ModalOwn<Message>>) => JSX.Element = kitTag(
+  Kit.Modal,
+  {
+    tag: "view",
+    options: [
+      "onRequestClose",
+      "animationType",
+      "transparent",
+      "presentationStyle",
+      "supportedOrientations",
+      "allowSwipeDismissal",
+      "hardwareAccelerated",
+      "statusBarTranslucent",
+      "navigationBarTranslucent",
+    ],
+  },
+)
+
 /**
  * The screens a router has opened, the last one on top. `screen` draws an entry, and `transition`
  * says how screens come and go, such as `StackTransition.slide()`.

@@ -47,6 +47,8 @@ export type {
   InputLook,
   KeyboardKind,
   KeyboardTaps,
+  ModalStyle,
+  ModalTransition,
   PanAxis,
   RefreshLook,
   ReturnKey,

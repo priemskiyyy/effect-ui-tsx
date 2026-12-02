@@ -25,6 +25,11 @@ export interface Commits {
   readonly commit: () => void
   /** Lays the tree out again, once, at the end of the current task. */
   readonly requestLayout: () => void
+  /** Lays out `root` with the window's root, as a modal's view controller holds one. */
+  readonly addRoot: (root: View) => void
+  readonly removeRoot: (root: View) => void
+  /** Runs `f` at the end of the next commit, once the tree is laid out. */
+  readonly afterCommit: (f: () => void) => void
   /** Animates the layouts of the next moment over `seconds`, as the keyboard slides. */
   readonly easeLayouts: (seconds: number) => void
 }
@@ -44,10 +49,12 @@ export function makeCommits(surface: Surface): Commits {
   const rewired = new Set<NitroNode>()
   const measured = new Map<NitroNode, Frame | undefined>()
   const sized = new Map<NitroNode, Frame | undefined>()
+  const roots = new Set<View>()
+  const after: Array<() => void> = []
   let easing: { readonly seconds: number; readonly until: number } | undefined
 
-  const layout = () => {
-    const { root } = surface
+  // Solves one root's layout at its size, and applies it, eased while the keyboard moves.
+  const solve = (root: View) => {
     const api = nitro().layout
     const node = layoutNode(root)
     const frame = root.getFrame()
@@ -55,9 +62,15 @@ export function makeCommits(surface: Surface): Commits {
     const ease = easing !== undefined && Date.now() < easing.until ? easing : undefined
     if (ease === undefined) {
       api.NLApplyLayout(node)
+      return
     }
-    if (ease !== undefined) {
-      root.animate(ease.seconds, Curve.EaseOut, () => api.NLApplyLayout(node)).startAnimation()
+    root.animate(ease.seconds, Curve.EaseOut, () => api.NLApplyLayout(node)).startAnimation()
+  }
+
+  const layout = () => {
+    solve(surface.root)
+    for (const root of roots) {
+      solve(root)
     }
     report(
       measured,
@@ -124,14 +137,16 @@ export function makeCommits(surface: Surface): Commits {
         repainted.add(node)
       }
     }
-    const insets = surface.insets()
     for (const node of repainted) {
       if (!node.disposed) {
-        commitMotion(node, insets)
+        commitMotion(node)
       }
     }
     repainted.clear()
     layout()
+    for (const f of after.splice(0)) {
+      f()
+    }
   }
 
   return {
@@ -150,6 +165,15 @@ export function makeCommits(surface: Surface): Commits {
     },
     commit,
     requestLayout,
+    addRoot: (root) => {
+      roots.add(root)
+    },
+    removeRoot: (root) => {
+      roots.delete(root)
+    },
+    afterCommit: (f) => {
+      after.push(f)
+    },
     easeLayouts: (seconds) => {
       easing = { seconds, until: Date.now() + easingWindow }
     },

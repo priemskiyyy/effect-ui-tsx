@@ -165,3 +165,35 @@ test("Share opens the platform's share sheet", async ({ app, screen }) => {
   await share.tap()
   await expect(screen.getByText("github.com", { exact: false }).first()).toBeVisible()
 })
+
+test("What's new opens in a sheet, and Done closes it", async ({ app, screen }) => {
+  await app.open()
+  const sheet = screen.getByTestId("news-sheet")
+  await screen.getByTestId("news").tap({ timeout: 60_000 })
+  await expect(sheet).toBeVisible()
+  await screen.getByTestId("news-done").tap()
+  await expect(sheet).toHaveCount(0)
+})
+
+// iOS only: Android's modal is a full-screen dialog, which Back closes.
+test(
+  "a swipe down closes the sheet, which opens again",
+  { platforms: ["ios"] },
+  async ({ app, screen }) => {
+    await app.open()
+    const news = screen.getByTestId("news")
+    const sheet = screen.getByTestId("news-sheet")
+    await news.tap({ timeout: 60_000 })
+    await expect(sheet).toBeVisible()
+    const box = (await sheet.boundingBox())!
+    const x = box.x + box.width / 2
+    await screen.swipe({
+      from: { x, y: box.y + 20 },
+      to: { x, y: box.y + box.height * 0.8 },
+      duration: 300,
+    })
+    await expect(sheet).toHaveCount(0)
+    await news.tap()
+    await expect(sheet).toBeVisible()
+  },
+)

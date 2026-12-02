@@ -100,6 +100,9 @@ test("the native kit's elements are TSX tags that keep the kit's behaviour", asy
         ],
       )
       assert.equal(element("refresh").props["tintColor"], "tomato")
+      assert.equal(element("sheet").tag, "modal")
+      assert.equal(element("sheet").props["presentationStyle"], "pageSheet")
+      assert.equal(Locator.textOf(element("sheet")), "A sheet")
       // A view's id names a scroll view an animation follows, unique to the instance.
       assert.match(String(element("list").props["animationSource"]), /Kit-list$/)
 
@@ -115,6 +118,9 @@ test("the native kit's elements are TSX tags that keep the kit's behaviour", asy
       // A pull asks the feature to refresh, and the control shows what the feature says.
       yield* act("refresh", "refresh", {})
       assert.equal(element("refresh").props["value"], true)
+      // A modal shows while it is rendered: closing it is the feature's to do.
+      yield* act("sheet", "requestClose", {})
+      assert.equal(root.all(Locator.testId("sheet")).length, 0)
 
       // The stack draws its screen from TSX. A virtual view keeps its size while it is far, and
       // draws its content when it is near, reporting each change of mode.

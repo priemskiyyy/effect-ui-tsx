@@ -1,4 +1,4 @@
-import type { Animator, ControlSize, View } from "../nitro.ts"
+import type { Animator, ControlSize, EdgeInsets, View, ViewController } from "../nitro.ts"
 import type { Layout } from "../style/layout.ts"
 import { Painted } from "./painted.ts"
 
@@ -7,7 +7,7 @@ import { Painted } from "./painted.ts"
 
 /**
  * The elements this host draws with a view of their own: Effect UI's native element set, and the
- * kit's safe area, image, switch and spinner.
+ * kit's safe area, image, switch, spinner and modal.
  */
 export const elements = [
   "view",
@@ -18,6 +18,7 @@ export const elements = [
   "image",
   "switch",
   "activityIndicator",
+  "modal",
 ] as const
 export type Element = (typeof elements)[number]
 /**
@@ -108,6 +109,8 @@ export class NitroNode {
   control: ControlSize | undefined
   /** Counts an image's loads, so only the latest shows. */
   loads = 0
+  /** The view controller a root, or a modal, lays its content out in. */
+  controller: ViewController | undefined
 
   constructor(
     readonly tag: Tag,
@@ -140,6 +143,14 @@ export class NitroNode {
     return text
   }
 
+  /** The safe area of the window or the modal this node is in, in points from each edge. */
+  get safeArea(): EdgeInsets {
+    if (this.controller !== undefined) {
+      return this.controller.view.safeAreaInsets
+    }
+    return this.parent?.safeArea ?? { top: 0, left: 0, bottom: 0, right: 0 }
+  }
+
   /** The pull-to-refresh control among a scroll's children. */
   get refreshControl(): NitroNode | undefined {
     for (let child = this.first; child !== undefined; child = child.next) {
@@ -158,11 +169,16 @@ export class NitroNode {
     }
   }
 
-  /** The first view among `from` and the siblings after it. */
+  /** The view it puts in its parent's view. A modal's view is in a view controller of its own. */
+  get placed(): View | undefined {
+    return this.tag === "modal" ? undefined : this.view
+  }
+
+  /** The first view placed among `from` and the siblings after it. */
   static firstView(from: NitroNode | undefined): View | undefined {
     for (let node = from; node !== undefined; node = node.next) {
-      if (node.view !== undefined) {
-        return node.view
+      if (node.placed !== undefined) {
+        return node.placed
       }
     }
     return undefined

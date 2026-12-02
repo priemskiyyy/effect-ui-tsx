@@ -1,5 +1,5 @@
 import { iOS, type HybridObject } from "nitro-core"
-import type { ScrollView, TextInput, View } from "nitro-ui-renderer/hybrids"
+import type { ScrollView, TextInput, View, ViewController } from "nitro-ui-renderer/hybrids"
 import type { RichTextAlign } from "./RichText.nitro"
 
 export * from "#nitro/HostKit"
@@ -151,6 +151,12 @@ export type AccessibilitySetting =
   | "reduceTransparency"
   | "darkerSystemColors"
 
+/** How a modal covers the app, as React Native's `presentationStyle` names it. */
+export type ModalStyle = "fullScreen" | "pageSheet" | "formSheet" | "overFullScreen"
+
+/** How a modal comes in and goes: from the bottom, by fading, or at once. */
+export type ModalTransition = "slide" | "fade" | "none"
+
 /** UIKit behavior that NitroUI's views don't expose, for the Effect UI host. */
 @iOS({ language: "swift", implementation: { className: "HybridHostKit" } })
 export declare class HostKit extends HybridObject {
@@ -234,6 +240,21 @@ export declare class HostKit extends HybridObject {
    * the activity that shared it, or an empty string.
    */
   share(request: ShareRequest, listener: (completed: boolean, activity: string) => void): void
+  /**
+   * Presents `controller` over what the app shows, calling `shown` once it is on screen. A sheet
+   * the user may swipe away calls `closed` when they do.
+   */
+  presentModal(
+    controller: ViewController,
+    style: ModalStyle,
+    transition: ModalTransition,
+    transparent: boolean,
+    swipeable: boolean,
+    shown: () => void,
+    closed: () => void,
+  ): void
+  /** Takes a modal `controller` away, if it is still there. */
+  dismissModal(controller: ViewController, transition: ModalTransition): void
   /** Has VoiceOver read `text` out. */
   announce(text: string): void
   getAccessibilitySetting(setting: AccessibilitySetting): boolean

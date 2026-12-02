@@ -3,7 +3,6 @@ import {
   layoutNode,
   nitro,
   type ContainerView,
-  type EdgeInsets,
   type ImageView,
   type RichText,
   type ScrollView,
@@ -44,11 +43,11 @@ export function styleOf(node: NitroNode): Style {
   return { ...node.props, ...pressed, ...node.motion?.shown }
 }
 
-/** Sets `node`'s views from its style. `insets` are the window's safe area. */
-export function paint(node: NitroNode, insets: EdgeInsets): void {
+/** Sets `node`'s views from its style. */
+export function paint(node: NitroNode): void {
   const view = node.view
   if (view !== undefined && isElement(node.tag)) {
-    paintElement(node.tag, node, view, insets)
+    paintElement(node.tag, node, view)
   }
 }
 
@@ -62,6 +61,7 @@ interface Views {
   readonly image: ImageView
   readonly switch: ContainerView
   readonly activityIndicator: ContainerView
+  readonly modal: ContainerView
 }
 
 /** How an element is drawn, past what every element has. */
@@ -69,7 +69,7 @@ interface Kind<V extends View> {
   /** Its style with what the element itself adds, such as a switch's own size. */
   readonly style?: (style: Style, node: NitroNode) => Style
   /** The layout its style asks for. */
-  readonly layout: (style: Style, insets: EdgeInsets) => Layout
+  readonly layout: (style: Style, node: NitroNode) => Layout
   /** Whether it clips its content, as a scroll view does. */
   readonly clips: boolean
   /**
@@ -85,7 +85,7 @@ const kinds: { readonly [E in Element]: Kind<Views[E]> } = {
   view: { layout: (style) => layoutOf(style), clips: false, container: (view) => view },
   // A safe area keeps its content clear of the notch and the home indicator.
   safeArea: {
-    layout: (style, insets) => padded(layoutOf(style), insets),
+    layout: (style, node) => padded(layoutOf(style), node.safeArea),
     clips: false,
     container: (view) => view,
   },
@@ -100,6 +100,13 @@ const kinds: { readonly [E in Element]: Kind<Views[E]> } = {
     clips: false,
     container: (view) => view,
     paint: paintSwitch,
+  },
+  // A modal fills its view controller's view, which its content lays out in.
+  modal: {
+    layout: (style) =>
+      layoutOf({ ...style, position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }),
+    clips: false,
+    container: (view) => view,
   },
   activityIndicator: {
     layout: (style) => layoutOf(style),
@@ -117,7 +124,6 @@ function paintElement<E extends Element>(
   node: NitroNode,
   // The view host.ts made for this element.
   view: View,
-  insets: EdgeInsets,
 ): void {
   const kind = kinds[tag]
   const drawn = view as Views[E]
@@ -133,7 +139,7 @@ function paintElement<E extends Element>(
   if (container !== undefined) {
     paintBorders(node, container, borderPieces(style), look)
   }
-  node.painted.layout.set(kind.layout(style, insets), (next, previous) =>
+  node.painted.layout.set(kind.layout(style, node), (next, previous) =>
     applyLayout(nitro().layout, layoutNode(view), next, previous),
   )
   kind.paint?.(node, drawn, style)

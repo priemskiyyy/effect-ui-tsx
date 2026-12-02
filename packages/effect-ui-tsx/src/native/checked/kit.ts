@@ -7,7 +7,7 @@ import type { Node } from "src/checked/core"
 import type { KitProps, KitTag, ViewContent } from "src/native/checked/jsx-runtime"
 import type { ActivityIndicatorOwn, RefreshControlOwn, SwitchOwn } from "src/native/kit/controls"
 import type { PanOwn } from "src/native/kit/gestures"
-import type { VirtualViewOwn } from "src/native/kit/layout"
+import type { ModalOwn, VirtualViewOwn } from "src/native/kit/layout"
 import type { ImageOwn } from "src/native/kit/media"
 import type { LinkOwn, PressableOwn } from "src/native/kit/press"
 import type { ElementProps } from "src/native/runtime/vocabulary"
@@ -41,6 +41,9 @@ interface ActivityIndicatorKit extends KitProps {
 interface RefreshControlKit extends KitProps {
   readonly props: On<RefreshControlOwn<this["Msg"]>, this["Msg"]>
 }
+interface ModalKit extends KitProps {
+  readonly props: On<ModalOwn<this["Msg"]>, this["Msg"]>
+}
 interface SafeAreaKit extends KitProps {
   readonly props: On<{}, this["Msg"]>
 }
@@ -55,6 +58,7 @@ export declare const Pan: KitTag<PanKit>
 export declare const Switch: KitTag<SwitchKit>
 export declare const ActivityIndicator: KitTag<ActivityIndicatorKit>
 export declare const RefreshControl: KitTag<RefreshControlKit>
+export declare const Modal: KitTag<ModalKit>
 export declare const SafeArea: KitTag<SafeAreaKit>
 export declare const VirtualView: KitTag<VirtualViewKit>
 

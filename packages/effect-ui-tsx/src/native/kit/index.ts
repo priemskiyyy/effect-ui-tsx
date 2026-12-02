@@ -1,6 +1,7 @@
 /**
  * The native kit's elements as TSX tags: `<Pressable>`, `<Link>`, `<Image>`, `<Pan>`, `<Switch>`,
- * `<ActivityIndicator>`, `<RefreshControl>`, `<SafeArea>`, `<Stack>` and `<VirtualView>`.
+ * `<ActivityIndicator>`, `<RefreshControl>`, `<Modal>`, `<SafeArea>`, `<Stack>` and
+ * `<VirtualView>`.
  *
  *   <Pressable onPress={action.save()} pressedStyle={{ opacity: 0.6 }} style={button}>
  *     <text>Save</text>
@@ -13,6 +14,6 @@
  */
 export { ActivityIndicator, RefreshControl, Switch } from "src/native/kit/controls"
 export { Pan } from "src/native/kit/gestures"
-export { SafeArea, Stack, VirtualView } from "src/native/kit/layout"
+export { Modal, SafeArea, Stack, VirtualView } from "src/native/kit/layout"
 export { Image } from "src/native/kit/media"
 export { Link, Pressable } from "src/native/kit/press"

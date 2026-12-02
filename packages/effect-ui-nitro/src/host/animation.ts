@@ -1,4 +1,4 @@
-import { Curve, type EdgeInsets } from "../nitro.ts"
+import { Curve } from "../nitro.ts"
 import { mergeTransform, motionOf, type Motion as Transition } from "../style/motion.ts"
 import { equal, type Style } from "../style/values.ts"
 import { fire } from "./events.ts"
@@ -31,10 +31,10 @@ export function setAnimation(node: NitroNode, value: unknown): void {
 const immediate: Transition = { _tag: "Immediate" }
 
 /** Sets `node`'s views, animating the style keys whose targets changed since the last commit. */
-export function commitMotion(node: NitroNode, insets: EdgeInsets): void {
+export function commitMotion(node: NitroNode): void {
   const motion = node.motion
   if (motion === undefined) {
-    paint(node, insets)
+    paint(node)
     return
   }
   const { spec, shown, targets } = motion
@@ -55,7 +55,7 @@ export function commitMotion(node: NitroNode, insets: EdgeInsets): void {
     if (!(key in shown) && from !== undefined) {
       stop(node, motion)
       shown[key] = from
-      paint(node, insets)
+      paint(node)
     }
     const first = !(key in shown)
     targets[key] = value
@@ -65,7 +65,7 @@ export function commitMotion(node: NitroNode, insets: EdgeInsets): void {
       transition = motionOf(given)
     }
   }
-  run(node, motion, insets, transition, changed, changed)
+  run(node, motion, transition, changed, changed)
 }
 
 /**
@@ -73,7 +73,7 @@ export function commitMotion(node: NitroNode, insets: EdgeInsets): void {
  * targets stay; with one they animate there, become the targets, and `animationEnd` follows.
  * Only keys the node animates are set.
  */
-function show(node: NitroNode, insets: EdgeInsets, style: Style, given: unknown): void {
+function show(node: NitroNode, style: Style, given: unknown): void {
   const motion = node.motion
   if (motion === undefined || node.disposed) {
     return
@@ -93,14 +93,7 @@ function show(node: NitroNode, insets: EdgeInsets, style: Style, given: unknown)
     changed = true
   }
   if (changed) {
-    run(
-      node,
-      motion,
-      insets,
-      given === undefined ? immediate : motionOf(given),
-      true,
-      given !== undefined,
-    )
+    run(node, motion, given === undefined ? immediate : motionOf(given), true, given !== undefined)
   }
 }
 
@@ -108,7 +101,6 @@ function show(node: NitroNode, insets: EdgeInsets, style: Style, given: unknown)
 function run(
   node: NitroNode,
   motion: Motion,
-  insets: EdgeInsets,
   transition: Transition,
   changed: boolean,
   reportsEnd: boolean,
@@ -119,14 +111,14 @@ function run(
     if (changed) {
       stop(node, motion)
     }
-    paint(node, insets)
+    paint(node)
     if (reportsEnd) {
       ended(node, motion, 0)
     }
     return
   }
   stop(node, motion)
-  const frame = () => paint(node, insets)
+  const frame = () => paint(node)
   if (transition._tag === "Spring") {
     motion.animator = view.animateSpring(transition.duration, transition.dampingRatio, frame)
     motion.animator.startAnimation()
@@ -175,7 +167,7 @@ const named = new Map<string, Show>()
 const shows = new WeakMap<NitroNode, Show>()
 
 /** Gives `node` the name `Animation.named` gave it, or takes its name away with `undefined`. */
-export function rename(node: NitroNode, name: unknown, insets: () => EdgeInsets): void {
+export function rename(node: NitroNode, name: unknown): void {
   const previous = shows.get(node)
   if (node.name !== undefined && previous !== undefined && named.get(node.name) === previous) {
     named.delete(node.name)
@@ -185,7 +177,7 @@ export function rename(node: NitroNode, name: unknown, insets: () => EdgeInsets)
     shows.delete(node)
     return
   }
-  const next: Show = (style, transition) => show(node, insets(), style, transition)
+  const next: Show = (style, transition) => show(node, style, transition)
   shows.set(node, next)
   named.set(node.name, next)
 }

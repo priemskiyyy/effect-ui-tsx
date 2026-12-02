@@ -47,6 +47,12 @@ test("the native showcase counts, switches scheme, sorts cards, plays, keeps its
           )
         yield* TestHost.settle
 
+        // What's new opens in its sheet, and closes from Done or the platform's request.
+        yield* act("news", "press")
+        assert.equal(element("news-sheet").tag, "view")
+        yield* act("news-done", "press")
+        assert.equal(root.all(Locator.testId("news-sheet")).length, 0)
+
         // The counter, and its restart.
         assert.equal(text("count"), "0")
         yield* act("increment", "press")

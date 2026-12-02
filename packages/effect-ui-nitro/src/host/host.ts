@@ -9,7 +9,7 @@ import {
   ScrollView,
   ScrollViewContent,
   type TextInput,
-  type ViewController,
+  ViewController,
 } from "../nitro.ts"
 import { switchLookOf } from "../style/controls.ts"
 import { rename, setAnimation } from "./animation.ts"
@@ -18,6 +18,7 @@ import { fire, isPressable } from "./events.ts"
 import { unwire, type Surface } from "./gestures.ts"
 import { isElement, link, NitroNode, unlink, type Element } from "./node.ts"
 import { showValue } from "./paint.ts"
+import { openModal } from "./modal.ts"
 import { insertView, removeView } from "./views.ts"
 
 // Effect UI's Renderer.Host on NitroUI, for one window. The renderer makes, sets and moves nodes;
@@ -35,9 +36,9 @@ export interface NitroHost {
 export function makeNitroHost(controller: ViewController): NitroHost {
   const root = new NitroNode("#root")
   root.view = controller.view
+  root.controller = controller
   const surface: Surface = {
     root: controller.view,
-    insets: () => controller.view.safeAreaInsets,
     requestLayout: () => commits.requestLayout(),
   }
   const commits = makeCommits(surface)
@@ -102,6 +103,11 @@ export function makeNitroHost(controller: ViewController): NitroHost {
     activityIndicator: (node) => {
       node.view = Application.createView()
     },
+    // A modal's views go in a view controller of its own, presented once it is placed.
+    modal: (node) => {
+      node.view = Application.createView()
+      node.controller = new ViewController()
+    },
   }
 
   const create = (tag: Element, props: Readonly<Record<string, unknown>>) => {
@@ -148,7 +154,7 @@ export function makeNitroHost(controller: ViewController): NitroHost {
       node.input.value = typeof value === "string" ? value : undefined
     },
     animation: setAnimation,
-    animationName: (node, value) => rename(node, value, surface.insets),
+    animationName: rename,
   }
 
   // Takes a node out of its parent, keeping it to be put back elsewhere. Inside a text, a node is
@@ -159,8 +165,8 @@ export function makeNitroHost(controller: ViewController): NitroHost {
       return
     }
     const container = parent.container
-    if (parent.textRoot === undefined && container !== undefined && node.view !== undefined) {
-      removeView(container, node.view)
+    if (parent.textRoot === undefined && container !== undefined && node.placed !== undefined) {
+      removeView(container, node.placed)
     }
     retext(parent)
     unlink(node)
@@ -181,7 +187,7 @@ export function makeNitroHost(controller: ViewController): NitroHost {
       for (const cleanup of each.cleanups.splice(0)) {
         cleanup()
       }
-      rename(each, undefined, surface.insets)
+      rename(each, undefined)
       commits.forget(each)
     }
   }
@@ -230,8 +236,11 @@ export function makeNitroHost(controller: ViewController): NitroHost {
         commits.rewire(node)
       }
       const container = parent.container
-      if (container !== undefined && node.view !== undefined) {
-        insertView(container, node.view, NitroNode.firstView(node.next))
+      if (container !== undefined && node.placed !== undefined) {
+        insertView(container, node.placed, NitroNode.firstView(node.next))
+      }
+      if (node.tag === "modal") {
+        openModal(node, commits)
       }
     },
     remove(node) {

@@ -5,7 +5,6 @@ import {
   makePan,
   makeTap,
   nitro,
-  type EdgeInsets,
   type GestureRecognizer,
   type Point,
   type View,
@@ -23,7 +22,6 @@ import { paint } from "./paint.ts"
 export interface Surface {
   /** The window's root view, which drags are measured in. */
   readonly root: View
-  readonly insets: () => EdgeInsets
   /** Lays the tree out again, once, at the end of the current task. */
   readonly requestLayout: () => void
 }
@@ -71,9 +69,7 @@ function setPressed(node: NitroNode, pressed: boolean, surface: Surface): void {
     return
   }
   node.pressed = pressed
-  view
-    .animate(pressed ? pressIn : pressOut, Curve.EaseOut, () => paint(node, surface.insets()))
-    .startAnimation()
+  view.animate(pressed ? pressIn : pressOut, Curve.EaseOut, () => paint(node)).startAnimation()
   surface.requestLayout()
 }
 
