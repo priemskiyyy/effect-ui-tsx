@@ -41,6 +41,7 @@ export type {
   AlertRequest,
   AppStateName,
   Capitalize,
+  CheckedState,
   ControlSize,
   IndicatorLook,
   InputEvent,

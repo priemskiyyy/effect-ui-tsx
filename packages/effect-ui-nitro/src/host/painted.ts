@@ -8,6 +8,7 @@ import type {
   SwitchLook,
 } from "../nitro.ts"
 import type { ResizeMode } from "../style/controls.ts"
+import { plainAccessibility } from "../style/traits.ts"
 import type { Layout } from "../style/layout.ts"
 import type { Look } from "../style/look.ts"
 import type { TextContent } from "../style/text.ts"
@@ -21,6 +22,14 @@ import type { ImageSource } from "./image.ts"
 export class Last<A> {
   private value: A | undefined
   private known = false
+
+  /** A part a new view already has, as UIKit makes it, so the first `set` of it does nothing. */
+  static of<A>(value: A): Last<A> {
+    const last = new Last<A>()
+    last.value = value
+    last.known = true
+    return last
+  }
 
   /** Runs `set` with `next` and what was set before, unless the view already has `next`. */
   set(next: A, set: (next: A, previous: A | undefined) => void): void {
@@ -55,7 +64,8 @@ export class Painted {
   readonly contentLook = new Last<Look>()
   readonly contentLayout = new Last<Layout>()
   readonly text = new Last<TextContent>()
-  readonly accessibility = new Last<AccessibilityInfo>()
+  // Most views are nothing in particular to VoiceOver, which a new view is already.
+  readonly accessibility = Last.of<AccessibilityInfo>(plainAccessibility)
   readonly placeholder = new Last<string | undefined>()
   readonly inputLook = new Last<InputLook>()
   readonly scroll = new Last<ScrollSettings>()

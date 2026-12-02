@@ -31,7 +31,7 @@ export const Counter = component({
 })
 ```
 
-[apps/native](../apps/native/) is the landing page as a native app: the counter beside its code, a swipeable card deck, springs on the native driver, the keyboard as a subscription and a keyed task list, in light and dark, with e2e tests that drive it on the iOS simulator and the Android emulator. [apps/native-nitro](../apps/native-nitro/) mounts the same `App` on [NitroUI](https://github.com/margelo/nitro-ui) instead of Fabric, through an Effect UI host of its own: the views and controllers do not depend on the engine that draws them.
+[apps/native](../apps/native/) is the landing page as a native app: the counter beside its code, a swipeable card deck, springs on the native driver, the keyboard as a subscription, a keyed task list that asks before clearing, the platform's own image, switch, spinner, pull to refresh and sheet, and sharing, in light and dark, with e2e tests that drive it on the iOS simulator and the Android emulator. [apps/native-nitro](../apps/native-nitro/) mounts the same `App` on [NitroUI](https://github.com/margelo/nitro-ui) instead of Fabric, through [effect-ui-nitro](../packages/effect-ui-nitro/), an Effect UI host for NitroUI: the views and controllers do not depend on the engine that draws them, and the same e2e tests pass on both.
 
 ## Set up an Expo app
 
@@ -116,6 +116,8 @@ Events are `on` and the event's name, as `onLayout` or `onSubmit`, each typed wi
 | `<Pan>`               | A drag: `onStart`, `onMove`, `onEnd` and `onCancel`, along an `axis`    |
 | `<Switch>`            | An on and off switch, with `onToggle`                                   |
 | `<ActivityIndicator>` | The platform's spinner                                                  |
+| `<RefreshControl>`    | Pull to refresh for the `<scroll>` it's in, with `onRefresh`            |
+| `<Modal>`             | Content over the screen while it is rendered, with `onRequestClose`     |
 | `<SafeArea>`          | A view inset from the notch and the home indicator                      |
 | `<Stack>`             | A router's screens, with a `transition`                                 |
 | `<VirtualView>`       | Content drawn only while it is near the screen                          |

@@ -1,6 +1,7 @@
 import type {
   AccessibilityInfo,
   Capitalize,
+  CheckedState,
   InputLook,
   KeyboardKind,
   KeyboardTaps,
@@ -17,6 +18,20 @@ import { optional, stringOf, type Style } from "./values.ts"
 // Roles UIKit reads as one control, so their texts are its label.
 const controls = new Set(["button", "checkbox", "switch", "radio", "link", "tab", "menuitem"])
 
+const checks: Readonly<Record<string, CheckedState>> = {
+  true: "checked",
+  false: "unchecked",
+  mixed: "mixed",
+}
+
+/** What a view is to VoiceOver before the host says anything: as UIKit makes it. */
+export const plainAccessibility: AccessibilityInfo = {
+  kind: "inherit",
+  disabled: false,
+  selected: false,
+  checked: "none",
+}
+
 /**
  * What `props` make a view to VoiceOver and UI tests: `testID` as its identifier, and one element
  * when it is `accessible`, has a control's role, or is pressable, with its own label or else
@@ -32,30 +47,16 @@ export function accessibilityOf(
   const element =
     accessible === true || (accessible !== false && (pressable || controls.has(role ?? "")))
   const state = (props["accessibilityState"] ?? {}) as Readonly<Record<string, unknown>>
-  const checked = state["checked"]
   const label = stringOf(props["accessibilityLabel"]) ?? stringOf(props["aria-label"])
-  const info: AccessibilityInfo = {
+  return {
     kind: element ? "element" : accessible === false ? "container" : "inherit",
     disabled: state["disabled"] === true,
     selected: state["selected"] === true,
-    checked:
-      checked === true
-        ? "checked"
-        : checked === false
-          ? "unchecked"
-          : checked === "mixed"
-            ? "mixed"
-            : "none",
-  }
-  const identifier = stringOf(props["testID"])
-  const named = label ?? (element ? text() : undefined)
-  const hint = stringOf(props["accessibilityHint"])
-  return {
-    ...info,
-    ...(identifier === undefined ? {} : { identifier }),
-    ...(named === undefined ? {} : { label: named }),
-    ...(hint === undefined ? {} : { hint }),
-    ...(role === undefined ? {} : { role }),
+    checked: checks[String(state["checked"])] ?? "none",
+    ...optional("identifier", stringOf(props["testID"])),
+    ...optional("label", label ?? (element ? text() : undefined)),
+    ...optional("hint", stringOf(props["accessibilityHint"])),
+    ...optional("role", role),
   }
 }
 

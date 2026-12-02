@@ -1,6 +1,6 @@
 // The app's entry: NitroUI's runtime first, then the showcase's App, shared with the Fabric
-// example, mounted on each window NitroUI opens and drawn by this app's Effect UI host. There is
-// no React in the bundle.
+// example, mounted on each window NitroUI opens and drawn by effect-ui-nitro, an Effect UI host for
+// NitroUI. There is no React in the bundle.
 import "nitro-ui-runtime"
 import "nitro-networking/installNetworkingGlobals"
 import { Effect, Layer } from "effect"

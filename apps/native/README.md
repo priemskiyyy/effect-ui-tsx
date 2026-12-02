@@ -2,8 +2,9 @@
 
 The effect-ui-tsx landing page as a native app: TSX views drawn by Effect UI's native renderer on
 React Native's Fabric, with no React in the bundle. It has the live counter beside its code, a
-swipeable card deck, springs and timings on the native driver, the keyboard as a subscription,
-and a typed, keyed task list, in light and dark.
+swipeable card deck, springs and timings on the native driver, the keyboard as a subscription, a
+typed, keyed task list that asks in an alert before clearing, the platform's own image, switch and
+spinner, pull to refresh, a What's new sheet, and sharing, in light and dark.
 
 ## Layout
 
@@ -14,7 +15,7 @@ src/
   App.tsx       the page, and the scheme it is shown in
   scheme.ts     ApplyScheme, the one Command each engine provides
   features/     one folder per feature: model, controller, view, and an index that assembles them
-  sections/     the page's parts that hold no state: header, hero, features, footer
+  sections/     the page's parts that hold no state: header, hero, What's new, features, footer
   ui/           the landing page's design: theme, elevations, windows, buttons, the code window
 tests/          the same app in Node on Effect UI's test host, and e2e tests that drive it on a
                 simulator or an emulator by its testIDs
@@ -32,7 +33,8 @@ pnpm start    # Metro, for the installed app
 
 `pnpm test:ios` runs the e2e tests on the iPhone 17 Pro simulator, and `pnpm test:android` on the
 running Android emulator. Both reuse a running Metro. The keyboard test runs on iOS only, as the
-emulator's hardware keyboard keeps its soft keyboard down. The root's `pnpm test` runs [the Node test](tests/showcase.test.ts).
+emulator's hardware keyboard keeps its soft keyboard down, and so does swiping a sheet away, which
+Android's modal doesn't do. The NitroUI example runs these same tests. The root's `pnpm test` runs [the Node test](tests/showcase.test.ts).
 
 ## Devtools
 
