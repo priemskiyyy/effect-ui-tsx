@@ -126,7 +126,7 @@ final class HybridHostKit: HybridHostKitSpec {
     }
   }
 
-  private static func keyboard(_ kind: KeyboardKind) -> UIKeyboardType {
+  static func keyboard(_ kind: KeyboardKind) -> UIKeyboardType {
     switch kind {
     case .standard: return .default
     case .email: return .emailAddress
@@ -285,15 +285,12 @@ final class InputRelay: NSObject {
 
   private func send(_ event: InputEvent) {
     guard let listener else { return }
-    do {
-      try listener.callSync(event)
-    } catch {
-      print("HostKit: an input's listener failed: \(error)")
-    }
+    call(listener, event)
   }
 }
 
-/// Fails a pan that starts across its axis, so the scroll view it sits in takes that touch.
+/// Fails a pan that starts across its axis, so the scroll view it sits in takes that touch, and
+/// keeps that scroll view from taking a touch along it.
 final class AxisGate: NSObject, UIGestureRecognizerDelegate {
   var axis: PanAxis = .free
 
@@ -301,6 +298,18 @@ final class AxisGate: NSObject, UIGestureRecognizerDelegate {
     let gate = attached(to: pan, key: &gateKey) { AxisGate() }
     gate.axis = axis
     pan.delegate = gate
+  }
+
+  // A scroll view around the pan waits for it to fail, so a drag along the pan's axis is always
+  // the pan's. A drag across it fails the pan at once, and the scroll view takes it.
+  func gestureRecognizer(
+    _ recognizer: UIGestureRecognizer,
+    shouldBeRequiredToFailBy other: UIGestureRecognizer
+  ) -> Bool {
+    guard axis != .free, let scroll = other.view as? UIScrollView,
+      other === scroll.panGestureRecognizer, let view = recognizer.view
+    else { return false }
+    return view.isDescendant(of: scroll)
   }
 
   func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {

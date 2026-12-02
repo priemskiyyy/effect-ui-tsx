@@ -49,11 +49,7 @@ final class ScrollRelay: NSObject, UIScrollViewDelegate {
       phase: phase, x: scroll.contentOffset.x, y: scroll.contentOffset.y,
       contentWidth: scroll.contentSize.width, contentHeight: scroll.contentSize.height,
       width: scroll.bounds.width, height: scroll.bounds.height)
-    do {
-      try listener.callSync(event)
-    } catch {
-      print("HostKit: a scroll view's listener failed: \(error)")
-    }
+    call(listener, event)
   }
 }
 
@@ -108,11 +104,7 @@ final class RefreshRelay: NSObject {
 
   @objc private func pulled() {
     guard let listener else { return }
-    do {
-      try listener.callSync(())
-    } catch {
-      print("HostKit: a refresh control's listener failed: \(error)")
-    }
+    call(listener, ())
   }
 }
 
@@ -148,10 +140,6 @@ final class SwitchRelay: NSObject {
 
   @objc private func toggled() {
     guard let listener else { return }
-    do {
-      try listener.callSync(control.isOn)
-    } catch {
-      print("HostKit: a switch's listener failed: \(error)")
-    }
+    call(listener, control.isOn)
   }
 }

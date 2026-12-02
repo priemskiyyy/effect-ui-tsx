@@ -1,5 +1,6 @@
 import { Command } from "@effect/ui"
 import * as Renderer from "@effect/ui/Renderer"
+import { Linking, Share } from "@effect/ui-native/kit"
 import * as Native from "@effect/ui-native/Native"
 import { Effect, Option, Schema } from "effect"
 import { component, controller, model, type View } from "effect-ui-tsx/native"
@@ -44,6 +45,9 @@ const ToTop = Command.make("Showcase.toTop", {}, () =>
   ),
 )
 
+/** Where the project lives, which the footer shares and opens. */
+const repository = "https://github.com/priemskiyyy/effect-ui-tsx"
+
 // A sync as an app would run one: a moment of work, then done.
 const Sync = Command.make("Showcase.sync", {}, () =>
   Effect.sleep("1200 millis").pipe(Effect.as({ _tag: "synced" as const })),
@@ -64,6 +68,14 @@ export const appController = controller(appModel)
       ...state,
       cellular: checked,
     })),
+    share: on({}, (state) => state).run(() =>
+      Share.Share.make({ message: "Native apps, written as plain TSX", url: repository }).pipe(
+        Command.asNoop,
+      ),
+    ),
+    source: on({}, (state) => state).run(() =>
+      Linking.Open.make({ url: repository }).pipe(Command.asNoop),
+    ),
   }))
 
 const AppView: View<typeof appController> = ({ state, props, action }) => {
@@ -125,7 +137,12 @@ const AppView: View<typeof appController> = ({ state, props, action }) => {
             />
             <Tasks dark={state.dark} mono={props.mono} />
           </view>
-          <Footer p={p} engine={props.engine} />
+          <Footer
+            p={p}
+            engine={props.engine}
+            onShare={() => action.share()}
+            onSource={() => action.source()}
+          />
         </scroll>
         {state.away ? (
           <Pressable

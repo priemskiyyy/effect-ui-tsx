@@ -112,6 +112,45 @@ export interface ControlSize {
   height: number
 }
 
+/** The app's state, as React Native's `AppState` names it. */
+export type AppStateName = "active" | "background" | "inactive"
+
+/** The text fields an alert asks for: none, one, one that hides what is typed, or a login. */
+export type AlertInput = "none" | "plain" | "secure" | "login"
+
+/** An alert: its text, its buttons in order, and which of them cancels, destroys or leads. */
+export interface AlertRequest {
+  title?: string
+  message?: string
+  buttons: string[]
+  cancelIndex?: number
+  destructiveIndex?: number
+  preferredIndex?: number
+  input: AlertInput
+  /** The first field's text. */
+  defaultValue?: string
+  keyboard: KeyboardKind
+}
+
+/** What to share, and the share sheet's activities to leave out. */
+export interface ShareRequest {
+  message?: string
+  url?: string
+  /** The subject, for an activity that takes one, such as mail. */
+  subject?: string
+  excluded: string[]
+}
+
+/** An accessibility setting the system reports, as React Native's `AccessibilityInfo` names it. */
+export type AccessibilitySetting =
+  | "screenReader"
+  | "reduceMotion"
+  | "invertColors"
+  | "grayscale"
+  | "boldText"
+  | "reduceTransparency"
+  | "darkerSystemColors"
+
 /** UIKit behavior that NitroUI's views don't expose, for the Effect UI host. */
 @iOS({ language: "swift", implementation: { className: "HybridHostKit" } })
 export declare class HostKit extends HybridObject {
@@ -173,4 +212,33 @@ export declare class HostKit extends HybridObject {
   ): ControlSize
   /** Draws a UIKit spinner, centered in the view. */
   setActivityIndicator(view: View, look: IndicatorLook): void
+
+  /** Opens `url` in the app that takes it, and tells `listener` whether one did. */
+  openURL(url: string, listener: (opened: boolean) => void): void
+  /** Whether an app on the device takes `url`, as far as the app's queried schemes let it see. */
+  canOpenURL(url: string): boolean
+  /** Opens the app's page in Settings, and tells `listener` whether it did. */
+  openSettings(listener: (opened: boolean) => void): void
+  /** Vibrates the device, as long as iOS's own vibration lasts. */
+  vibrate(): void
+  getAppState(): AppStateName
+  /** Calls `listener` as the app becomes active, inactive or goes to the background. */
+  setAppStateListener(listener: ((state: AppStateName) => void) | undefined): void
+  /**
+   * Shows an alert over the app, and calls `listener` once with the index of the button pressed
+   * and its fields' text.
+   */
+  showAlert(request: AlertRequest, listener: (index: number, values: string[]) => void): void
+  /**
+   * Shows the share sheet, and calls `listener` once it closes: whether something was shared, and
+   * the activity that shared it, or an empty string.
+   */
+  share(request: ShareRequest, listener: (completed: boolean, activity: string) => void): void
+  /** Has VoiceOver read `text` out. */
+  announce(text: string): void
+  getAccessibilitySetting(setting: AccessibilitySetting): boolean
+  /** Calls `listener` as an accessibility setting changes, with its new value. */
+  setAccessibilityListener(
+    listener: ((setting: AccessibilitySetting, enabled: boolean) => void) | undefined,
+  ): void
 }

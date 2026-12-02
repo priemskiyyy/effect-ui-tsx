@@ -33,13 +33,20 @@ background pattern. Scroll views report React Native's scroll events and `conten
 take `scrollTo` and `scrollToEnd`. `testID`s are accessibility identifiers, so UI tests find views
 as they do on Fabric.
 
+The kit's device APIs work as on iOS's Fabric: `Keyboard`, `Dimensions`, `Linking`, `Alert`
+(alerts and prompts), `Share`, `Vibration`, `AppState`, `Appearance` and `AccessibilityInfo`.
+
+Not yet: `Modal`, `Drawer`, `InputAccessory` and `StatusBar`, and Android. An element NitroUI has
+no view for is drawn as a plain view, with a warning.
+
 ## Layout
 
 ```
 src/
   index.ts      register and mount, and the app's appearance
   app.ts        an Effect UI app on each window NitroUI opens
-  device.ts     the device the kit's Keyboard and Dimensions read: the keyboard, the window's size
+  device/       the device the kit's device APIs read: the keyboard, the window's size, and React
+                Native's iOS modules, on HostKit
   nitro.ts      NitroUI and HostKit: the one module that names their natives
   style/        React Native's style, read into what NitroUI's views take: colors, layout, looks,
                 borders, text runs, patterns, traits and the kit's controls. Pure, and tested in
@@ -57,7 +64,8 @@ src/
   kit/          @effect/ui-native/kit as NitroUI's bundler resolves it: the kit's own modules,
                 with the few that reach React Native's Fabric replaced
   native/       HostKit's spec, for what NitroUI's views don't have yet
-ios/            HostKit in Swift
+ios/            HostKit in Swift: rich text, inputs, accessibility, gestures, scroll views,
+                controls, and the device
 bundler/        the plugin NitroUI's bundler runs for an Effect UI app, and the preload that adds it
-tests/          style/ in Node
+tests/          style/ and device/requests.ts in Node
 ```

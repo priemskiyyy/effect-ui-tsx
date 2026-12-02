@@ -5,7 +5,7 @@ import * as Cause from "effect/Cause"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
-import { device } from "./device.ts"
+import { device } from "./device/device.ts"
 import { makeNitroHost } from "./host/host.ts"
 import { Application, ViewController, Window } from "./nitro.ts"
 
@@ -15,10 +15,11 @@ import { Application, ViewController, Window } from "./nitro.ts"
 //
 // `register` gives NitroUI the app's root, and runs the Layer for each window NitroUI opens.
 
-/** The window an app was started in: its root view controller. */
-export class Surface extends Context.Service<Surface, { readonly controller: ViewController }>()(
-  "effect-ui-tsx-nitro/Surface",
-) {}
+/** The window an app was started in, and its root view controller. */
+export class Surface extends Context.Service<
+  Surface,
+  { readonly window: Window; readonly controller: ViewController }
+>()("effect-ui-nitro/Surface") {}
 
 type Props<P> = Component.PropsInput<P, never, never>
 
@@ -35,12 +36,15 @@ export const mount = <Name extends string, P, Model, Msg, Events, R, PE = never,
   props: Props<P> | Effect.Effect<Props<P>, PE, PR>,
 ) =>
   Layer.effectDiscard(
-    Surface.use(({ controller }) =>
+    Surface.use(({ window, controller }) =>
       Effect.flatMap(propsOf(props), (props) => {
         const made = makeNitroHost(controller)
         const services = Context.make(Renderer.Renderer, { host: made.host }).pipe(
           Context.add(Native.Host, made.operations),
-          Context.add(Native.Device, device(controller, made.easeLayouts)),
+          Context.add(
+            Native.Device,
+            device(controller, window.screen.displayScale, made.easeLayouts),
+          ),
         )
         return Effect.provideContext(Renderer.mount(component, props, made.root), services)
       }),
@@ -53,7 +57,7 @@ export function register<E>(app: Layer.Layer<never, E, Surface>): void {
     const controller = new ViewController()
     // The window first: the app may read what only a window knows, such as its appearance.
     const window = new Window(scene, controller)
-    const surface = Layer.succeedContext(Context.make(Surface, { controller }))
+    const surface = Layer.succeedContext(Context.make(Surface, { window, controller }))
     // An app that fails to start says why in NitroUI's error overlay.
     Effect.runFork(
       Layer.launch(Layer.provide(app, surface)).pipe(

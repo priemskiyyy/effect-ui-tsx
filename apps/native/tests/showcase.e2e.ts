@@ -59,9 +59,15 @@ test("the task list adds, ticks off and clears", async ({ app, device, screen })
   await expect(draft).toHaveValue("")
   await screen.getByTestId("task-3").tap()
   await expect(done).toHaveText("3 of 5")
+  // Clearing asks first, in the platform's alert: Keep keeps them, Clear clears them. Android's
+  // dialog shows its buttons in capitals.
   const clear = screen.getByTestId("tasks-clear")
   await screen.scrollUntilVisible(clear)
   await clear.tap()
+  await screen.getByRole("button", /^keep$/i).tap()
+  await expect(done).toHaveText("3 of 5")
+  await clear.tap()
+  await screen.getByRole("button", /^clear$/i).tap()
   await expect(done).toHaveText("0 of 2")
   await expect(screen.getByTestId("task-1")).toHaveCount(0)
 })
@@ -150,4 +156,12 @@ test("pulling the page down syncs, and Top scrolls back up", async ({ app, scree
   await top.tap()
   await expect(scheme).toBeVisible()
   await expect(top).toHaveCount(0)
+})
+
+test("Share opens the platform's share sheet", async ({ app, screen }) => {
+  await app.open()
+  const share = screen.getByTestId("share")
+  await screen.scrollUntilVisible(share, { timeout: 60_000 })
+  await share.tap()
+  await expect(screen.getByText("github.com", { exact: false }).first()).toBeVisible()
 })

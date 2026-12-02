@@ -22,6 +22,7 @@ import {
   type View,
 } from "nitro-ui-renderer/hybrids"
 import { HostKit, RichText } from "./native/index.ts"
+export type { HostKit }
 
 export {
   Application,
@@ -35,6 +36,10 @@ export {
 }
 export type {
   AccessibilityInfo,
+  AccessibilitySetting,
+  AlertInput,
+  AlertRequest,
+  AppStateName,
   Capitalize,
   ControlSize,
   IndicatorLook,
@@ -48,6 +53,7 @@ export type {
   RichTextAlign,
   ScrollEvent,
   ScrollPhase,
+  ShareRequest,
   SwitchLook,
   TextRun,
 } from "./native/index.ts"
@@ -129,6 +135,9 @@ export const makeImageView = (): ImageView => new (registered<new () => ImageVie
 export interface Appearance {
   getColorScheme(): "light" | "dark"
   setColorScheme(scheme: "light" | "dark" | "auto"): void
+  addOnColorSchemeChangedListener(listener: (scheme: "light" | "dark") => void): {
+    remove(): void
+  }
 }
 
 export const makeAppearance = (): Appearance =>

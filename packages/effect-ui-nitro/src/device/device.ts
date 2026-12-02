@@ -1,15 +1,20 @@
 import type { Device } from "@effect/ui-native/Native"
-import { dismissKeyboard, type ViewController } from "./nitro.ts"
+import { dismissKeyboard, makeAppearance, nitro, type ViewController } from "../nitro.ts"
+import { makeModules } from "./modules.ts"
 
 // The device the app runs on, as the kit's device APIs read it: its keyboard events, from
-// NitroUI's keyboard inset, and its dimensions, from the root view. With these the kit's
-// `Keyboard`, `Dimensions` and `KeyboardAvoidingView` work on NitroUI unchanged.
+// NitroUI's keyboard inset, its dimensions, from the root view and the screen, and React Native's
+// iOS modules, on HostKit (see modules.ts). With these the kit's `Keyboard`, `Dimensions`,
+// `KeyboardAvoidingView`, `Linking`, `Alert`, `Share`, `Vibration`, `AppState`, `Appearance` and
+// `AccessibilityInfo` work on NitroUI unchanged.
 
 // How long UIKit's keyboard takes to slide, in milliseconds.
 const keyboardDuration = 250
 
 export function device(
   controller: ViewController,
+  /** The screen's points to pixels. */
+  scale: number,
   /** Asks the host to animate its next layouts over `seconds`, as the keyboard moves. */
   easeLayouts: (seconds: number) => void,
 ): Device {
@@ -21,7 +26,7 @@ export function device(
   }
   const dimensions = () => {
     const { width, height } = controller.view.getFrame()
-    const size = { width, height, scale: 3, fontScale: 1 }
+    const size = { width, height, scale, fontScale: 1 }
     return { window: size, screen: size }
   }
   controller.addOnSizeChangedListener(() => emit("didUpdateDimensions", dimensions()))
@@ -36,6 +41,10 @@ export function device(
       easing: "keyboard",
     })
   })
+  const modules: Readonly<Record<string, object>> = {
+    ...makeModules(nitro().kit, makeAppearance(), emit),
+    DeviceInfo: { getConstants: () => ({ Dimensions: dimensions() }) },
+  }
   return {
     os: "ios",
     on(event, listener) {
@@ -46,12 +55,7 @@ export function device(
         set.delete(listener)
       }
     },
-    module(name) {
-      if (name === "DeviceInfo") {
-        return { getConstants: () => ({ Dimensions: dimensions() }) }
-      }
-      return undefined
-    },
+    module: (name) => modules[name],
     blur: dismissKeyboard,
     color: (color) => color,
   }

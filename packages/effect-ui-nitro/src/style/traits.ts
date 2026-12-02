@@ -76,6 +76,9 @@ const keyboards: Readonly<Record<string, KeyboardKind>> = {
   url: "url",
 }
 
+/** React Native's `keyboardType`, as the keyboard UIKit shows. */
+export const keyboardOf = (value: unknown): KeyboardKind => keyboards[String(value)] ?? "standard"
+
 const capitals: Readonly<Record<string, Capitalize>> = {
   none: "none",
   sentences: "sentences",
@@ -95,7 +98,7 @@ export function inputLookOf(style: Style, props: Style): InputLook {
     color: nativeColor(style["color"]) ?? 0x000000ff,
     align: align === "center" || align === "right" || align === "left" ? align : "auto",
     returnKey: returnKeys[String(props["returnKeyType"])] ?? "standard",
-    keyboard: keyboards[String(props["keyboardType"])] ?? "standard",
+    keyboard: keyboardOf(props["keyboardType"]),
     secure: props["secureTextEntry"] === true,
     autoCorrect: props["autoCorrect"] !== false,
     autoCapitalize: capitals[String(props["autoCapitalize"])] ?? "sentences",
