@@ -141,6 +141,9 @@ importers:
       nitro-core:
         specifier: 1.0.0-alpha.nightly.137.gd4793c40b8b8
         version: 1.0.0-alpha.nightly.137.gd4793c40b8b8
+      nitro-networking:
+        specifier: 0.2.1
+        version: 0.2.1
       nitro-ui-cli:
         specifier: 0.2.1
         version: 0.2.1(@oxc-project/types@0.160.0)(@types/node@26.6.11)(@types/react@19.3.3)(babel-plugin-react-compiler@1.0.0)(esbuild@0.28.2)(jiti@2.7.0)(oxc-parser@0.160.0)(terser@5.51.4)(yaml@2.9.1)

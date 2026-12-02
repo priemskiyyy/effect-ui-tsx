@@ -9,6 +9,7 @@ import { dirname, join } from "node:path"
 //   `<Pressable>` and `<SafeArea>` run unchanged, drawn by this app's host.
 // - `effect`, `@effect/ui` and `@effect/ui-native` resolve as effect-ui-tsx resolves them, from
 //   any package, so the bundle holds one copy of each, however pnpm linked the packages.
+// - `import.meta.env` (or `import.meta?.env`) becomes `undefined`, which Hermes can parse.
 
 const app = join(dirname(new URL(import.meta.url).pathname), "..")
 const kit = join(app, "src/kit/index.ts")
@@ -38,5 +39,15 @@ export const aliases = {
       return this.resolve(source, effectUiTsx, { ...options, skipSelf: true })
     }
     return null
+  },
+  // Hermes has no `import.meta`. Effect's ConfigProvider.fromEnv spreads `import.meta?.env`,
+  // which an app on the phone has none of. The replacement keeps each column where it was, so
+  // `map: null` keeps the source map.
+  transform: {
+    filter: { code: /import\.meta\??\.env/ },
+    handler: (code: string) => ({
+      code: code.replaceAll(/import\.meta\??\.env/g, (found) => "undefined".padEnd(found.length)),
+      map: null,
+    }),
   },
 }

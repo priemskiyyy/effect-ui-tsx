@@ -1,0 +1,2 @@
+# Xcode bundles the app from this folder: the same aliases as ../bunfig.toml.
+preload = ["../bundler/preload.ts"]
