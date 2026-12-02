@@ -16,13 +16,31 @@ type Answer<A> = (value: A) => void
 // React Native's modules count their listeners; these report to the device's listeners anyway.
 const emitter = { addListener: () => {}, removeListeners: () => {} }
 
+// HostKit has one app state listener and one accessibility listener for the app, so they are set
+// once and tell every window's device.
+const devices = new Set<(event: string, payload: unknown) => void>()
+const tell = (event: string, payload: unknown) => {
+  for (const emit of devices) {
+    emit(event, payload)
+  }
+}
+
+function listen(kit: HostKit, emit: (event: string, payload: unknown) => void): void {
+  if (devices.size === 0) {
+    kit.setAppStateListener((state) => tell("appStateDidChange", { app_state: state }))
+    kit.setAccessibilityListener((setting, enabled) =>
+      tell(accessibilityNames[setting][1], enabled),
+    )
+  }
+  devices.add(emit)
+}
+
 export function makeModules(
   kit: HostKit,
   appearance: Appearance,
   emit: (event: string, payload: unknown) => void,
 ): Readonly<Record<string, object>> {
-  kit.setAppStateListener((state) => emit("appStateDidChange", { app_state: state }))
-  kit.setAccessibilityListener((setting, enabled) => emit(accessibilityNames[setting][1], enabled))
+  listen(kit, emit)
   appearance.addOnColorSchemeChangedListener((colorScheme) =>
     emit("appearanceChanged", { colorScheme }),
   )

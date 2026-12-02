@@ -27,4 +27,5 @@ test("a color it can't read is none", () => {
   assert.equal(nativeColor("#12345"), undefined)
   assert.equal(nativeColor("hsl(0, 0%, 0%)"), undefined)
   assert.equal(nativeColor(undefined), undefined)
+  assert.equal(nativeColor("constructor"), undefined)
 })

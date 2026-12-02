@@ -12,7 +12,11 @@ const frame = 1 / 60
 /** The motion of one of the kit's transitions: `Animation.timing`, `spring` or `immediate`. */
 export function motionOf(transition: unknown): Motion {
   const config = (transition as { readonly config?: Record<string, unknown> } | undefined)?.config
-  if (config?.["type"] === "frames" && Array.isArray(config["frames"])) {
+  if (
+    config?.["type"] === "frames" &&
+    Array.isArray(config["frames"]) &&
+    config["frames"].length > 0
+  ) {
     // The kit samples the curve once a frame, after a frame of 0 for each frame of delay.
     const frames = config["frames"] as ReadonlyArray<number>
     const lead = frames.findIndex((value) => value !== 0)

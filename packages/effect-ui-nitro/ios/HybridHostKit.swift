@@ -14,15 +14,19 @@ final class HybridHostKit: HybridHostKitSpec {
     target.accessibilityHint = info.hint
     switch info.kind {
     case .inherit:
-      if let label = info.label { target.accessibilityLabel = label }
+      // As UIKit made it, if the host had made it one element before.
+      AccessibilityDefaults.restore(target)
+      target.accessibilityLabel = info.label
       return
     case .container:
+      AccessibilityDefaults.keep(target)
       target.isAccessibilityElement = false
       target.accessibilityLabel = info.label
       return
     case .element:
       break
     }
+    AccessibilityDefaults.keep(target)
     target.isAccessibilityElement = true
     // A label of its own, or what its texts say, as React Native reads an accessible view.
     target.accessibilityLabel = info.label ?? Self.text(in: target)
@@ -176,7 +180,7 @@ final class HybridHostKit: HybridHostKitSpec {
   func setScrollKeyboard(scroll: any HybridScrollViewSpec, taps: KeyboardTaps, avoid: Bool) throws {
     guard let target = scroll.view as? UIScrollView else { return }
     KeyboardTapCloser.of(target).taps = taps
-    KeyboardAvoider.of(target).isEnabled = avoid
+    KeyboardAvoider.of(target).setEnabled(avoid)
   }
 
   func setScrollListener(
@@ -187,6 +191,14 @@ final class HybridHostKit: HybridHostKitSpec {
     let relay = ScrollRelay.of(target)
     relay.phases = Set(phases)
     relay.listener = listener
+  }
+
+  func flashScrollIndicators(scroll: any HybridScrollViewSpec) throws {
+    (scroll.view as? UIScrollView)?.flashScrollIndicators()
+  }
+
+  func focusAccessibility(view: any HybridViewSpec) throws {
+    UIAccessibility.post(notification: .layoutChanged, argument: view.view)
   }
 
   func scrollTo(scroll: any HybridScrollViewSpec, x: Double, y: Double, animated: Bool) throws {
@@ -200,25 +212,31 @@ final class HybridHostKit: HybridHostKitSpec {
     target.setContentOffset(point, animated: animated)
   }
 
-  func setRefresh(
-    scroll: any HybridScrollViewSpec, look: RefreshLook?, listener: (any Callback<(), Void>)?
-  ) throws {
+  func setRefresh(scroll: any HybridScrollViewSpec, look: RefreshLook?) throws {
     guard let target = scroll.view as? UIScrollView else { return }
     guard let look else {
       RefreshRelay.detach(from: target)
       return
     }
-    RefreshRelay.of(target).apply(look, listener: listener)
+    RefreshRelay.of(target).apply(look)
   }
 
-  func setSwitch(
-    view: any HybridViewSpec, look: SwitchLook, listener: (any Callback<Bool, Void>)?
-  ) throws -> ControlSize {
-    let target: UIView = view.view
-    let relay = SwitchRelay.of(target)
-    relay.apply(look, listener: listener)
+  func setRefreshListener(scroll: any HybridScrollViewSpec, listener: (any Callback<(), Void>)?)
+    throws
+  {
+    guard let target = scroll.view as? UIScrollView else { return }
+    RefreshRelay.listen(on: target, listener)
+  }
+
+  func setSwitch(view: any HybridViewSpec, look: SwitchLook) throws -> ControlSize {
+    let relay = SwitchRelay.of(view.view)
+    relay.apply(look)
     let size = relay.control.intrinsicContentSize
     return ControlSize(width: size.width, height: size.height)
+  }
+
+  func setSwitchListener(view: any HybridViewSpec, listener: (any Callback<Bool, Void>)?) throws {
+    SwitchRelay.of(view.view).listener = listener
   }
 
   func setActivityIndicator(view: any HybridViewSpec, look: IndicatorLook) throws {
@@ -251,6 +269,34 @@ private var relayKey: UInt8 = 0
 private var gateKey: UInt8 = 0
 private var closerKey: UInt8 = 0
 private var avoiderKey: UInt8 = 0
+private var defaultsKey: UInt8 = 0
+
+/// What UIKit made a view to VoiceOver, kept the first time the host makes it more, so it can go
+/// back to it.
+final class AccessibilityDefaults: NSObject {
+  let isElement: Bool
+  let traits: UIAccessibilityTraits
+  let value: String?
+
+  private init(_ view: UIView) {
+    isElement = view.isAccessibilityElement
+    traits = view.accessibilityTraits
+    value = view.accessibilityValue
+  }
+
+  static func keep(_ view: UIView) {
+    _ = attached(to: view, key: &defaultsKey) { AccessibilityDefaults(view) }
+  }
+
+  static func restore(_ view: UIView) {
+    guard let kept = objc_getAssociatedObject(view, &defaultsKey) as? AccessibilityDefaults else {
+      return
+    }
+    view.isAccessibilityElement = kept.isElement
+    view.accessibilityTraits = kept.traits
+    view.accessibilityValue = kept.value
+  }
+}
 private var spinnerKey: UInt8 = 0
 
 /// Tells the host when an input gains or loses focus, and when its return key is pressed. A
@@ -382,7 +428,13 @@ final class KeyboardTapCloser: NSObject, UIGestureRecognizerDelegate {
 final class KeyboardAvoider: NSObject {
   private weak var scroll: UIScrollView?
   private var inset: CGFloat = 0
-  var isEnabled = false
+  private var isEnabled = false
+
+  /// Turned off, it gives back the room it made for the keyboard.
+  func setEnabled(_ enabled: Bool) {
+    isEnabled = enabled
+    if !enabled, inset != 0, let scroll { apply(0, in: scroll) }
+  }
 
   static func of(_ scroll: UIScrollView) -> KeyboardAvoider {
     attached(to: scroll, key: &avoiderKey) { KeyboardAvoider(scroll) }
@@ -402,7 +454,9 @@ final class KeyboardAvoider: NSObject {
   @objc private func changed(_ notification: Notification) {
     guard isEnabled, let scroll, let window = scroll.window else { return }
     let info = notification.userInfo ?? [:]
-    let end = (info[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
+    // The keyboard's frame is in the screen's coordinates, the scroll view's in its window's.
+    let screenEnd = (info[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
+    let end = window.convert(screenEnd, from: window.screen.coordinateSpace)
     let hiding = notification.name == UIResponder.keyboardWillHideNotification
     let frame = scroll.convert(scroll.bounds, to: window)
     let overlap = hiding ? 0 : max(0, frame.maxY - end.minY)

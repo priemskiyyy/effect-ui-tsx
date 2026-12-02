@@ -32,7 +32,9 @@ export interface Surface {
  */
 export function wire(node: NitroNode, surface: Surface): boolean {
   const view = node.view
-  const key = `${handles(node, pressEvents) ? "press" : ""}${handles(node, panEvents) ? "+pan" : ""}`
+  const pans = handles(node, panEvents)
+  const axis = pans ? panAxisOf(optionOf(node, "pan", "axis")) : undefined
+  const key = `${handles(node, pressEvents) ? "press" : ""}${pans ? `+pan:${axis}` : ""}`
   if (view === undefined || key === node.gestures) {
     return false
   }
@@ -43,8 +45,8 @@ export function wire(node: NitroNode, surface: Surface): boolean {
   ]
   view.setGestureRecognizers(recognizers.length === 0 ? undefined : recognizers)
   // A pan with an axis leaves a drag across it to the scroll view around it.
-  if (handles(node, panEvents)) {
-    nitro().kit.setPanAxis(view, panAxisOf(optionOf(node, "pan", "axis")))
+  if (axis !== undefined) {
+    nitro().kit.setPanAxis(view, axis)
   }
   return true
 }
@@ -93,6 +95,9 @@ function pressPayload(node: NitroNode) {
 function pressRecognizers(node: NitroNode, surface: Surface): Array<GestureRecognizer> {
   let timer: ReturnType<typeof setTimeout> | undefined
   let longPressed = false
+  // A hold that began has pressed by the time the finger lifts, so the tap that may also see the
+  // lift doesn't press again.
+  let held = false
   const begin = () => {
     longPressed = false
     setPressed(node, true, surface)
@@ -129,17 +134,26 @@ function pressRecognizers(node: NitroNode, surface: Surface): Array<GestureRecog
   hold.onLongPress = (recognizer) => {
     const state = recognizer.state
     if (state === GestureState.Began) {
+      held = true
       return begin()
     }
-    if (state === GestureState.Ended) {
-      return release(true, 0)
-    }
-    if (state === GestureState.Cancelled || state === GestureState.Failed) {
-      return release(false, 0)
+    if (
+      state === GestureState.Ended ||
+      state === GestureState.Cancelled ||
+      state === GestureState.Failed
+    ) {
+      // The lift's other recognizers run in the same turn, so the hold counts until it's over.
+      setTimeout(() => {
+        held = false
+      }, 0)
+      return release(state === GestureState.Ended, 0)
     }
   }
   const tap = makeTap()
   tap.onTap = () => {
+    if (held) {
+      return
+    }
     begin()
     release(true, tapFlash)
   }

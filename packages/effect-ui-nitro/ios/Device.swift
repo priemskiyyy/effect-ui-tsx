@@ -69,20 +69,23 @@ extension HybridHostKit {
       alert.addAction(action)
       if Double(index) == request.preferredIndex { alert.preferredAction = action }
     }
-    present(alert)
+    if !present(alert) { call(listener, (-1, [])) }
   }
 
   func share(request: ShareRequest, listener: any Callback<(Bool, String), Void>) throws {
     var items: [Any] = []
     if let message = request.message { items.append(message) }
     if let url = request.url.flatMap(URL.init(string:)) { items.append(url) }
+    // The subject, for mail, comes with the first item.
+    if let subject = request.subject, let first = items.first {
+      items[0] = SubjectedItem(first, subject: subject)
+    }
     let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
-    if let subject = request.subject { sheet.setValue(subject, forKey: "subject") }
     sheet.excludedActivityTypes = request.excluded.map(UIActivity.ActivityType.init(rawValue:))
     sheet.completionWithItemsHandler = { activity, completed, _, _ in
       call(listener, (completed, activity?.rawValue ?? ""))
     }
-    present(sheet)
+    if !present(sheet) { call(listener, (false, "")) }
   }
 
   func announce(text: String) throws {
@@ -110,20 +113,23 @@ func call<A>(_ listener: any Callback<A, Void>, _ arguments: A) {
 }
 
 /// Presents `controller` over whatever the app shows now: its key window's top controller. On iPad
-/// a share sheet is a popover, anchored at the bottom of the screen.
+/// a share sheet is a popover, anchored at the bottom of the screen. Returns whether there was a
+/// controller to present it over.
+@discardableResult
 func present(
   _ controller: UIViewController, animated: Bool = true, completion: (() -> Void)? = nil
-) {
+) -> Bool {
   let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
   let windows = scenes.flatMap(\.windows)
   var top = (windows.first { $0.isKeyWindow } ?? windows.first)?.rootViewController
   while let presented = top?.presentedViewController { top = presented }
-  guard let top else { return }
+  guard let top else { return false }
   if let popover = controller.popoverPresentationController {
     popover.sourceView = top.view
     popover.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.maxY, width: 0, height: 0)
   }
   top.present(controller, animated: animated, completion: completion)
+  return true
 }
 
 /// Tells the host as the app becomes active, inactive or goes to the background.
@@ -199,4 +205,26 @@ final class AccessibilityRelay: NSObject {
     else { return }
     call(listener, (setting, Self.value(of: setting)))
   }
+}
+
+/// A share item that gives the share sheet a subject, which mail uses, as UIKit asks an item
+/// source for one.
+final class SubjectedItem: NSObject, UIActivityItemSource {
+  private let item: Any
+  private let subject: String
+
+  init(_ item: Any, subject: String) {
+    self.item = item
+    self.subject = subject
+  }
+
+  func activityViewControllerPlaceholderItem(_: UIActivityViewController) -> Any { item }
+
+  func activityViewController(
+    _: UIActivityViewController, itemForActivityType _: UIActivity.ActivityType?
+  ) -> Any? { item }
+
+  func activityViewController(
+    _: UIActivityViewController, subjectForActivityType _: UIActivity.ActivityType?
+  ) -> String { subject }
 }

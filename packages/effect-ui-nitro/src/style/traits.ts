@@ -10,7 +10,7 @@ import type {
 } from "../nitro.ts"
 import { nativeColor } from "./color.ts"
 import { weightOf } from "./text.ts"
-import { optional, stringOf, type Style } from "./values.ts"
+import { entryOf, optional, stringOf, type Style } from "./values.ts"
 
 // React Native's props for what a view is to assistive technology and UI tests, for an input's
 // look and keyboard, and for a scroll's keyboard, as HostKit takes them.
@@ -52,7 +52,7 @@ export function accessibilityOf(
     kind: element ? "element" : accessible === false ? "container" : "inherit",
     disabled: state["disabled"] === true,
     selected: state["selected"] === true,
-    checked: checks[String(state["checked"])] ?? "none",
+    checked: entryOf(checks, state["checked"]) ?? "none",
     ...optional("identifier", stringOf(props["testID"])),
     ...optional("label", label ?? (element ? text() : undefined)),
     ...optional("hint", stringOf(props["accessibilityHint"])),
@@ -78,7 +78,7 @@ const keyboards: Readonly<Record<string, KeyboardKind>> = {
 }
 
 /** React Native's `keyboardType`, as the keyboard UIKit shows. */
-export const keyboardOf = (value: unknown): KeyboardKind => keyboards[String(value)] ?? "standard"
+export const keyboardOf = (value: unknown): KeyboardKind => entryOf(keyboards, value) ?? "standard"
 
 const capitals: Readonly<Record<string, Capitalize>> = {
   none: "none",
@@ -98,11 +98,11 @@ export function inputLookOf(style: Style, props: Style): InputLook {
     fontWeight: weightOf(style["fontWeight"]),
     color: nativeColor(style["color"]) ?? 0x000000ff,
     align: align === "center" || align === "right" || align === "left" ? align : "auto",
-    returnKey: returnKeys[String(props["returnKeyType"])] ?? "standard",
+    returnKey: entryOf(returnKeys, props["returnKeyType"]) ?? "standard",
     keyboard: keyboardOf(props["keyboardType"]),
     secure: props["secureTextEntry"] === true,
     autoCorrect: props["autoCorrect"] !== false,
-    autoCapitalize: capitals[String(props["autoCapitalize"])] ?? "sentences",
+    autoCapitalize: entryOf(capitals, props["autoCapitalize"]) ?? "sentences",
   }
   return {
     ...look,

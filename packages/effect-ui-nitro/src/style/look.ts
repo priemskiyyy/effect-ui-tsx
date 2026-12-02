@@ -1,6 +1,6 @@
 import { nativeColor } from "./color.ts"
 import { patternOf, type Pattern } from "./pattern.ts"
-import { numberOr, splitTopLevel, type Style } from "./values.ts"
+import { entryOf, numberOr, splitTopLevel, type Style } from "./values.ts"
 
 // How a view looks, from Effect UI's native styles: React Native's names, resolved into what
 // NitroUI's views take. A text's fonts and runs are read in text.ts, and its border, when drawn
@@ -151,8 +151,12 @@ export function gradientOf(value: unknown): Gradient | undefined {
     return undefined
   }
   const parts = splitTopLevel(match[1]!)
-  const head = parts[0]!.toLowerCase()
-  const angle = /^-?[\d.]+deg$/.test(head) ? Number.parseFloat(head) : sides[head]
+  const head = parts[0]?.toLowerCase()
+  // `linear-gradient()` names no colors, so it draws nothing.
+  if (head === undefined) {
+    return undefined
+  }
+  const angle = /^-?[\d.]+deg$/.test(head) ? Number.parseFloat(head) : entryOf(sides, head)
   const stops = (angle === undefined ? parts : parts.slice(1)).map((stop) => {
     const at = /\s(-?[\d.]+)%$/.exec(stop)
     return {
@@ -177,7 +181,7 @@ function processedGradient(value: unknown): Gradient | undefined {
   }
   const direction = gradient.direction
   const angle =
-    direction?.type === "angle" ? Number(direction.value) : sides[String(direction?.value)]
+    direction?.type === "angle" ? Number(direction.value) : entryOf(sides, direction?.value)
   const stops = gradient.colorStops.map(({ color, position }) => ({
     color,
     position:

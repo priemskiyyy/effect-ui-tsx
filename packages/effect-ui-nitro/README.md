@@ -28,14 +28,20 @@ preload = ["./node_modules/effect-ui-nitro/bundler/preload.ts"]
 Effect UI's native element set: views, scroll views, text with nested runs and fonts, and inputs.
 From the kit: `Pressable`, `Pan`, `SafeArea`, `Image` (a URL, or an image file the app imports),
 `Switch`, `ActivityIndicator`, `RefreshControl`, `Modal` (full screen, as a sheet, or over the app),
-`Animation.style`, `Animation.named` and
-`Animation.set` with `animationEnd`, the keyboard subscription and `Keyboard.Dismiss`, and the CSS
-background pattern. Scroll views report React Native's scroll events and `contentSizeChange`, and
-take `scrollTo` and `scrollToEnd`. `testID`s are accessibility identifiers, so UI tests find views
-as they do on Fabric.
+`Animation.style` (each key with its own transition), `Animation.named` and `Animation.set` with
+`animationEnd`, the keyboard subscription and `Keyboard.Dismiss`, and the CSS background pattern.
+Scroll views report React Native's scroll events and `contentSizeChange`, and take `scrollTo`,
+`scrollToEnd` and `flashScrollIndicators`. Inputs report `focus`, `blur`, `submit` and
+`endEditing`. `testID`s are accessibility identifiers, so UI tests find views as they do on Fabric,
+and `AccessibilityInfo.focus` moves VoiceOver to a view.
+
+Controlled values work as Effect UI's hosts promise: a switch the user toggles, a pull on a refresh
+control, or an edit to an input goes back to the Model's value once its message has run, if the
+Model didn't take it.
 
 The kit's device APIs work as on iOS's Fabric: `Keyboard`, `Dimensions`, `Linking`, `Alert`
-(alerts and prompts), `Share`, `Vibration`, `AppState`, `Appearance` and `AccessibilityInfo`.
+(alerts and prompts), `Share`, `Vibration`, `AppState`, `Appearance` and `AccessibilityInfo`, in
+every window NitroUI opens.
 
 Not yet: `Drawer`, `InputAccessory` and `StatusBar`, and Android. An element NitroUI has
 no view for is drawn as a plain view, with a warning.

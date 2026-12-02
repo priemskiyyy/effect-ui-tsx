@@ -12,6 +12,12 @@ export const numberOr = (value: unknown, fallback: number): number =>
 export const stringOf = (value: unknown): string | undefined =>
   typeof value === "string" && value !== "" ? value : undefined
 
+/** `table`'s own entry for `key`, never one every object inherits, such as `constructor`. */
+export const entryOf = <A>(table: Readonly<Record<string, A>>, key: unknown): A | undefined => {
+  const name = String(key)
+  return Object.prototype.hasOwnProperty.call(table, name) ? table[name] : undefined
+}
+
 /** A field a struct may leave out: `{ [key]: value }`, or nothing when `value` is undefined. */
 export const optional = <K extends string, A>(
   key: K,

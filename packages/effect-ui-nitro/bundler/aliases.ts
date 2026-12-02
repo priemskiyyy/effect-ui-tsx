@@ -1,4 +1,5 @@
 import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
 
 // What NitroUI's bundler needs to bundle an Effect UI app, as a rolldown plugin that it runs first
 // (see preload.ts):
@@ -11,7 +12,8 @@ import { dirname, join } from "node:path"
 // - `import.meta.env` (or `import.meta?.env`) becomes `undefined`, which Hermes can parse.
 //   Effect's ConfigProvider.fromEnv reads it, and an app on the phone has none.
 
-const kit = join(dirname(new URL(import.meta.url).pathname), "..", "src", "kit")
+// A path, not a URL's: a folder named with a space stays as it is.
+const kit = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "kit")
 
 const resolved: Readonly<Record<string, string>> = {
   "@effect/ui-native/kit": join(kit, "index.ts"),

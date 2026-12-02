@@ -2,6 +2,8 @@
 // write them as React Native does: a hex string, rgb() or rgba(), a name, or a number in React
 // Native's processed form, 0xAARRGGBB.
 
+import { entryOf } from "./values.ts"
+
 const names: Readonly<Record<string, number>> = {
   transparent: 0x00000000,
   black: 0x000000ff,
@@ -71,5 +73,5 @@ export function nativeColor(value: unknown): number | undefined {
   if (text.startsWith("rgb")) {
     return rgb(text)
   }
-  return names[text.toLowerCase()]
+  return entryOf(names, text.toLowerCase())
 }

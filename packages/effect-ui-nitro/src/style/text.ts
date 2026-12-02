@@ -1,6 +1,6 @@
 import type { RichTextAlign, TextRun } from "../nitro.ts"
 import { nativeColor } from "./color.ts"
-import { equal, numberOr, type Style } from "./values.ts"
+import { entryOf, equal, numberOr, type Style } from "./values.ts"
 
 // A text element as HostKit's RichText draws it: the strings in it, and in the texts nested in
 // it, as runs that each have one look. A nested text takes its parent's look and changes what its
@@ -109,7 +109,7 @@ export function textContentOf(root: TextTree, style: Style, numberOfLines: unkno
   return {
     runs: runsOf(root, style),
     lineHeight: lineHeight > 0 ? lineHeight : 0,
-    align: aligns[String(style["textAlign"])] ?? "auto",
+    align: entryOf(aligns, style["textAlign"]) ?? "auto",
     numberOfLines: Math.max(0, Math.floor(numberOr(numberOfLines, 0))),
   }
 }

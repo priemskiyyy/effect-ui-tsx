@@ -1,6 +1,6 @@
 import type { AccessibilitySetting, AlertInput, AlertRequest, ShareRequest } from "../nitro.ts"
 import { keyboardOf } from "../style/traits.ts"
-import { oneOf, optional, stringOf, type Style } from "../style/values.ts"
+import { entryOf, oneOf, optional, stringOf, type Style } from "../style/values.ts"
 
 // What the kit asks React Native's modules for, read into HostKit's requests: an alert, a share,
 // and the accessibility settings by their React Native names.
@@ -24,7 +24,7 @@ export function alertRequestOf(args: Style): AlertRequest {
   const buttons = Array.isArray(args["buttons"]) ? (args["buttons"] as ReadonlyArray<unknown>) : []
   return {
     buttons: buttons.map((button) => String(Object.values(button as object)[0] ?? "")),
-    input: inputs[String(args["type"])] ?? "none",
+    input: entryOf(inputs, args["type"]) ?? "none",
     keyboard: keyboardOf(args["keyboardType"]),
     ...optional("title", stringOf(args["title"])),
     ...optional("message", stringOf(args["message"])),

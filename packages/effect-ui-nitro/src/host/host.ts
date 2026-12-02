@@ -12,8 +12,8 @@ import {
   ViewController,
 } from "../nitro.ts"
 import { switchLookOf } from "../style/controls.ts"
-import { rename, setAnimation } from "./animation.ts"
-import { makeCommits } from "./commit.ts"
+import { rename, setAnimation, stopMotion } from "./animation.ts"
+import { insetsChanged, makeCommits } from "./commit.ts"
 import { fire, isPressable } from "./events.ts"
 import { unwire, type Surface } from "./gestures.ts"
 import { isElement, link, NitroNode, unlink, type Element } from "./node.ts"
@@ -59,6 +59,28 @@ export function makeNitroHost(controller: ViewController): NitroHost {
     }
   }
 
+  // A toggle or a pull the Model didn't follow goes back to the Model's value, once its message has
+  // run: a switch's `value` and a refresh control's `refreshing` are the Model's, as an input's
+  // `value` is.
+  const putBack = (node: NitroNode) =>
+    setTimeout(() => {
+      if (!node.disposed) {
+        commits.repaint(node)
+        commits.commit()
+      }
+    }, 0)
+
+  // A pull on a scroll view's refresh control. The control shows its spinner at once.
+  const pulled = (scroll: NitroNode) => {
+    const control = scroll.refreshControl
+    if (control === undefined) {
+      return
+    }
+    scroll.painted.refresh.forget()
+    fire(control, "refresh", {})
+    putBack(scroll)
+  }
+
   // The views each element is made with. A text gets its view once it is placed, as only the
   // outermost text of a nested run draws one.
   const makers: { readonly [E in Element]: (node: NitroNode) => void } = {
@@ -74,6 +96,11 @@ export function makeNitroHost(controller: ViewController): NitroHost {
       insertView(scroll, content, undefined)
       node.view = scroll
       node.content = content
+      nitro().kit.setRefreshListener(scroll, () => pulled(node))
+      node.cleanups.push(
+        () => nitro().kit.setRefreshListener(scroll, undefined),
+        () => nitro().kit.setScrollListener(scroll, [], undefined),
+      )
     },
     text: () => {},
     input: (node) => {
@@ -82,9 +109,13 @@ export function makeNitroHost(controller: ViewController): NitroHost {
       const typed = input.addOnTextChangedListener((change) => edited(node, input, change.text))
       const resized = input.addOnLayoutInvalidatedListener(commits.requestLayout)
       // Focus, blur and the return key, which NitroUI's input doesn't report, from HostKit.
-      nitro().kit.setInputListener(input, (event) =>
-        fire(node, event, event === "submit" ? { value: input.text } : {}),
-      )
+      nitro().kit.setInputListener(input, (event) => {
+        // As on Fabric, editing ends with the text it ended with, just before the blur.
+        if (event === "blur") {
+          fire(node, "endEditing", { value: input.text })
+        }
+        fire(node, event, event === "submit" ? { value: input.text } : {})
+      })
       node.cleanups.push(
         () => typed.remove(),
         () => resized.remove(),
@@ -98,7 +129,14 @@ export function makeNitroHost(controller: ViewController): NitroHost {
     switch: (node) => {
       const view = Application.createView()
       node.view = view
-      node.control = nitro().kit.setSwitch(view, switchLookOf(node.initial), undefined)
+      node.control = nitro().kit.setSwitch(view, switchLookOf(node.initial))
+      nitro().kit.setSwitchListener(view, (on) => {
+        // The switch shows the toggle at once.
+        node.painted.switchLook.forget()
+        fire(node, "change", { checked: on })
+        putBack(node)
+      })
+      node.cleanups.push(() => nitro().kit.setSwitchListener(view, undefined))
     },
     activityIndicator: (node) => {
       node.view = Application.createView()
@@ -184,6 +222,7 @@ export function makeNitroHost(controller: ViewController): NitroHost {
     for (const each of node.subtree()) {
       each.disposed = true
       unwire(each)
+      stopMotion(each)
       for (const cleanup of each.cleanups.splice(0)) {
         cleanup()
       }
@@ -253,7 +292,11 @@ export function makeNitroHost(controller: ViewController): NitroHost {
       node.events = { handlers, dispatch, options }
       // A scroll view reports the scroll events its handlers ask for.
       commits.repaint(node)
-      commits.rewire(node)
+      // A text gets its view, and then its recognizers, once it is placed; a nested text and a
+      // refresh control have none.
+      if (node.view !== undefined) {
+        commits.rewire(node)
+      }
       commits.measure(node)
     },
     commit: commits.commit,
@@ -261,12 +304,7 @@ export function makeNitroHost(controller: ViewController): NitroHost {
 
   controller.addOnSizeChangedListener(commits.requestLayout)
   controller.addOnSafeAreaInsetsChangedListener(() => {
-    for (const node of root.subtree()) {
-      if (node.tag === "safeArea") {
-        commits.repaint(node)
-      }
-    }
-    commits.commit()
+    insetsChanged(root, commits)
   })
 
   // The kit hands back the nodes this host made, typed as Fabric's.
@@ -296,8 +334,20 @@ export function makeNitroHost(controller: ViewController): NitroHost {
       nitro().kit.scrollTo(scroll, horizontal ? end : 0, horizontal ? 0 : end, animated)
     },
     measure: (node) => own(node).view?.getFrameInWindow(),
-    command: () => {},
-    accessibilityEvent: () => {},
+    // The kit's one command: `flashScrollIndicators`, which UIKit has as it is.
+    command: (node, name) => {
+      const scroll = scrollOf(node)
+      if (name === "flashScrollIndicators" && scroll !== undefined) {
+        nitro().kit.flashScrollIndicators(scroll)
+      }
+    },
+    // The kit sends `focus`, to move VoiceOver to the view.
+    accessibilityEvent: (node, type) => {
+      const view = own(node).view
+      if (type === "focus" && view !== undefined) {
+        nitro().kit.focusAccessibility(view)
+      }
+    },
   }
 
   return { host, root, operations, easeLayouts: commits.easeLayouts }

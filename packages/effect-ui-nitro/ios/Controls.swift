@@ -56,8 +56,18 @@ final class ScrollRelay: NSObject, UIScrollViewDelegate {
 /// A scroll view's pull-to-refresh control. Its `refreshing` is the host's: a pull shows the
 /// spinner and tells the host, and the spinner stays until the host says it's done.
 final class RefreshRelay: NSObject {
-  let control = UIRefreshControl()
+  // Made when the scroll view first shows one: every scroll view hears pulls from the start.
+  private(set) lazy var control: UIRefreshControl = {
+    let control = UIRefreshControl()
+    control.addTarget(self, action: #selector(pulled), for: .valueChanged)
+    return control
+  }()
   private var listener: (any Callback<(), Void>)?
+
+  /// Sets who hears a pull, before or after the control is shown.
+  static func listen(on scroll: UIScrollView, _ listener: (any Callback<(), Void>)?) {
+    attached(to: scroll, key: &refreshKey) { RefreshRelay() }.listener = listener
+  }
 
   static func of(_ scroll: UIScrollView) -> RefreshRelay {
     let relay = attached(to: scroll, key: &refreshKey) { RefreshRelay() }
@@ -66,20 +76,14 @@ final class RefreshRelay: NSObject {
   }
 
   static func detach(from scroll: UIScrollView) {
-    guard let relay = objc_getAssociatedObject(scroll, &refreshKey) as? RefreshRelay else {
-      return
-    }
+    guard let relay = objc_getAssociatedObject(scroll, &refreshKey) as? RefreshRelay,
+      scroll.refreshControl === relay.control
+    else { return }
     relay.control.endRefreshing()
-    if scroll.refreshControl === relay.control { scroll.refreshControl = nil }
+    scroll.refreshControl = nil
   }
 
-  private override init() {
-    super.init()
-    control.addTarget(self, action: #selector(pulled), for: .valueChanged)
-  }
-
-  func apply(_ look: RefreshLook, listener: (any Callback<(), Void>)?) {
-    self.listener = listener
+  func apply(_ look: RefreshLook) {
     control.tintColor = look.tintColor.map(Typesetter.color)
     control.attributedTitle = look.title.map { title in
       NSAttributedString(
@@ -112,7 +116,7 @@ final class RefreshRelay: NSObject {
 /// for; the switch shows the host's state from the next `apply`.
 final class SwitchRelay: NSObject {
   let control = UISwitch()
-  private var listener: (any Callback<Bool, Void>)?
+  var listener: (any Callback<Bool, Void>)?
 
   static func of(_ view: UIView) -> SwitchRelay {
     attached(to: view, key: &switchKey) { SwitchRelay(view) }
@@ -128,8 +132,7 @@ final class SwitchRelay: NSObject {
     control.addTarget(self, action: #selector(toggled), for: .valueChanged)
   }
 
-  func apply(_ look: SwitchLook, listener: (any Callback<Bool, Void>)?) {
-    self.listener = listener
+  func apply(_ look: SwitchLook) {
     if control.isOn != look.on { control.setOn(look.on, animated: control.window != nil) }
     control.isEnabled = !look.disabled
     control.thumbTintColor = look.thumbColor.map(Typesetter.color)

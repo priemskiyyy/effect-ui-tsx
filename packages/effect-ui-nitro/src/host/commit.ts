@@ -34,6 +34,16 @@ export interface Commits {
   readonly easeLayouts: (seconds: number) => void
 }
 
+/** Repaints the safe areas under `root`, as the insets of the controller it's in change. */
+export function insetsChanged(root: NitroNode, commits: Commits): void {
+  for (const node of root.subtree()) {
+    if (node.tag === "safeArea") {
+      commits.repaint(node)
+    }
+  }
+  commits.commit()
+}
+
 // How long after the keyboard moves its layouts ease: the app follows it in a render or two.
 const easingWindow = 300
 

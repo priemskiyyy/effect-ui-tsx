@@ -24,14 +24,16 @@ extension HybridHostKit {
     let relay = attached(to: modal, key: &modalKey) { ModalRelay() }
     relay.closed = closed
     modal.presentationController?.delegate = relay
-    present(modal, animated: transition != ModalTransition.none) { call(shown, ()) }
+    // With nothing to present over, the modal is as good as closed.
+    if !present(modal, animated: transition != ModalTransition.none, completion: { call(shown, ()) }) {
+      call(closed, ())
+    }
   }
 
   func dismissModal(controller: any HybridViewControllerSpec, transition: ModalTransition) throws {
-    guard let modal = (controller as? HybridViewController)?.viewController,
-      modal.presentingViewController != nil
-    else { return }
+    guard let modal = (controller as? HybridViewController)?.viewController else { return }
     (objc_getAssociatedObject(modal, &modalKey) as? ModalRelay)?.closed = nil
+    guard modal.presentingViewController != nil else { return }
     modal.dismiss(animated: transition != ModalTransition.none)
   }
 

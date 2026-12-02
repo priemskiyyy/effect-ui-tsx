@@ -62,6 +62,9 @@ test("CSS linear gradients, by angle or side, with optional stops", () => {
     { x: 0.5, y: 0 },
   )
   assert.equal(gradientOf("radial-gradient(#000, #fff)"), undefined)
+  // One with no colors draws nothing, and doesn't stop the rest of the look.
+  assert.equal(gradientOf("linear-gradient()"), undefined)
+  assert.equal(lookOf({ backgroundImage: "linear-gradient()", opacity: 0.5 }).opacity, 0.5)
 })
 
 test("the gradient Css.backgroundImage makes on Fabric reads the same", () => {
@@ -94,6 +97,8 @@ test("the kit's transitions become NitroUI's animations", () => {
   const timing = motionOf({ config: { type: "frames", frames } })
   assert.equal(timing._tag, "Timing")
   assert.ok(timing._tag === "Timing" && Math.abs(timing.delay - 0.1) < 0.02)
+  // A curve with no frames has nothing to animate.
+  assert.deepEqual(motionOf({ config: { type: "frames", frames: [] } }), { _tag: "Immediate" })
   const spring = motionOf({ config: { type: "spring", stiffness: 230.2, damping: 22, mass: 1 } })
   assert.ok(spring._tag === "Spring" && spring.dampingRatio > 0.7 && spring.dampingRatio < 0.75)
 })

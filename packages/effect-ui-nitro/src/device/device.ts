@@ -18,7 +18,7 @@ export function device(
   /** Asks the host to animate its next layouts over `seconds`, as the keyboard moves. */
   easeLayouts: (seconds: number) => void,
 ): Device {
-  const listeners = new Map<string, Set<(payload: any) => void>>()
+  const listeners = new Map<string, Set<Parameters<Device["on"]>[1]>>()
   const emit = (event: string, payload: unknown) => {
     for (const listener of listeners.get(event) ?? []) {
       listener(payload)

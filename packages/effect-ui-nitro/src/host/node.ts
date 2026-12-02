@@ -1,3 +1,4 @@
+import type * as Renderer from "@effect/ui/Renderer"
 import type { Animator, ControlSize, EdgeInsets, View, ViewController } from "../nitro.ts"
 import type { Layout } from "../style/layout.ts"
 import { Painted } from "./painted.ts"
@@ -32,7 +33,7 @@ export const isElement = (tag: string): tag is Element => elements.includes(tag 
 /** An element's handlers, as the renderer's `setEvents` hands them over. */
 export interface Events {
   readonly handlers: Readonly<Record<string, unknown>>
-  readonly dispatch: (event: string, handler: any, payload: unknown) => boolean
+  readonly dispatch: Renderer.Dispatch
   readonly options: Readonly<Record<string, object>>
 }
 
@@ -51,8 +52,8 @@ export interface Motion {
   readonly shown: Record<string, unknown>
   /** What the last render or transition aimed each key at. */
   readonly targets: Record<string, unknown>
-  /** The animation running on its views, stopped where it is when another takes over. */
-  animator: Animator | undefined
+  /** The animations running on its views, one for each transition, stopped where they are when others take over. */
+  readonly animators: Array<Animator>
   /** Counts its animations, so only the latest reports `animationEnd`. */
   runs: number
 }

@@ -1,6 +1,6 @@
 import { nitro, type ModalStyle, type ModalTransition } from "../nitro.ts"
 import { oneOf, type Style } from "../style/values.ts"
-import type { Commits } from "./commit.ts"
+import { insetsChanged, type Commits } from "./commit.ts"
 import { fire } from "./events.ts"
 import type { NitroNode } from "./node.ts"
 import { insertView } from "./views.ts"
@@ -43,20 +43,18 @@ export function openModal(node: NitroNode, commits: Commits): void {
   insertView(controller.view, view, undefined)
   commits.addRoot(controller.view)
   const resized = controller.addOnSizeChangedListener(commits.requestLayout)
-  const moved = controller.addOnSafeAreaInsetsChangedListener(() => {
-    for (const each of node.subtree()) {
-      if (each.tag === "safeArea") {
-        commits.repaint(each)
-      }
-    }
-    commits.commit()
-  })
+  const moved = controller.addOnSafeAreaInsetsChangedListener(() => insetsChanged(node, commits))
+  // UIKit drops a dismiss that comes while it is still presenting, so one that comes then waits.
+  let presenting = false
+  const dismiss = () => nitro().kit.dismissModal(controller, presentationOf(node.props).transition)
   node.cleanups.push(
     () => resized.remove(),
     () => moved.remove(),
     () => {
       commits.removeRoot(controller.view)
-      nitro().kit.dismissModal(controller, presentationOf(node.props).transition)
+      if (!presenting) {
+        dismiss()
+      }
     },
   )
   commits.afterCommit(() => {
@@ -64,14 +62,24 @@ export function openModal(node: NitroNode, commits: Commits): void {
       return
     }
     const { style, transition, transparent, swipeable } = presentationOf(node.props)
+    presenting = true
     nitro().kit.presentModal(
       controller,
       style,
       transition,
       transparent,
       swipeable,
-      () => fire(node, "show", {}),
-      () => fire(node, "requestClose", {}),
+      () => {
+        presenting = false
+        if (node.disposed) {
+          return dismiss()
+        }
+        fire(node, "show", {})
+      },
+      () => {
+        presenting = false
+        fire(node, "requestClose", {})
+      },
     )
   })
 }

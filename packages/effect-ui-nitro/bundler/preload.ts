@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import { plugin } from "bun"
 
 // NitroUI's bundler takes no plugins from an app, so this file adds aliases.ts to its plugins as
@@ -9,7 +10,7 @@ import { plugin } from "bun"
 //
 // If NitroUI changes the lines this looks for, it fails loudly rather than bundle without them.
 
-const aliases = new URL("./aliases.ts", import.meta.url).pathname
+const aliases = fileURLToPath(new URL("./aliases.ts", import.meta.url))
 
 const anchors: ReadonlyArray<readonly [file: string, anchor: string, replacement: string]> = [
   ["/src/dev.ts", "plugins: [clientRuntime,", "plugins: [__aliases, clientRuntime,"],

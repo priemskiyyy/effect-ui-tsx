@@ -3,7 +3,15 @@ import { test } from "node:test"
 import { Last } from "../src/host/painted.ts"
 import { inRow, layoutOf, padded } from "../src/style/layout.ts"
 import { lookOf } from "../src/style/look.ts"
-import { equal, flatten, numberOr, oneOf, splitTopLevel, stringOf } from "../src/style/values.ts"
+import {
+  entryOf,
+  equal,
+  flatten,
+  numberOr,
+  oneOf,
+  splitTopLevel,
+  stringOf,
+} from "../src/style/values.ts"
 
 test("values are read with their fallbacks", () => {
   assert.equal(numberOr(4, 0), 4)
@@ -74,4 +82,21 @@ test("a safe area pads its layout by the insets, and a row lays out sideways", (
     [8, 8, 55, 42],
   )
   assert.equal(inRow(layoutOf({})).flexDirection, "row")
+  // A percentage can't take points, so the inset is that side's padding.
+  const percent = padded(layoutOf({ paddingTop: "10%", paddingBottom: "5%" }), {
+    top: 47,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  })
+  assert.deepEqual(percent.padding[2], { value: 47, percent: false })
+  assert.deepEqual(percent.padding[3], { value: 5, percent: true })
+})
+
+test("a table is read by its own entries, never by names every object has", () => {
+  const sides = { left: 1, right: 2 }
+  assert.equal(entryOf(sides, "left"), 1)
+  assert.equal(entryOf(sides, "constructor"), undefined)
+  assert.equal(entryOf(sides, "__proto__"), undefined)
+  assert.equal(entryOf(sides, undefined), undefined)
 })

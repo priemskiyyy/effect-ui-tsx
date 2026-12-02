@@ -164,7 +164,14 @@ export function padded(
   },
 ): Layout {
   const [left, right, top, bottom] = layout.padding
-  const pad = (side: Length, inset: number): Length => ({ ...side, value: side.value + inset })
+  // Points add to points. A percentage can't take points, so on a side with an inset the inset is
+  // its padding: the content stays clear of the notch, which is what a safe area is for.
+  const pad = (side: Length, inset: number): Length => {
+    if (!side.percent) {
+      return { ...side, value: side.value + inset }
+    }
+    return inset === 0 ? side : { value: inset, percent: false }
+  }
   return {
     ...layout,
     padding: [

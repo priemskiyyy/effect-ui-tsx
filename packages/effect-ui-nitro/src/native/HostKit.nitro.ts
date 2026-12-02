@@ -198,24 +198,21 @@ export declare class HostKit extends HybridObject {
   ): void
   /** Scrolls the content to `x`, `y`, kept within what the scroll view can show. */
   scrollTo(scroll: ScrollView, x: number, y: number, animated: boolean): void
+  /** Shows the scroll view's indicators for a moment, as UIKit does when a list first appears. */
+  flashScrollIndicators(scroll: ScrollView): void
+  /** Moves VoiceOver to the view. */
+  focusAccessibility(view: View): void
+  /** Gives the scroll view a pull-to-refresh control, or takes it away when `look` is undefined. */
+  setRefresh(scroll: ScrollView, look: RefreshLook | undefined): void
+  /** Calls `listener` when the user pulls the scroll view's refresh control; undefined stops. */
+  setRefreshListener(scroll: ScrollView, listener: (() => void) | undefined): void
   /**
-   * Gives the scroll view a pull-to-refresh control that calls `listener` when pulled, or takes
-   * it away when `look` is undefined.
+   * Draws a UIKit switch, centered in the view, showing `look.on` until the next call. Returns the
+   * switch's own size.
    */
-  setRefresh(
-    scroll: ScrollView,
-    look: RefreshLook | undefined,
-    listener: (() => void) | undefined,
-  ): void
-  /**
-   * Draws a UIKit switch, centered in the view, that calls `listener` with the state the user
-   * asked for. The switch shows `look.on` until the next call. Returns the switch's own size.
-   */
-  setSwitch(
-    view: View,
-    look: SwitchLook,
-    listener: ((on: boolean) => void) | undefined,
-  ): ControlSize
+  setSwitch(view: View, look: SwitchLook): ControlSize
+  /** Calls `listener` with the state the user toggles the view's switch to; undefined stops. */
+  setSwitchListener(view: View, listener: ((on: boolean) => void) | undefined): void
   /** Draws a UIKit spinner, centered in the view. */
   setActivityIndicator(view: View, look: IndicatorLook): void
 
@@ -232,17 +229,19 @@ export declare class HostKit extends HybridObject {
   setAppStateListener(listener: ((state: AppStateName) => void) | undefined): void
   /**
    * Shows an alert over the app, and calls `listener` once with the index of the button pressed
-   * and its fields' text.
+   * and its fields' text, or with -1 if there was nothing to show it over.
    */
   showAlert(request: AlertRequest, listener: (index: number, values: string[]) => void): void
   /**
    * Shows the share sheet, and calls `listener` once it closes: whether something was shared, and
-   * the activity that shared it, or an empty string.
+   * the activity that shared it, or an empty string. It calls it at once, not shared, if there was
+   * nothing to show the sheet over.
    */
   share(request: ShareRequest, listener: (completed: boolean, activity: string) => void): void
   /**
    * Presents `controller` over what the app shows, calling `shown` once it is on screen. A sheet
-   * the user may swipe away calls `closed` when they do.
+   * the user may swipe away calls `closed` when they do, and so does a modal there was nothing to
+   * present over.
    */
   presentModal(
     controller: ViewController,

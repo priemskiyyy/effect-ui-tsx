@@ -46,7 +46,8 @@ export function styleOf(node: NitroNode): Style {
 /** Sets `node`'s views from its style. */
 export function paint(node: NitroNode): void {
   const view = node.view
-  if (view !== undefined && isElement(node.tag)) {
+  // A press or an animation may end after the node has left the tree.
+  if (view !== undefined && !node.disposed && isElement(node.tag)) {
     paintElement(node.tag, node, view)
   }
 }
@@ -318,8 +319,7 @@ function paintScroll(node: NitroNode, scroll: ScrollView): void {
   const control = node.refreshControl
   node.painted.refresh.set(
     control === undefined ? undefined : refreshLookOf(control.props),
-    (look) =>
-      nitro().kit.setRefresh(scroll, look, look === undefined ? undefined : () => pulled(node)),
+    (look) => nitro().kit.setRefresh(scroll, look),
   )
   const content = node.content
   if (content !== undefined) {
@@ -327,25 +327,9 @@ function paintScroll(node: NitroNode, scroll: ScrollView): void {
   }
 }
 
-// A pull shows the spinner on its own. The control's `refreshing` is the Model's, so the next
-// paint sets it again, whatever the Model makes of the pull.
-function pulled(scroll: NitroNode): void {
-  const control = scroll.refreshControl
-  if (control === undefined) {
-    return
-  }
-  scroll.painted.refresh.forget()
-  fire(control, "refresh", {})
-}
-
 function paintSwitch(node: NitroNode, view: ContainerView): void {
   node.painted.switchLook.set(switchLookOf(node.props), (look) => {
-    node.control = nitro().kit.setSwitch(view, look, (on) => {
-      // The switch shows the toggle at once. Its `value` is the Model's, so the next paint sets
-      // it again, whatever the Model makes of the toggle.
-      node.painted.switchLook.forget()
-      fire(node, "change", { checked: on })
-    })
+    node.control = nitro().kit.setSwitch(view, look)
   })
 }
 
