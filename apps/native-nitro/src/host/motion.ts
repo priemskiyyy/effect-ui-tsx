@@ -31,3 +31,19 @@ export function motionOf(transition: unknown): Motion {
   }
   return { _tag: "Immediate" }
 }
+
+/**
+ * A transform list with `next`'s numbers in place of `current`'s, item by item, as the kit
+ * updates a transform's leaves by position.
+ */
+export function mergeTransform(current: unknown, next: unknown): unknown {
+  if (!Array.isArray(next)) {
+    return current
+  }
+  if (!Array.isArray(current)) {
+    return next
+  }
+  return current.map((item: object, index) =>
+    index < next.length ? { ...item, ...(next[index] as object) } : item,
+  )
+}

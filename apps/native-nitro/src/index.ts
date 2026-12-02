@@ -4,7 +4,7 @@
 import "nitro-ui-runtime"
 import "nitro-networking/installNetworkingGlobals"
 import { Effect, Layer } from "effect"
-import { App, ApplyScheme } from "native-example"
+import { App, ApplyScheme, monoFor } from "native-example"
 import * as NitroApp from "./host/app.ts"
 import { makeAppearance } from "./host/nitro.ts"
 
@@ -17,6 +17,7 @@ const applyScheme = ApplyScheme.toLayer(({ scheme }) =>
 const props = Effect.sync(() => ({
   engine: "NitroUI · no React",
   initialDark: makeAppearance().getColorScheme() === "dark",
+  mono: monoFor("ios"),
 }))
 
 NitroApp.register(NitroApp.mount(App, props).pipe(Layer.provide(applyScheme)))
