@@ -16,7 +16,8 @@ src/
   features/     one folder per feature: model, controller, view, and an index that assembles them
   sections/     the page's parts that hold no state: header, hero, features, footer
   ui/           the landing page's design: theme, elevations, windows, buttons, the code window
-tests/          e2e tests that drive the app on the simulator by its testIDs
+tests/          the same app in Node on Effect UI's test host, and e2e tests that drive it on a
+                simulator or an emulator by its testIDs
 ```
 
 ## Running it
@@ -24,11 +25,15 @@ tests/          e2e tests that drive the app on the simulator by its testIDs
 Build and install the development app once, then start Metro:
 
 ```sh
-pnpm ios      # builds the app and installs it on the simulator
+pnpm ios      # builds the app and installs it on the iOS simulator
+pnpm android  # or on the running Android emulator
 pnpm start    # Metro, for the installed app
 ```
 
-`pnpm test:ios` runs the e2e tests on the iPhone 17 Pro simulator. It reuses a running Metro.
+`pnpm test:ios` runs the e2e tests on the iPhone 17 Pro simulator, and `pnpm test:android` on the
+running Android emulator. Both reuse a running Metro. Two tests run on iOS only for now: the
+emulator's hardware keyboard keeps its soft keyboard down, and Effect UI's `Pan` does not yet take
+a drag inside a scroll view on Android. The root's `pnpm test` runs [the Node test](tests/showcase.test.ts).
 
 ## Devtools
 

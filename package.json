@@ -14,7 +14,7 @@
     "lint": "pnpm build && oxlint --deny-warnings . && eslint .",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "test": "pnpm generate && c8 node --import ./tests/native-loader.ts --test tests/*.test.ts",
+    "test": "pnpm generate && c8 node --import ./tests/native-loader.ts --test tests/*.test.ts apps/native/tests/*.test.ts",
     "check": "pnpm typecheck && pnpm format:check && pnpm lint && pnpm test",
     "build:app": "pnpm build && pnpm --filter tasks-example build",
     "package:vscode": "pnpm build && node scripts/vscode-extension/package.ts",

@@ -2,6 +2,29 @@ import { expect, test } from "e2e"
 
 // The showcase on the simulator, found by the testIDs its TSX gives its views.
 
+// First, before any other test types: once the simulator has seen typed keys, it can keep its
+// keyboard down. iOS only: the Android emulator's hardware keyboard keeps the soft keyboard down.
+test(
+  "the keyboard reports its height, and Done hides it",
+  { platforms: ["ios"] },
+  async ({ app, device, screen }) => {
+    await app.open()
+    const height = screen.getByTestId("keyboard-height")
+    const done = screen.getByTestId("keyboard-done")
+    // To the section after the demo, so the field is well inside the screen, clear of its edge.
+    await screen.scrollUntilVisible(screen.getByTestId("why"), { timeout: 60_000 })
+    await expect(height).toHaveText("0")
+    // Typing brings the keyboard up even once the simulator has seen typed keys, which a plain tap
+    // after another test's typing does not.
+    await screen.getByTestId("keyboard-field").fill("Hello")
+    await expect(height).not.toHaveText("0")
+    await expect.poll(() => device.isKeyboardShown()).toBe(true)
+    await done.tap()
+    await expect(height).toHaveText("0")
+    await expect.poll(() => device.isKeyboardShown()).toBe(false)
+  },
+)
+
 test("the counter counts and restarts", async ({ app, screen }) => {
   await app.open()
   // The first launch waits for Metro to bundle the app.
@@ -31,41 +54,52 @@ test("the task list adds, ticks off and clears", async ({ app, device, screen })
   await expect(draft).toHaveValue("")
   await screen.getByTestId("task-3").tap()
   await expect(done).toHaveText("3 of 5")
-  await screen.getByTestId("tasks-clear").tap()
+  const clear = screen.getByTestId("tasks-clear")
+  await screen.scrollUntilVisible(clear)
+  await clear.tap()
   await expect(done).toHaveText("0 of 2")
   await expect(screen.getByTestId("task-1")).toHaveCount(0)
 })
 
-test("the header switches the scheme", async ({ app, screen }) => {
+test("the header switches the scheme, and back", async ({ app, screen }) => {
   await app.open()
+  // The app starts in the scheme the device is in, whichever that is.
   const scheme = screen.getByTestId("scheme")
-  await expect(scheme).toHaveAccessibleName("Use the dark scheme", { timeout: 60_000 })
+  await expect(scheme).toHaveAccessibleName(/^Use the (dark|light) scheme$/, { timeout: 60_000 })
+  const first = await scheme.getAttribute("label")
+  const other = first === "Use the dark scheme" ? "Use the light scheme" : "Use the dark scheme"
   await scheme.tap()
-  await expect(scheme).toHaveAccessibleName("Use the light scheme")
+  await expect(scheme).toHaveAccessibleName(other)
   await scheme.tap()
-  await expect(scheme).toHaveAccessibleName("Use the dark scheme")
+  await expect(scheme).toHaveAccessibleName(first!)
 })
 
-test("a card swiped right ships, one swiped left waits", async ({ app, screen }) => {
-  await app.open()
-  const sorted = screen.getByTestId("sorted")
-  await screen.scrollUntilVisible(sorted, { timeout: 60_000 })
-  await expect(sorted).toHaveText("0 shipped · 0 later")
-  // A drag across the card, slow enough to be a pan and far enough to sort it.
-  const drag = async (by: number) => {
-    const card = (await screen.getByTestId("card").boundingBox())!
-    const y = card.y + card.height / 2
-    const x = card.x + card.width / 2
-    await screen.swipe({ from: { x, y }, to: { x: x + by, y }, duration: 400 })
-  }
-  await drag(170)
-  await expect(sorted).toHaveText("1 shipped · 0 later")
-  await drag(-170)
-  await expect(sorted).toHaveText("1 shipped · 1 later")
-  // A short drag springs back and sorts nothing.
-  await drag(40)
-  await expect(sorted).toHaveText("1 shipped · 1 later")
-})
+// iOS only for now: on Android, Effect UI's Pan does not take a drag inside a scroll view yet.
+test(
+  "a card swiped right ships, one swiped left waits",
+  { platforms: ["ios"] },
+  async ({ app, screen }) => {
+    await app.open()
+    const sorted = screen.getByTestId("sorted")
+    await screen.scrollUntilVisible(sorted, { timeout: 60_000 })
+    await expect(sorted).toHaveText("0 shipped · 0 later")
+    // A drag across the card, slow enough to be a pan. Its length is a share of the card's width, as
+    // a device measures in its own pixels: far enough to sort it, or too short to.
+    const drag = async (share: number) => {
+      const card = (await screen.getByTestId("card").boundingBox())!
+      const y = card.y + card.height / 2
+      const x = card.x + card.width / 2
+      await screen.swipe({ from: { x, y }, to: { x: x + card.width * share, y }, duration: 400 })
+    }
+    await drag(0.6)
+    await expect(sorted).toHaveText("1 shipped · 0 later")
+    await drag(-0.6)
+    await expect(sorted).toHaveText("1 shipped · 1 later")
+    // A short drag springs back and sorts nothing.
+    await drag(0.12)
+    await expect(sorted).toHaveText("1 shipped · 1 later")
+  },
+)
 
 test("the animations play and play back", async ({ app, screen }) => {
   await app.open()
@@ -76,22 +110,4 @@ test("the animations play and play back", async ({ app, screen }) => {
   await expect(play).toHaveAccessibleName("Play it back")
   await play.tap()
   await expect(play).toHaveAccessibleName("Play")
-})
-
-test("the keyboard reports its height, and Done hides it", async ({ app, device, screen }) => {
-  await app.open()
-  const height = screen.getByTestId("keyboard-height")
-  const done = screen.getByTestId("keyboard-done")
-  await screen.scrollUntilVisible(done, { timeout: 60_000 })
-  await expect(height).toHaveText("0")
-  // Typing brings the keyboard up even once the simulator has seen typed keys, which a plain tap
-  // after another test's typing does not.
-  await screen.getByTestId("keyboard-field").fill("Hello")
-  await expect(height).not.toHaveText("0")
-  await expect.poll(() => device.isKeyboardShown()).toBe(true)
-  // iOS scrolled the field above the keyboard, which e2e reads only after a scroll of its own.
-  await screen.scrollUntilVisible(done)
-  await done.tap()
-  await expect(height).toHaveText("0")
-  await expect.poll(() => device.isKeyboardShown()).toBe(false)
 })

@@ -33,6 +33,9 @@ const AppView: View<typeof appController> = ({ state, props, action }) => {
         <scroll
           testID="page"
           keyboardShouldPersistTaps="handled"
+          // Fabric's own scroll view makes room for the keyboard and lifts the focused field above
+          // it, on the keyboard's curve. Effect UI has no prop for it yet, so it is set by name.
+          apply={(scroll) => scroll.prop("automaticallyAdjustKeyboardInsets", true)}
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 56, gap: 36 }}
         >
           <Header p={p} dark={state.dark} toggle={() => action.toggleScheme()} />
