@@ -73,6 +73,9 @@ export interface BorderView {
 }
 
 export class NitroNode {
+  readonly tag: Tag
+  /** Props fixed when it was made, such as an input's `multiline`. */
+  readonly initial: Readonly<Record<string, unknown>>
   parent: NitroNode | undefined
   first: NitroNode | undefined
   last: NitroNode | undefined
@@ -113,11 +116,10 @@ export class NitroNode {
   /** The view controller a root, or a modal, lays its content out in. */
   controller: ViewController | undefined
 
-  constructor(
-    readonly tag: Tag,
-    /** Props fixed when it was made, such as an input's `multiline`. */
-    readonly initial: Readonly<Record<string, unknown>> = {},
-  ) {}
+  constructor(tag: Tag, initial: Readonly<Record<string, unknown>> = {}) {
+    this.tag = tag
+    this.initial = initial
+  }
 
   /** Where its children's views go: a scroll's content view, else its own view. */
   get container(): View | undefined {

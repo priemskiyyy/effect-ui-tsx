@@ -14,14 +14,15 @@
     "lint": "pnpm build && oxlint --deny-warnings . && eslint .",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "test": "pnpm generate && c8 node --import ./tests/native-loader.ts --test tests/*.test.ts apps/native/tests/*.test.ts packages/effect-ui-nitro/tests/*.test.ts",
+    "test": "pnpm generate && c8 node --import ./tests/native-loader.ts --test tests/*.test.ts apps/native/tests/*.test.ts && pnpm test:nitro",
     "check": "pnpm typecheck && pnpm format:check && pnpm lint && pnpm test",
     "build:app": "pnpm build && pnpm --filter tasks-example build",
     "package:vscode": "pnpm build && node scripts/vscode-extension/package.ts",
     "stress:check": "pnpm build && node scripts/stress-check.ts",
     "verify:release": "node scripts/verify-release.ts",
     "dev:app": "pnpm build && pnpm --filter tasks-example dev",
-    "dev:react": "pnpm build && pnpm --filter react-host-example dev"
+    "dev:react": "pnpm build && pnpm --filter react-host-example dev",
+    "test:nitro": "c8 --config packages/effect-ui-nitro/.c8rc.json node --import ./tests/native-loader.ts --test packages/effect-ui-nitro/tests/*.test.ts"
   },
   "devDependencies": {
     "@effect/platform-node": "4.1.7",
