@@ -15,7 +15,8 @@
     "prebuild": "expo prebuild",
     "typecheck": "node ../../node_modules/typescript-check/bin/tsc --noEmit",
     "test:ios": "AGENT_DEVICE_STATE_DIR=.agent-device e2e run --target ios",
-    "devtools": "effect-ui-devtools"
+    "devtools": "effect-ui-devtools",
+    "test:android": "adb reverse tcp:8081 tcp:8081 && adb shell settings put secure show_ime_with_hard_keyboard 1 && AGENT_DEVICE_STATE_DIR=.agent-device e2e run --target android"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",

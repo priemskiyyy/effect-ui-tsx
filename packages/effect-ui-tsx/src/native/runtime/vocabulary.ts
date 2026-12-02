@@ -26,10 +26,15 @@ export type Style<K extends Tag> =
 type EventPayloads<K extends Tag> = {
   [E in keyof ByTag[K]["events"] & string as `on${Capitalize<E>}`]: ByTag[K]["events"][E]
 }
-/** An on… prop for each event of the tag. Another tag's event, or an unknown name, is rejected. */
-export type Events<K extends Tag, Msg> = {
-  [P in keyof EventPayloads<K>]?: Listener<EventPayloads<K>[P], Msg> | undefined
+// Each tag's on… props, worked out tag by tag. A generic tag then reads its own by index, which
+// TypeScript 6 resolves once it has inferred the tag. A mapped type whose keys depend on the tag
+// stays open during inference, so TypeScript 6 cannot tell that it has no `apply`, and leaves the
+// parameters of an `apply` callback untyped.
+type EventsByTag<Msg> = {
+  [T in Tag]: { [P in keyof EventPayloads<T>]?: Listener<EventPayloads<T>[P], Msg> | undefined }
 }
+/** An on… prop for each event of the tag. Another tag's event, or an unknown name, is rejected. */
+export type Events<K extends Tag, Msg> = EventsByTag<Msg>[K]
 
 // What Effect UI sets through a builder method rather than as a native prop.
 type BuilderProps<K extends Tag, Msg> = {

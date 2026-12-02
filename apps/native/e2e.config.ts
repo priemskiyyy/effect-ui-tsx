@@ -29,6 +29,28 @@ export default {
         readyUrl: "http://localhost:8081/status",
       },
     },
+    {
+      name: "android",
+      // The emulator's own device, opened at Metro through the development build's link. Forward
+      // Metro's port first: `adb reverse tcp:8081 tcp:8081`.
+      engine: mobile({ platform: "android", device: "emulator-5554" }),
+      app: {
+        bundleId: "dev.effectuitsx.showcase",
+        launchArguments: [
+          "-a",
+          "android.intent.action.VIEW",
+          "-d",
+          // As Expo's CLI opens it, without its floating button, which covers the scheme toggle.
+          "exp+effect-ui-tsx-native://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_onboarding=1",
+        ],
+        command: {
+          executable: "pnpm",
+          args: ["exec", "expo", "start", "--dev-client", "--port", "8081"],
+          reuseExisting: true,
+        },
+        readyUrl: "http://localhost:8081/status",
+      },
+    },
   ],
   workers: 1,
 } satisfies E2EConfig

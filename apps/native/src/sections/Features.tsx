@@ -66,6 +66,7 @@ export const Features = (props: { p: Look }) => (
   <view style={{ gap: 16 }}>
     <Section
       p={props.p}
+      testID="why"
       eyebrow="Why"
       title="The web's model, a phone's views"
       text="Everything you write for effect-ui-tsx on the web works here. Only the tags change."

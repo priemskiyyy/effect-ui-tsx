@@ -2,8 +2,8 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { Locator, TestHost } from "@effect/ui/testing"
 import { Effect, Layer } from "effect"
-import type * as Showcase from "../apps/native/src/index"
-import { load } from "#support"
+import { load } from "../../../tests/load.ts"
+import type * as Showcase from "../src/index.ts"
 
 // The native showcase in Node: the same TSX the simulator runs, mounted on Effect UI's TestHost and
 // found by the testIDs the e2e tests tap.

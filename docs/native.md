@@ -149,7 +149,15 @@ A drag that renders on every move is slow. Name the view, and move it from the p
 />
 ```
 
-`id` comes with the view's props, and is unique to each copy of the feature. The keyboard is a subscription, and dismissing it a Command:
+`id` comes with the view's props, and is unique to each copy of the feature.
+
+`apply` also sets a native prop Effect UI has no prop for, by name. On iOS, a page that scrolls makes room for the keyboard and lifts the focused field above it this way:
+
+```tsx
+<scroll apply={(scroll) => scroll.prop("automaticallyAdjustKeyboardInsets", true)}>
+```
+
+The keyboard is a subscription, and dismissing it a Command:
 
 ```ts
 controller(keyboardModel)
@@ -172,7 +180,7 @@ node --import ./tests/native-loader.ts --test
 
 [tests/native.test.ts](../tests/native.test.ts) mounts the kit's tags this way, presses, drags and toggles them, and reads what they draw.
 
-On the simulator, the same `testID` is the view's accessibility identifier, so an e2e test finds it there. [apps/native/tests](../apps/native/tests/) uses [e2e](https://e2e.com) to drive the showcase on an iPhone simulator.
+On a device, the same `testID` is the view's accessibility identifier, so an e2e test finds it there. [apps/native/tests](../apps/native/tests/) uses [e2e](https://e2e.com) to drive the showcase on an iPhone simulator and an Android emulator, and mounts it in Node on the test host.
 
 ## Devtools
 

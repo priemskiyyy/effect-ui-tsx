@@ -13,5 +13,5 @@
     "lib": ["ES2023"],
     "types": ["node", "@effect/ui-native/assets"]
   },
-  "include": ["src", "metro.config.ts"]
+  "include": ["src", "tests/*.test.ts", "metro.config.ts"]
 }

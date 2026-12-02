@@ -52,3 +52,13 @@ export const Page = component({
   ),
 })
 NativeApp.register(NativeApp.mount(Page, {}))
+
+// No mistake: a callback that applies to the builder gets the builder of the tag it is on, inside
+// a kit tag too.
+export const Applied = () => (
+  <Pressable>
+    <scroll apply={(scroll) => scroll.prop("automaticallyAdjustKeyboardInsets", true)}>
+      <view apply={[(view) => view.prop("collapsable", false)]} />
+    </scroll>
+  </Pressable>
+)
