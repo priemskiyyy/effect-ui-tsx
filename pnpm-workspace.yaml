@@ -9,3 +9,8 @@ allowBuilds:
 overrides:
   react: 19.3.0
   react-dom: 19.3.0
+  # The patched versions of what development tools glob with: vsce packages the VS Code extension,
+  # and test-exclude picks c8's files. Neither reaches a published package.
+  "@vscode/vsce>minimatch": 11.0.9
+  "test-exclude>glob": ^14.0.6
+  "test-exclude>minimatch": 11.0.9
