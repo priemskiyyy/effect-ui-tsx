@@ -1,10 +1,10 @@
 import { nativeColor } from "./color.ts"
+import { patternOf, type Pattern } from "./pattern.ts"
+import { numberOr, splitTopLevel, type Style } from "./values.ts"
 
-// How a view looks, and how a text reads, from Effect UI's native styles: React Native's names,
-// resolved into what NitroUI's views take. Styles NitroUI has no counterpart for, such as
-// letterSpacing, fontVariant or textDecorationLine, are left out.
-
-type Style = Readonly<Record<string, unknown>>
+// How a view looks, from Effect UI's native styles: React Native's names, resolved into what
+// NitroUI's views take. A text's fonts and runs are read in text.ts, and its border, when drawn
+// beneath the children, in borders.ts.
 
 /** A shadow as NitroUI's container views draw it. */
 export interface Shadow {
@@ -26,6 +26,11 @@ export interface Gradient {
 
 export interface Look {
   readonly background: number | undefined
+  /**
+   * A tiled radial gradient, such as a stage's dots. It and the background color are one UIKit
+   * background, so a pattern shows in place of the color.
+   */
+  readonly pattern: Pattern | undefined
   readonly gradient: Gradient | undefined
   readonly borderColor: number | undefined
   readonly borderWidth: number | undefined
@@ -39,9 +44,6 @@ export interface Look {
   readonly shadows: ReadonlyArray<Shadow>
   readonly interactive: boolean
 }
-
-const number = (value: unknown, fallback: number) =>
-  typeof value === "number" && Number.isFinite(value) ? value : fallback
 
 // A rotation in degrees, from a number, "45deg" or "0.5rad".
 function degrees(value: unknown): number {
@@ -65,13 +67,13 @@ function transformOf(value: unknown) {
   let rotation = 0
   for (const step of Array.isArray(value) ? (value as ReadonlyArray<Style>) : []) {
     translate = [
-      translate[0] + number(step["translateX"], 0),
-      translate[1] + number(step["translateY"], 0),
+      translate[0] + numberOr(step["translateX"], 0),
+      translate[1] + numberOr(step["translateY"], 0),
     ]
-    const both = number(step["scale"], 1)
+    const both = numberOr(step["scale"], 1)
     scale = [
-      scale[0] * both * number(step["scaleX"], 1),
-      scale[1] * both * number(step["scaleY"], 1),
+      scale[0] * both * numberOr(step["scaleX"], 1),
+      scale[1] * both * numberOr(step["scaleY"], 1),
     ]
     rotation += degrees(step["rotate"] ?? step["rotateZ"])
   }
@@ -88,10 +90,10 @@ function shadowsOf(style: Style): ReadonlyArray<Shadow> {
         ? []
         : [
             {
-              offsetX: number(shadow["offsetX"], 0),
-              offsetY: number(shadow["offsetY"], 0),
-              blurRadius: number(shadow["blurRadius"], 0),
-              spreadDistance: number(shadow["spreadDistance"], 0),
+              offsetX: numberOr(shadow["offsetX"], 0),
+              offsetY: numberOr(shadow["offsetY"], 0),
+              blurRadius: numberOr(shadow["blurRadius"], 0),
+              spreadDistance: numberOr(shadow["spreadDistance"], 0),
               color,
               inset: shadow["inset"] === true,
             },
@@ -104,12 +106,12 @@ function shadowsOf(style: Style): ReadonlyArray<Shadow> {
   }
   const offset = (style["shadowOffset"] ?? {}) as Style
   // The color's alpha, scaled by shadowOpacity.
-  const alpha = Math.round((color & 0xff) * number(style["shadowOpacity"], 1))
+  const alpha = Math.round((color & 0xff) * numberOr(style["shadowOpacity"], 1))
   return [
     {
-      offsetX: number(offset["width"], 0),
-      offsetY: number(offset["height"], 0),
-      blurRadius: number(style["shadowRadius"], 0),
+      offsetX: numberOr(offset["width"], 0),
+      offsetY: numberOr(offset["height"], 0),
+      blurRadius: numberOr(style["shadowRadius"], 0),
       spreadDistance: 0,
       color: ((color & 0xffffff00) | Math.max(0, Math.min(255, alpha))) >>> 0,
       inset: false,
@@ -117,23 +119,7 @@ function shadowsOf(style: Style): ReadonlyArray<Shadow> {
   ]
 }
 
-// Splits on the commas between a function's arguments, not those inside rgba(…).
-function splitTopLevel(text: string): Array<string> {
-  const parts: Array<string> = []
-  let depth = 0
-  let start = 0
-  for (let index = 0; index < text.length; index++) {
-    const char = text[index]
-    depth += char === "(" ? 1 : char === ")" ? -1 : 0
-    if (char === "," && depth === 0) {
-      parts.push(text.slice(start, index).trim())
-      start = index + 1
-    }
-  }
-  parts.push(text.slice(start).trim())
-  return parts
-}
-
+// The angle of each side a gradient may run to, as `to right`.
 const sides: Readonly<Record<string, number>> = {
   "to top": 0,
   "to right": 90,
@@ -238,17 +224,19 @@ export function lookOf(style: Style, scroll = false): Look {
   const { translate, scale, rotation } = transformOf(style["transform"])
   return {
     background: nativeColor(style["backgroundColor"]),
+    pattern: patternOf(style),
     gradient: gradientOf(style["experimental_backgroundImage"] ?? style["backgroundImage"]),
     borderColor: nativeColor(style["borderColor"]),
     borderWidth: typeof style["borderWidth"] === "number" ? style["borderWidth"] : undefined,
-    cornerRadius: number(style["borderRadius"], 0),
+    cornerRadius: numberOr(style["borderRadius"], 0),
     cornerCurve: style["borderCurve"] === "continuous" ? "continuous" : "circular",
-    opacity: number(style["opacity"], 1),
+    opacity: numberOr(style["opacity"], 1),
     translate,
     scale,
     rotation,
     clips: scroll || style["overflow"] === "hidden" || style["overflow"] === "scroll",
     shadows: shadowsOf(style),
-    interactive: style["pointerEvents"] !== "none" && style["pointerEvents"] !== "box-none",
+    // UIKit can only make a view and its children untouchable together, so `box-none` stays.
+    interactive: style["pointerEvents"] !== "none",
   }
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { borderPieces } from "../src/host/borders.ts"
+import { borderPieces } from "../src/style/borders.ts"
 
 test("a border the same on every edge is one frame on the border box", () => {
   const pieces = borderPieces({ borderWidth: 1, borderColor: "#e2e3e4" })

@@ -1,6 +1,7 @@
 // The kit's `Css` on NitroUI. On Fabric, `Css` converts CSS strings with React Native's own
 // processors, which NitroUI's bundle can't hold, so here it converts them into the forms this
 // app's host reads: shadows as objects, and gradients and colors as the strings it parses.
+import { splitTopLevel } from "../style/values.ts"
 
 export interface BoxShadow {
   readonly offsetX: number
@@ -9,23 +10,6 @@ export interface BoxShadow {
   readonly spreadDistance: number
   readonly color: string
   readonly inset: boolean
-}
-
-// Splits on the commas between shadows, not those inside rgba(…).
-function shadows(text: string): Array<string> {
-  const parts: Array<string> = []
-  let depth = 0
-  let start = 0
-  for (let index = 0; index < text.length; index++) {
-    const char = text[index]
-    depth += char === "(" ? 1 : char === ")" ? -1 : 0
-    if (char === "," && depth === 0) {
-      parts.push(text.slice(start, index))
-      start = index + 1
-    }
-  }
-  parts.push(text.slice(start))
-  return parts.map((part) => part.trim()).filter((part) => part !== "")
 }
 
 const isLength = (token: string) => /^-?[\d.]+(px)?$/.test(token)
@@ -48,7 +32,7 @@ function shadow(text: string): BoxShadow {
 
 /** Parses a CSS `box-shadow`, or passes React Native's object form through. */
 export const boxShadow = (value: string | ReadonlyArray<unknown>): ReadonlyArray<unknown> =>
-  typeof value === "string" ? shadows(value).map(shadow) : value
+  typeof value === "string" ? splitTopLevel(value).map(shadow) : value
 
 /** A CSS `background-image`, which the host parses from its string. */
 export const backgroundImage = (value: unknown): unknown => value

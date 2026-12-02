@@ -1,0 +1,53 @@
+import type { AccessibilityInfo, InputLook, KeyboardTaps } from "../nitro.ts"
+import type { Layout } from "../style/layout.ts"
+import type { Look } from "../style/look.ts"
+import type { TextContent } from "../style/text.ts"
+import { equal } from "../style/values.ts"
+
+// What the host last set on a node's views. A commit works a node's style out again in full, and
+// each part of it reaches the views only when it differs from what they were last given.
+
+/** One part of what a view was given. */
+export class Last<A> {
+  private value: A | undefined
+  private known = false
+
+  /** Runs `set` with `next` and what was set before, unless the view already has `next`. */
+  set(next: A, set: (next: A, previous: A | undefined) => void): void {
+    if (this.known && equal(this.value, next)) {
+      return
+    }
+    set(next, this.value)
+    this.value = next
+    this.known = true
+  }
+
+  /** Forgets what was set, so the next `set` sets all of it again. */
+  forget(): void {
+    this.value = undefined
+    this.known = false
+  }
+}
+
+/** A scroll view's settings that HostKit and NitroUI set (see paint.ts). */
+export interface ScrollSettings {
+  readonly taps: KeyboardTaps
+  readonly avoidKeyboard: boolean
+  readonly insetBehavior: "automatic" | "scrollableAxes" | "always" | "never"
+  readonly verticalIndicator: boolean
+  readonly horizontalIndicator: boolean
+}
+
+export class Painted {
+  readonly look = new Last<Look>()
+  readonly layout = new Last<Layout>()
+  /** A scroll's content view. */
+  readonly contentLook = new Last<Look>()
+  readonly contentLayout = new Last<Layout>()
+  readonly text = new Last<TextContent>()
+  readonly accessibility = new Last<AccessibilityInfo>()
+  readonly placeholder = new Last<string | undefined>()
+  readonly inputLook = new Last<InputLook>()
+  readonly scroll = new Last<ScrollSettings>()
+  readonly interactive = new Last<boolean>()
+}

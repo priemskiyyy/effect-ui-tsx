@@ -1,11 +1,10 @@
-import type { RichTextAlign, TextRun } from "../../Modules/HostKit/src/index.ts"
+import type { RichTextAlign, TextRun } from "../nitro.ts"
 import { nativeColor } from "./color.ts"
+import { equal, numberOr, type Style } from "./values.ts"
 
 // A text element as HostKit's RichText draws it: the strings in it, and in the texts nested in
 // it, as runs that each have one look. A nested text takes its parent's look and changes what its
 // own style sets, as React Native's nested text does. The paragraph is the outer text's.
-
-type Style = Readonly<Record<string, unknown>>
 
 /** A node of a text's tree: a string, or a text with its own style and children. */
 export interface TextTree {
@@ -41,9 +40,6 @@ const inherited = [
 const pick = (style: Style): Style =>
   Object.fromEntries(inherited.flatMap((key) => (key in style ? [[key, style[key]]] : [])))
 
-const number = (value: unknown, fallback: number) =>
-  typeof value === "number" && Number.isFinite(value) ? value : fallback
-
 /** React Native's weights, 100 to 900 or their names, as numbers. */
 export function weightOf(value: unknown): number {
   if (value === "bold") {
@@ -68,10 +64,10 @@ export function runOf(text: string, style: Style): TextRun {
   const run: TextRun = {
     text,
     color: nativeColor(style["color"]) ?? 0x000000ff,
-    fontSize: number(style["fontSize"], 14),
+    fontSize: numberOr(style["fontSize"], 14),
     fontWeight: weightOf(style["fontWeight"]),
     italic: style["fontStyle"] === "italic",
-    letterSpacing: number(style["letterSpacing"], 0),
+    letterSpacing: numberOr(style["letterSpacing"], 0),
     underline: decoration.includes("underline"),
     strikethrough: decoration.includes("line-through"),
     tabularNumbers: Array.isArray(variant) && variant.includes("tabular-nums"),
@@ -79,8 +75,7 @@ export function runOf(text: string, style: Style): TextRun {
   return typeof family === "string" ? { ...run, fontFamily: family } : run
 }
 
-const sameLook = (a: TextRun, b: TextRun) =>
-  JSON.stringify({ ...a, text: "" }) === JSON.stringify({ ...b, text: "" })
+const sameLook = (a: TextRun, b: TextRun) => equal({ ...a, text: "" }, { ...b, text: "" })
 
 /** The runs of the text `root`, whose own style is `style`, with like runs joined. */
 export function runsOf(root: TextTree, style: Style): ReadonlyArray<TextRun> {
@@ -110,11 +105,11 @@ export function runsOf(root: TextTree, style: Style): ReadonlyArray<TextRun> {
 
 /** What the text `root` shows, with its own style `style` and its `numberOfLines`. */
 export function textContentOf(root: TextTree, style: Style, numberOfLines: unknown): TextContent {
-  const lineHeight = number(style["lineHeight"], 0)
+  const lineHeight = numberOr(style["lineHeight"], 0)
   return {
     runs: runsOf(root, style),
     lineHeight: lineHeight > 0 ? lineHeight : 0,
     align: aligns[String(style["textAlign"])] ?? "auto",
-    numberOfLines: Math.max(0, Math.floor(number(numberOfLines, 0))),
+    numberOfLines: Math.max(0, Math.floor(numberOr(numberOfLines, 0))),
   }
 }

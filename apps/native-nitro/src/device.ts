@@ -10,8 +10,8 @@ const keyboardDuration = 250
 
 export function device(
   controller: ViewController,
-  /** Asks the host to animate its next layout over `seconds`, as the keyboard moves. */
-  animateLayout: (seconds: number) => void,
+  /** Asks the host to animate its next layouts over `seconds`, as the keyboard moves. */
+  easeLayouts: (seconds: number) => void,
 ): Device {
   const listeners = new Map<string, Set<(payload: any) => void>>()
   const emit = (event: string, payload: unknown) => {
@@ -29,7 +29,7 @@ export function device(
     const { width, height } = controller.view.getFrame()
     // NitroUI measures the keyboard from the safe area's bottom; React Native, from the screen's.
     const keyboard = inset > 0 ? inset + controller.view.safeAreaInsets.bottom : 0
-    animateLayout(keyboardDuration / 1000)
+    easeLayouts(keyboardDuration / 1000)
     emit(keyboard > 0 ? "keyboardWillChangeFrame" : "keyboardWillHide", {
       endCoordinates: { screenX: 0, screenY: height - keyboard, width, height: keyboard },
       duration: keyboardDuration,

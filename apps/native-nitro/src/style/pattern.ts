@@ -1,10 +1,9 @@
 import { nativeColor } from "./color.ts"
+import { splitTopLevel, type Style } from "./values.ts"
 
 // A tiled CSS `radial-gradient` background, as HostKit draws it: the gradient's color stops, in
 // points from the middle of each tile, and the tile's size from `backgroundSize`. React Native
 // draws such a background itself; NitroUI's views have none, so the host hands HostKit the tile.
-
-type Style = Readonly<Record<string, unknown>>
 
 /** One tile of a repeated radial gradient. */
 export interface Pattern {
@@ -14,23 +13,6 @@ export interface Pattern {
   readonly colors: ReadonlyArray<number>
   /** Each color's distance from the tile's middle, in points. */
   readonly radii: ReadonlyArray<number>
-}
-
-/** Splits `text` on the commas outside parentheses. */
-export function splitTopLevel(text: string): Array<string> {
-  const parts: Array<string> = []
-  let depth = 0
-  let start = 0
-  for (let index = 0; index < text.length; index++) {
-    const char = text[index]
-    depth += char === "(" ? 1 : char === ")" ? -1 : 0
-    if (char === "," && depth === 0) {
-      parts.push(text.slice(start, index).trim())
-      start = index + 1
-    }
-  }
-  parts.push(text.slice(start).trim())
-  return parts.filter((part) => part !== "")
 }
 
 const isShape = (part: string) => /^(circle|ellipse|closest-|farthest-|at\s)/.test(part)

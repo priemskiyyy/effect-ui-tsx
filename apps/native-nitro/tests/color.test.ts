@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { nativeColor } from "../src/host/color.ts"
+import { nativeColor } from "../src/style/color.ts"
 
 const hex = (value: number | undefined) => value?.toString(16).padStart(8, "0")
 

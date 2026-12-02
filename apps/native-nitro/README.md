@@ -13,8 +13,20 @@ The host is written from NitroUI's MIT packages and their public API.
 ```
 src/
   index.ts      the entry: NitroUI's runtime, then App mounted with this engine's ApplyScheme
-  host/         Effect UI's Renderer.Host on NitroUI: nodes, styles, text, layout, gestures and
-                animation, mapped onto NitroUI's views and its layout engine (Yoga, as app.json picks)
+  app.ts        register and mount: an Effect UI app on each window NitroUI opens
+  device.ts     the device the kit's Keyboard and Dimensions read: the keyboard, the window's size
+  nitro.ts      NitroUI and HostKit: the one module that names their natives
+  style/        React Native's style, read into what NitroUI's views take: colors, layout, looks,
+                borders, text runs, patterns and traits. Pure, and tested in Node
+  host/         Effect UI's Renderer.Host on NitroUI
+    host.ts       the renderer's tree, mirrored into NitroUI's views
+    commit.ts     between renders: which views to set, then one layout of the tree
+    paint.ts      a node's views from its style, by element
+    painted.ts    what each view was last given, so a commit sets only what changed
+    gestures.ts   press and pan events from NitroUI's gesture recognizers
+    animation.ts  the kit's Animation.style and Animation.set, as UIKit animators
+    layout.ts     a layout, set on NitroUI's layout engine
+    views.ts      a view put into NitroUI's view tree and layout tree together
   kit/          @effect/ui-native/kit as the bundler resolves it here: the kit's own modules, with
                 the few that reach React Native's Fabric (Css, Image, Animation's set) replaced
 Modules/HostKit a local Nitro module for what NitroUI's views do not have yet: rich text, input
@@ -23,7 +35,7 @@ Modules/HostKit a local Nitro module for what NitroUI's views do not have yet: r
 bundler/        module aliases for NitroUI's bundler, so the bundle holds one copy of effect,
                 @effect/ui and @effect/ui-native, and effect-ui-tsx's kit tags use the kit above
 ios/            the Xcode project NitroUI's CLI builds
-tests/          the host's pure parts in Node, and the showcase's e2e tests on the simulator
+tests/          style/ in Node, and the showcase's e2e tests on the simulator
 ```
 
 ## Running it

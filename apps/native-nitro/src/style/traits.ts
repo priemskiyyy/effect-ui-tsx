@@ -6,17 +6,13 @@ import type {
   KeyboardTaps,
   PanAxis,
   ReturnKey,
-} from "../../Modules/HostKit/src/index.ts"
+} from "../nitro.ts"
 import { nativeColor } from "./color.ts"
 import { weightOf } from "./text.ts"
+import { stringOf, type Style } from "./values.ts"
 
 // React Native's props for what a view is to assistive technology and UI tests, for an input's
 // look and keyboard, and for a scroll's keyboard, as HostKit takes them.
-
-type Props = Readonly<Record<string, unknown>>
-
-const string = (value: unknown): string | undefined =>
-  typeof value === "string" && value !== "" ? value : undefined
 
 // Roles UIKit reads as one control, so their texts are its label.
 const controls = new Set(["button", "checkbox", "switch", "radio", "link", "tab", "menuitem"])
@@ -27,17 +23,17 @@ const controls = new Set(["button", "checkbox", "switch", "radio", "link", "tab"
  * `text`, what its texts say.
  */
 export function accessibilityOf(
-  props: Props,
+  props: Style,
   pressable: boolean,
   text: () => string | undefined,
 ): AccessibilityInfo {
-  const role = string(props["role"]) ?? string(props["accessibilityRole"])
+  const role = stringOf(props["role"]) ?? stringOf(props["accessibilityRole"])
   const accessible = props["accessible"]
   const element =
     accessible === true || (accessible !== false && (pressable || controls.has(role ?? "")))
   const state = (props["accessibilityState"] ?? {}) as Readonly<Record<string, unknown>>
   const checked = state["checked"]
-  const label = string(props["accessibilityLabel"]) ?? string(props["aria-label"])
+  const label = stringOf(props["accessibilityLabel"]) ?? stringOf(props["aria-label"])
   const info: AccessibilityInfo = {
     kind: element ? "element" : accessible === false ? "container" : "inherit",
     disabled: state["disabled"] === true,
@@ -51,9 +47,9 @@ export function accessibilityOf(
             ? "mixed"
             : "none",
   }
-  const identifier = string(props["testID"])
+  const identifier = stringOf(props["testID"])
   const named = label ?? (element ? text() : undefined)
-  const hint = string(props["accessibilityHint"])
+  const hint = stringOf(props["accessibilityHint"])
   return {
     ...info,
     ...(identifier === undefined ? {} : { identifier }),
@@ -88,8 +84,8 @@ const capitals: Readonly<Record<string, Capitalize>> = {
 }
 
 /** An input's text and keyboard, from its style and props, with React Native's defaults. */
-export function inputLookOf(style: Props, props: Props): InputLook {
-  const family = string(style["fontFamily"])
+export function inputLookOf(style: Style, props: Style): InputLook {
+  const family = stringOf(style["fontFamily"])
   const placeholder = nativeColor(props["placeholderTextColor"])
   const cursor = nativeColor(props["cursorColor"] ?? props["selectionColor"])
   const align = style["textAlign"]

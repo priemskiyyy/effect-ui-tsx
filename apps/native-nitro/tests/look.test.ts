@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { boxShadow, transform } from "../src/kit/css.ts"
-import { gradientOf, lookOf } from "../src/host/look.ts"
-import { motionOf } from "../src/host/motion.ts"
+import { gradientOf, lookOf } from "../src/style/look.ts"
+import { motionOf } from "../src/style/motion.ts"
 
 const hex = (value: number | undefined) => value?.toString(16).padStart(8, "0")
 

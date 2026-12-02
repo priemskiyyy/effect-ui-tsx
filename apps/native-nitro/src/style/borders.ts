@@ -1,12 +1,11 @@
 import { nativeColor } from "./color.ts"
+import { numberOr, type Style } from "./values.ts"
 
 // Borders as React Native draws them, from React Native's style: beneath the children, and with
 // a width and color for each edge. A UIKit layer draws its border above its subviews and the same
 // on every edge, so for a container the host draws its borders as views of their own instead
-// (see apply.ts): one bordered view behind the children when every edge matches, or a hairline
+// (see host/paint.ts): one bordered view behind the children when every edge matches, or a hairline
 // view on each edge that has a width.
-
-type Style = Readonly<Record<string, unknown>>
 
 /** A view that draws part of a border: its offsets from the owner's edges, and how it looks. */
 export interface BorderPiece {
@@ -17,9 +16,6 @@ export interface BorderPiece {
   readonly color: number
 }
 
-const number = (value: unknown, fallback: number) =>
-  typeof value === "number" && Number.isFinite(value) ? value : fallback
-
 const sides = ["left", "right", "top", "bottom"] as const
 const capital = { left: "Left", right: "Right", top: "Top", bottom: "Bottom" } as const
 
@@ -28,9 +24,9 @@ const capital = { left: "Left", right: "Right", top: "Top", bottom: "Bottom" } a
  * border box, which is outside its padding box by the border's width.
  */
 export function borderPieces(style: Style): ReadonlyArray<BorderPiece> {
-  const all = number(style["borderWidth"], 0)
+  const all = numberOr(style["borderWidth"], 0)
   const color = style["borderColor"]
-  const widths = sides.map((side) => number(style[`border${capital[side]}Width`], all))
+  const widths = sides.map((side) => numberOr(style[`border${capital[side]}Width`], all))
   const colors = sides.map((side) => nativeColor(style[`border${capital[side]}Color`] ?? color))
   const [left, right, top, bottom] = widths as [number, number, number, number]
   const sameWidth = widths.every((width) => width === left)

@@ -1,45 +1,58 @@
-import type { NitroNode } from "./node.ts"
 import {
+  Curve,
   GestureState,
   makeLongPress,
   makePan,
   makeTap,
-  type AnyGesture,
+  nitro,
+  type EdgeInsets,
+  type GestureRecognizer,
   type Point,
   type View,
-} from "./nitro.ts"
+} from "../nitro.ts"
+import { panAxisOf } from "../style/traits.ts"
+import { fire, handles, optionOf, panEvents, pressEvents } from "./events.ts"
+import type { NitroNode } from "./node.ts"
+import { paint } from "./paint.ts"
 
 // Effect UI's press and pan events from NitroUI's gesture recognizers. A press is a tap, or a
 // hold for a quick tap's length, so the press style shows while a finger rests on the view; a
 // swipe fails both and scrolls. A drag is a pan, whose payload is the one the kit's Pan reads.
 
-export const pressEvents = ["press", "pressIn", "pressOut", "longPress"] as const
-export const panEvents = ["pan", "panStart", "panEnd", "panCancel"] as const
-
-/** Runs `node`'s handler for `event`, if it has one. */
-export function fire(node: NitroNode, event: string, payload: unknown): boolean {
-  const events = node.events
-  const handler = events?.handlers[event]
-  return handler !== undefined && events !== undefined && events.dispatch(event, handler, payload)
-}
-
-/** One of the options the kit gave with `event`'s handler, such as `pressIn`'s `pressedStyle`. */
-export const optionOf = (node: NitroNode, event: string, name: string): unknown =>
-  (node.events?.options[event] as Readonly<Record<string, unknown>> | undefined)?.[name]
-
-const handles = (node: NitroNode, names: ReadonlyArray<string>) =>
-  names.some((name) => node.events?.handlers[name] !== undefined)
-
-/** Which recognizers `node`'s handlers need, as a key that changes when they do. */
-export const gestureKey = (node: NitroNode): string =>
-  `${handles(node, pressEvents) ? "press" : ""}${handles(node, panEvents) ? "+pan" : ""}`
-
-export interface GestureHost {
+/** What the recognizers need from the window they are in. */
+export interface Surface {
   /** The window's root view, which drags are measured in. */
   readonly root: View
-  /** Shows or hides `node`'s press style. */
-  readonly setPressed: (node: NitroNode, pressed: boolean) => void
+  readonly insets: () => EdgeInsets
+  /** Lays the tree out again, once, at the end of the current task. */
+  readonly requestLayout: () => void
 }
+
+/**
+ * Gives `node`'s view the recognizers its handlers need, when they changed. Returns whether they
+ * did, which changes what the view is to VoiceOver and UI tests.
+ */
+export function wire(node: NitroNode, surface: Surface): boolean {
+  const view = node.view
+  const key = `${handles(node, pressEvents) ? "press" : ""}${handles(node, panEvents) ? "+pan" : ""}`
+  if (view === undefined || key === node.gestures) {
+    return false
+  }
+  node.gestures = key
+  const recognizers: Array<GestureRecognizer> = [
+    ...(handles(node, pressEvents) ? pressRecognizers(node, surface) : []),
+    ...(handles(node, panEvents) ? [panRecognizer(node, surface)] : []),
+  ]
+  view.setGestureRecognizers(recognizers.length === 0 ? undefined : recognizers)
+  // A pan with an axis leaves a drag across it to the scroll view around it.
+  if (handles(node, panEvents)) {
+    nitro().kit.setPanAxis(view, panAxisOf(optionOf(node, "pan", "axis")))
+  }
+  return true
+}
+
+/** Takes `node`'s recognizers away, as it leaves the tree. */
+export const unwire = (node: NitroNode): void => node.view?.setGestureRecognizers(undefined)
 
 // How long a finger rests before a hold begins, and how far it may move first, so a swipe that
 // starts on a button still scrolls.
@@ -47,7 +60,24 @@ const holdAfter = 0.08
 const holdSlop = 10
 // How long a quick tap shows the press style.
 const tapFlash = 130
+// The press style eases in quickly and out slowly, as a native button's highlight does.
+const pressIn = 0.09
+const pressOut = 0.24
 
+// Shows or hides `node`'s press style.
+function setPressed(node: NitroNode, pressed: boolean, surface: Surface): void {
+  const view = node.view
+  if (node.pressed === pressed || view === undefined || node.disposed) {
+    return
+  }
+  node.pressed = pressed
+  view
+    .animate(pressed ? pressIn : pressOut, Curve.EaseOut, () => paint(node, surface.insets()))
+    .startAnimation()
+  surface.requestLayout()
+}
+
+// Where a press happened: the view's middle, as NitroUI's recognizers don't say where.
 function pressPayload(node: NitroNode) {
   const frame = node.view?.getFrame()
   const inWindow = node.view?.getFrameInWindow()
@@ -64,12 +94,12 @@ function pressPayload(node: NitroNode) {
   }
 }
 
-function pressGestures(node: NitroNode, host: GestureHost): Array<AnyGesture> {
+function pressRecognizers(node: NitroNode, surface: Surface): Array<GestureRecognizer> {
   let timer: ReturnType<typeof setTimeout> | undefined
   let longPressed = false
   const begin = () => {
     longPressed = false
-    host.setPressed(node, true)
+    setPressed(node, true, surface)
     fire(node, "pressIn", pressPayload(node))
     if (node.events?.handlers["longPress"] === undefined) {
       return
@@ -92,10 +122,10 @@ function pressGestures(node: NitroNode, host: GestureHost): Array<AnyGesture> {
       fire(node, "press", pressPayload(node))
     }
     if (flash === 0) {
-      host.setPressed(node, false)
+      setPressed(node, false, surface)
       return
     }
-    setTimeout(() => host.setPressed(node, false), flash)
+    setTimeout(() => setPressed(node, false, surface), flash)
   }
   const hold = makeLongPress()
   hold.minimumPressDuration = holdAfter
@@ -125,7 +155,7 @@ const center = (frame: { x: number; y: number; width: number; height: number }):
   y: frame.y + frame.height / 2,
 })
 
-function panGesture(node: NitroNode, host: GestureHost): AnyGesture {
+function panRecognizer(node: NitroNode, surface: Surface): GestureRecognizer {
   let start: Point = { x: 0, y: 0 }
   const pan = makePan()
   pan.onPan = (recognizer) => {
@@ -133,8 +163,8 @@ function panGesture(node: NitroNode, host: GestureHost): AnyGesture {
     if (state === GestureState.Began && node.view !== undefined) {
       start = center(node.view.getFrameInWindow())
     }
-    const moved = recognizer.translation(host.root)
-    const speed = recognizer.velocity(host.root)
+    const moved = recognizer.translation(surface.root)
+    const speed = recognizer.velocity(surface.root)
     // React Native's PanResponder state: points, and velocities in points per millisecond.
     const payload = {
       x0: start.x,
@@ -165,12 +195,4 @@ function panGesture(node: NitroNode, host: GestureHost): AnyGesture {
     }
   }
   return pan
-}
-
-/** The recognizers `node`'s handlers need. */
-export function gesturesFor(node: NitroNode, host: GestureHost): Array<AnyGesture> {
-  return [
-    ...(handles(node, pressEvents) ? pressGestures(node, host) : []),
-    ...(handles(node, panEvents) ? [panGesture(node, host)] : []),
-  ]
 }

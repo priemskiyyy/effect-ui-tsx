@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { mergeTransform } from "../src/host/motion.ts"
-import { patternOf } from "../src/host/pattern.ts"
-import { accessibilityOf, inputLookOf, keyboardTapsOf, panAxisOf } from "../src/host/traits.ts"
+import { mergeTransform } from "../src/style/motion.ts"
+import { patternOf } from "../src/style/pattern.ts"
+import { accessibilityOf, inputLookOf, keyboardTapsOf, panAxisOf } from "../src/style/traits.ts"
 
 test("a pressable is one element, labeled by its texts unless it has a label", () => {
   const button = accessibilityOf({ testID: "play", role: "button" }, true, () => "Play")

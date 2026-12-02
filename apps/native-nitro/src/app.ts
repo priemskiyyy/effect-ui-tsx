@@ -5,9 +5,9 @@ import * as Cause from "effect/Cause"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
-import { Application, ViewController, Window } from "nitro-ui-renderer/hybrids"
 import { device } from "./device.ts"
-import { makeNitroHost } from "./host.ts"
+import { makeNitroHost } from "./host/host.ts"
+import { Application, ViewController, Window } from "./nitro.ts"
 
 // An Effect UI app on NitroUI, as `@effect/ui-native/NativeApp` makes one on Fabric:
 //
@@ -40,7 +40,7 @@ export const mount = <Name extends string, P, Model, Msg, Events, R, PE = never,
         const made = makeNitroHost(controller)
         const services = Context.make(Renderer.Renderer, { host: made.host }).pipe(
           Context.add(Native.Host, made.operations),
-          Context.add(Native.Device, device(controller, made.animateLayout)),
+          Context.add(Native.Device, device(controller, made.easeLayouts)),
         )
         return Effect.provideContext(Renderer.mount(component, props, made.root), services)
       }),

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import type { API, NLNodeRef } from "nitro-ui-layout"
-import { applyLayout, layoutOf } from "../src/host/layout.ts"
+import { applyLayout } from "../src/host/layout.ts"
+import { layoutOf } from "../src/style/layout.ts"
 
 const points = (value: number) => ({ value, percent: false })
 const percent = (value: number) => ({ value, percent: true })

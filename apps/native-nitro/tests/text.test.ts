@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { runsOf, textContentOf, weightOf, type TextTree } from "../src/host/text.ts"
+import { runsOf, textContentOf, weightOf, type TextTree } from "../src/style/text.ts"
 
 // A text tree as the host links it: each node's children, first to last.
 const tree = (
