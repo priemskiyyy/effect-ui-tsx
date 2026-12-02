@@ -1,21 +1,62 @@
+import { Schema } from "effect"
 import { component, controller, model, type View } from "effect-ui-tsx/native"
+import { SafeArea } from "effect-ui-tsx/native/kit"
+import { Counter, counterSource } from "./features/counter/index.ts"
+import { Tasks } from "./features/tasks/index.ts"
+import { ApplyScheme } from "./scheme.ts"
+import { Craft } from "./sections/Craft.tsx"
+import { Features } from "./sections/Features.tsx"
+import { Footer } from "./sections/Footer.tsx"
+import { Header } from "./sections/Header.tsx"
+import { Hero } from "./sections/Hero.tsx"
+import { CodeWindow, palettes, Section } from "./ui/index.ts"
 
-const counterModel = model({ count: 0 })
+// The showcase: the landing page's story, drawn as native views. Each engine's entry mounts it
+// with its name and the scheme the device starts in, and provides ApplyScheme.
+const appModel = model({ dark: false })
 
-const counterController = controller(counterModel).actions(({ on, reset }) => ({
-  increment: on({}, (state) => ({ count: state.count + 1 })),
-  restart: reset("count"),
-}))
+export const appController = controller(appModel)
+  .props({ engine: Schema.String, initialDark: Schema.Boolean })
+  .init(({ initialDark }) => ({ dark: initialDark }))
+  .actions(({ on }) => ({
+    toggleScheme: on({}, (state) => ({ dark: !state.dark })).run((state) =>
+      ApplyScheme.make({ scheme: state.dark ? "dark" : "light" }),
+    ),
+  }))
 
-const CounterView: View<typeof counterController> = ({ state, action }) => (
-  <view style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 16 }}>
-    <text testID="count" style={{ fontSize: 64, fontWeight: "bold" }}>
-      {state.count}
-    </text>
-    <view testID="increment" onPress={action.increment()} style={{ padding: 12, borderWidth: 1 }}>
-      <text>Increment</text>
+const AppView: View<typeof appController> = ({ state, props, action }) => {
+  const p = palettes[state.dark ? "dark" : "light"]
+  return (
+    <view style={{ flex: 1, backgroundColor: p.bg }}>
+      <SafeArea style={{ flex: 1 }}>
+        {/* A tap on a button while the keyboard is up presses it, rather than only closing it. */}
+        <scroll
+          testID="page"
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 56, gap: 36 }}
+        >
+          <Header p={p} dark={state.dark} toggle={() => action.toggleScheme()} />
+          <Hero p={p} />
+          <view style={{ gap: 16 }}>
+            <Counter dark={state.dark} engine={props.engine} />
+            <CodeWindow file="counter.tsx" source={counterSource} testID="code" />
+          </view>
+          <Craft p={p} dark={state.dark} />
+          <Features p={p} />
+          <view style={{ gap: 16 }}>
+            <Section
+              p={p}
+              eyebrow="Try it"
+              title="A list, typed and keyed"
+              text="Type a task, tick it off, clear what's done. Each row keeps its identity as the list changes."
+            />
+            <Tasks dark={state.dark} />
+          </view>
+          <Footer p={p} engine={props.engine} />
+        </scroll>
+      </SafeArea>
     </view>
-  </view>
-)
+  )
+}
 
-export const App = component({ name: "App", controller: counterController, view: CounterView })
+export const App = component({ name: "App", controller: appController, view: AppView })

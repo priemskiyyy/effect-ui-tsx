@@ -10,5 +10,5 @@ export {
 } from "src/controller/controller"
 export type { Helpers, Operation } from "src/controller/operation"
 export { model, type Model } from "src/model/model"
-export { createElement } from "src/native/jsx-runtime"
+export { createElement } from "src/native/runtime/jsx-runtime"
 export type { InferredRequirements, Register } from "src/runtime/vocabulary"

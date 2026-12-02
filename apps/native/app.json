@@ -9,7 +9,10 @@
     "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "dev.effectuitsx.native",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "CADisableMinimumFrameDurationOnPhone": true
+      }
     },
     "android": {
       "package": "dev.effectuitsx.native"

@@ -4,7 +4,7 @@ import { assemble, type Props, type ViewProps } from "src/component/component"
 import type { CommandOf, Controller, Message } from "src/controller/controller"
 import type { Cases, EventOf } from "src/controller/operation"
 import type { Fields, State } from "src/model/model"
-import { render, type JSX } from "src/native/jsx-runtime"
+import { render, type JSX } from "src/native/runtime/jsx-runtime"
 
 export type { ViewProps }
 
