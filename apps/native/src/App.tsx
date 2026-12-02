@@ -59,13 +59,14 @@ const Sync = Command.make("Showcase.sync", {}, () =>
 export const appController = controller(appModel)
   .props({ engine: Schema.String, initialDark: Schema.Boolean, mono: Schema.String })
   .init(({ initialDark }) => ({ ...appModel.initial, dark: initialDark }))
-  .actions(({ on }) => ({
+  .actions(({ on, set }) => ({
     toggleScheme: on({}, (state) => ({ ...state, dark: !state.dark })).run((state) =>
       ApplyScheme.make({ scheme: state.dark ? "dark" : "light" }),
     ),
     scrolled: on({ away: Schema.Boolean }, (state, { away }) => ({ ...state, away })),
     toTop: on({}, (state) => state).run(() => ToTop.make({}).pipe(Command.asNoop)),
-    sync: on({}, (state) => ({ ...state, syncing: true })).run(() => Sync.make({})),
+    // A sync asked for while one runs does nothing more: `set` runs no command for no change.
+    sync: set("syncing").run(() => Sync.make({})),
     synced: on({}, (state) => ({ ...state, syncing: false, synced: state.synced + 1 })),
     cellular: on({ checked: Schema.Boolean }, (state, { checked }) => ({
       ...state,
@@ -105,7 +106,7 @@ const AppView: View<typeof appController> = ({ state, props, action }) => {
           <RefreshControl
             testID="page-refresh"
             refreshing={state.syncing}
-            onRefresh={() => (state.syncing ? undefined : action.sync())}
+            onRefresh={() => action.sync(true)}
             tintColor={p.fgMuted}
           />
           <Header p={p} dark={state.dark} toggle={() => action.toggleScheme()} />
@@ -128,7 +129,7 @@ const AppView: View<typeof appController> = ({ state, props, action }) => {
               syncing={state.syncing}
               synced={state.synced}
               cellular={state.cellular}
-              onSync={() => action.sync()}
+              onSync={() => action.sync(true)}
               onCellular={({ checked }) => action.cellular({ checked })}
             />
           </view>

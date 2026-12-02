@@ -56,6 +56,7 @@ export const SyncCard = (props: {
           </view>
           <Switch
             testID="cellular"
+            accessibilityLabel="Sync over cellular"
             checked={props.cellular}
             onToggle={props.onCellular}
             trackColor={{ true: p.primary }}

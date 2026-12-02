@@ -3,6 +3,7 @@ import test from "node:test"
 import * as Native from "@effect/ui-native/Native"
 import { Locator, TestHost } from "@effect/ui/testing"
 import { Effect, Layer } from "effect"
+import { TestClock } from "effect/testing"
 import { load } from "../../../tests/load.ts"
 import type * as Showcase from "../src/index.ts"
 
@@ -113,13 +114,18 @@ test("the native showcase counts, switches scheme, sorts cards, plays, keeps its
         yield* act("sync-now", "press")
         assert.equal(text("sync-status"), "Syncing…")
         assert.equal(element("page-refresh").props["value"], true)
-        yield* Effect.sleep("1300 millis")
+        yield* TestClock.adjust("1200 millis")
         yield* TestHost.settle
         assert.equal(text("sync-status"), "Synced once")
         assert.equal(root.all(Locator.testId("sync-spinner")).length, 0)
         yield* act("page-refresh", "refresh")
         assert.equal(text("sync-status"), "Syncing…")
-        yield* Effect.sleep("1300 millis")
+        // A second pull while it syncs starts nothing more.
+        yield* act("page-refresh", "refresh")
+        yield* TestClock.adjust("1200 millis")
+        yield* TestHost.settle
+        assert.equal(text("sync-status"), "Synced 2 times")
+        yield* TestClock.adjust("1200 millis")
         yield* TestHost.settle
         assert.equal(text("sync-status"), "Synced 2 times")
 
@@ -135,6 +141,9 @@ test("the native showcase counts, switches scheme, sorts cards, plays, keeps its
         yield* act("page", "scroll", { x: 0, y: 40 })
         assert.equal(root.all(Locator.testId("to-top")).length, 0)
       }),
-    ).pipe(Effect.provide(Layer.mergeAll(TestHost.layer(), applyScheme, device))),
+    ).pipe(
+      // The sync's moment of work passes when the test says so.
+      Effect.provide(Layer.mergeAll(TestHost.layer(), applyScheme, device, TestClock.layer())),
+    ),
   )
 })

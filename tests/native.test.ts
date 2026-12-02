@@ -118,6 +118,9 @@ test("the native kit's elements are TSX tags that keep the kit's behaviour", asy
       // A pull asks the feature to refresh, and the control shows what the feature says.
       yield* act("refresh", "refresh", {})
       assert.equal(element("refresh").props["value"], true)
+      // The fixture's feature ends it on the next pull, and the spinner stops.
+      yield* act("refresh", "refresh", {})
+      assert.equal(element("refresh").props["value"], false)
       // A modal shows while it is rendered: closing it is the feature's to do.
       yield* act("sheet", "requestClose", {})
       assert.equal(root.all(Locator.testId("sheet")).length, 0)
