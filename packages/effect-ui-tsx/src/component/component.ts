@@ -31,6 +31,11 @@ export type FeatureProps<
   /** Where the parent's content for each declared slot goes. Place each one once. */
   slots: { readonly [Name in Slot]: ViewModule.Outlet }
   action: Action
+  /**
+   * An id unique to this instance of the feature, the same on the server and in the browser: for
+   * a label's for, or the name of a native scroll view an animation follows.
+   */
+  id: (name: string, key?: string | number) => string
 }
 export type Props<
   F extends Fields,
@@ -130,6 +135,15 @@ export function component<
   return assemble(Html.component, render, options)
 }
 
+// What assemble reads from the host Effect UI gives a view: the helper of any element set.
+interface ViewHost {
+  readonly props: object
+  readonly slots: object
+  readonly queries: object
+  readonly reads: object
+  readonly id: (name: string, key?: string | number) => string
+}
+
 // An element set's way to define a component, and to draw a JSX view on its host.
 type Define = Component.Define<any>
 type Draw = (element: never, host: never) => unknown
@@ -220,20 +234,20 @@ export function assemble(
     subscriptions:
       subscribed && (($: Shown) => subscribed({ ...shown($), action: action as never })),
     head: head && (($: Shown) => head(shown($))),
-    view: definition.view(
-      (host: { props: object; slots: object; queries: object; reads: object }, state: object) =>
-        draw(
-          options.view({
-            state,
-            action,
-            props: host.props,
-            slots: host.slots,
-            queries: host.queries,
-            components: options.controller.components,
-            reads: host.reads,
-          } as never) as never,
-          host as never,
-        ),
+    view: definition.view((host: ViewHost, state: object) =>
+      draw(
+        options.view({
+          state,
+          action,
+          props: host.props,
+          slots: host.slots,
+          queries: host.queries,
+          components: options.controller.components,
+          reads: host.reads,
+          id: (name: string, key?: string | number) => host.id(name, key),
+        } as never) as never,
+        host as never,
+      ),
     ),
   })
 }

@@ -8,6 +8,9 @@
     "strict": true,
     "exactOptionalPropertyTypes": true,
     "noEmit": true,
+    // The Vite React plugin's optional React Compiler types need Babel's, which this example has
+    // no use for.
+    "skipLibCheck": true,
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["vite/client"]
   },

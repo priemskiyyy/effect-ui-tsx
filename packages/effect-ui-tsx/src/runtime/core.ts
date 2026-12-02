@@ -75,32 +75,42 @@ function applyParts(element: Builder, parts: NonNullable<unknown>): Builder {
   return applied
 }
 
+// Gives an element its key, its props and its children. The builder may be a tag's own, or one a
+// helper made, such as a native kit's pressable.
+function place(
+  set: ElementSet,
+  tag: string,
+  made: Builder | Shorthand,
+  props: Props,
+  host: Host,
+  key: string | number | undefined,
+): unknown {
+  let element = made
+  if (key !== undefined) {
+    element = element.key(String(key))
+  }
+  for (const [name, value] of Object.entries(props)) {
+    if (name === "children" || value === undefined || value === null) {
+      continue
+    }
+    element = name === "apply" ? applyParts(element, value) : set.prop(element, tag, name, value)
+  }
+  if (props.children === undefined) {
+    // A shorthand that no prop has called a method on is not a view yet. Called with no
+    // children, it is an empty element.
+    return typeof element === "function" ? element() : element
+  }
+  return element.children(renderChild(props.children, host))
+}
+
 function intrinsic(
   set: ElementSet,
   tag: string,
   props: Props,
   key: string | number | undefined,
 ): Built {
-  return (host, inherited) => {
-    let element = set.builder(host, tag)
-    // The key a list gives a function view identifies the row, so it wins over the view's own.
-    const ownKey = inherited ?? key
-    if (ownKey !== undefined) {
-      element = element.key(String(ownKey))
-    }
-    for (const [name, value] of Object.entries(props)) {
-      if (name === "children" || value === undefined || value === null) {
-        continue
-      }
-      element = name === "apply" ? applyParts(element, value) : set.prop(element, tag, name, value)
-    }
-    if (props.children === undefined) {
-      // A shorthand that no prop has called a method on is not a view yet. Called with no
-      // children, it is an empty element.
-      return typeof element === "function" ? element() : element
-    }
-    return element.children(renderChild(props.children, host))
-  }
+  // The key a list gives a function view identifies the row, so it wins over the view's own.
+  return (host, inherited) => place(set, tag, set.builder(host, tag), props, host, inherited ?? key)
 }
 
 // What a tag passes to Effect UI as an option of the child instead of as one of its props.
@@ -173,6 +183,12 @@ export function engine(set: ElementSet) {
 
   return {
     element,
+    /**
+     * Gives a builder something else made the key, props and children a tag would get. `tag` names
+     * what the builder draws, for the element set's props.
+     */
+    place: (tag: string, made: Builder | Shorthand, props: Props, host: Host, key?: string) =>
+      place(set, tag, made, props, host, key),
     /**
      * What compilers emit for `<li {...props} key={id} />`, where a key follows a spread. Write the
      * key first to get the faster `jsx` call.

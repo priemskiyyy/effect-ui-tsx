@@ -3,6 +3,7 @@ import test from "node:test"
 import { Locator, TestHost } from "@effect/ui/testing"
 import { Effect, type Scope } from "effect"
 import type * as Fixture from "./fixtures/native/counter"
+import type * as KitFixture from "./fixtures/native/kit"
 import { load } from "#support"
 
 // Runs a test on Effect UI's TestHost, which mounts any element set's components without a device.
@@ -66,4 +67,52 @@ test("a feature in native TSX draws Effect UI's native views, and counts, types 
       }),
     )
   }
+})
+
+test("the native kit's elements are TSX tags that keep the kit's behaviour", async () => {
+  const { Kit } = await load<typeof KitFixture>("tests/fixtures/native/kit.tsx")
+  await onTestHost(
+    Effect.gen(function* () {
+      const root = yield* TestHost.mount(Kit, {})
+      const element = (id: string) => root.get(Locator.testId(id)) as TestHost.TestElement
+      const act = (id: string, event: string, payload?: unknown) =>
+        Effect.andThen(
+          Effect.sync(() => Locator.fire(element(id), event, payload)),
+          TestHost.settle,
+        )
+      yield* TestHost.settle
+
+      // Each tag draws the kit's element, with the rest of its props.
+      assert.deepEqual(
+        ["safe", "press", "link", "image", "pan", "switch", "spinner", "far"].map(
+          (id) => element(id).tag,
+        ),
+        ["safeArea", "view", "view", "image", "view", "switch", "activityIndicator", "virtualView"],
+      )
+      assert.equal(element("link").props["accessibilityRole"], "link")
+      assert.deepEqual(element("image").props["source"], { uri: "https://effect.website/icon.png" })
+      assert.equal(element("spinner").props["size"], "large")
+      // A view's id names a scroll view an animation follows, unique to the instance.
+      assert.match(String(element("list").props["animationSource"]), /Kit-list$/)
+
+      // A press, a drag and a toggle reach the feature through the kit's own handlers.
+      yield* act("press", "pressIn", { pageX: 0, pageY: 0 })
+      yield* act("press", "press", { pageX: 0, pageY: 0 })
+      assert.equal(Locator.textOf(element("press")), "Pressed 1")
+      yield* act("pan", "pan", { state: "move", dx: 42, dy: 0 })
+      assert.equal(Locator.textOf(element("pan")), "Drag 42")
+      assert.equal(Locator.textOf(element("switched")), "Off")
+      yield* act("switch", "change", { checked: true })
+      assert.equal(Locator.textOf(element("switched")), "On")
+
+      // The stack draws its screen from TSX. A virtual view keeps its size while it is far, and
+      // draws its content when it is near, reporting each change of mode.
+      assert.equal(Locator.textOf(element("screen")), "Home")
+      assert.equal(Locator.textOf(element("far")), "")
+      assert.equal(element("far").props["minHeight"], 40)
+      assert.equal(Locator.textOf(element("near")), "A near row")
+      yield* act("far", "modeChange", { mode: "visible" })
+      assert.equal(Locator.textOf(element("press")), "Pressed 2")
+    }),
+  )
 })

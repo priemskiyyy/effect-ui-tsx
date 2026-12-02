@@ -23,27 +23,38 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./jsx-runtime": {
       "types": "./dist/runtime/jsx-runtime.d.ts",
-      "import": "./dist/runtime/jsx-runtime.js"
+      "import": "./dist/runtime/jsx-runtime.js",
+      "default": "./dist/runtime/jsx-runtime.js"
     },
     "./jsx-dev-runtime": {
       "types": "./dist/runtime/jsx-dev-runtime.d.ts",
-      "import": "./dist/runtime/jsx-dev-runtime.js"
+      "import": "./dist/runtime/jsx-dev-runtime.js",
+      "default": "./dist/runtime/jsx-dev-runtime.js"
     },
     "./native": {
       "types": "./dist/native/index.d.ts",
-      "import": "./dist/native/index.js"
+      "import": "./dist/native/index.js",
+      "default": "./dist/native/index.js"
     },
     "./native/jsx-runtime": {
       "types": "./dist/native/jsx-runtime.d.ts",
-      "import": "./dist/native/jsx-runtime.js"
+      "import": "./dist/native/jsx-runtime.js",
+      "default": "./dist/native/jsx-runtime.js"
     },
     "./native/jsx-dev-runtime": {
       "types": "./dist/native/jsx-dev-runtime.d.ts",
-      "import": "./dist/native/jsx-dev-runtime.js"
+      "import": "./dist/native/jsx-dev-runtime.js",
+      "default": "./dist/native/jsx-dev-runtime.js"
+    },
+    "./native/kit": {
+      "types": "./dist/native/kit.d.ts",
+      "import": "./dist/native/kit.js",
+      "default": "./dist/native/kit.js"
     },
     "./checked": {
       "types": "./dist/checked/index.d.ts"
