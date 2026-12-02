@@ -165,6 +165,9 @@ importers:
       nitro-ui-layout:
         specifier: 0.2.1
         version: 0.2.1
+      nitro-ui-layout-yoga:
+        specifier: 0.2.1
+        version: 0.2.1
       nitro-ui-renderer:
         specifier: 0.2.1
         version: 0.2.1(@types/react@19.3.3)
@@ -4390,6 +4393,9 @@ packages:
 
   nitro-ui-layout-starlight@0.2.1:
     resolution: {integrity: sha512-egVV3j9NIAZzi7GsitNajQt6ghtU6T+hOvyslpjREviHr5LAdYUb2U1ypwEciIcHB/1qPJT9xS9DgFsj8mxUgw==}
+
+  nitro-ui-layout-yoga@0.2.1:
+    resolution: {integrity: sha512-g1zLIrbYs+8joQeCp2s5xiz/ttRcEF/05yFDB2o9X5EueWtrnO5o5RZrmiPRxcmloL2PRT8uA+kPHwKmDmHIXA==}
 
   nitro-ui-layout@0.2.1:
     resolution: {integrity: sha512-xZ9pSj9qlVH+KPwduBhFxiO3CsB66GyHL7SYdJ6f0cWogX0qVBZC31a3T0ELgO6E1sk/o+sIQCIjH76ivHHpcw==}
@@ -9477,6 +9483,10 @@ snapshots:
       - yaml
 
   nitro-ui-layout-starlight@0.2.1:
+    dependencies:
+      nitro-ui-layout: 0.2.1
+
+  nitro-ui-layout-yoga@0.2.1:
     dependencies:
       nitro-ui-layout: 0.2.1
 

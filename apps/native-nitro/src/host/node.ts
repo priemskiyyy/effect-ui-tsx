@@ -1,6 +1,6 @@
 import type { Layout } from "./layout.ts"
-import type { Look, Typography } from "./look.ts"
-import { layoutApi, layoutNode, type View } from "./nitro.ts"
+import type { Look } from "./look.ts"
+import { layoutApi, layoutNode, type Animator, type View } from "./nitro.ts"
 
 // A node of the tree Effect UI renders: an element of the native element set or a raw string,
 // and the NitroUI view that draws it. Children are a linked list, as the renderer walks them with
@@ -33,8 +33,12 @@ export interface Applied {
   contentLayout?: Layout
   look?: Look
   contentLook?: Look
-  typography?: Typography
+  /** These are keys of what HostKit was last given, so a commit calls it only on a change. */
   text?: string
+  accessibility?: string
+  inputLook?: string
+  pattern?: string
+  scroll?: string
   placeholder?: string
 }
 
@@ -63,9 +67,17 @@ export class NitroNode {
   gestures = ""
   /** Set while the host itself sets an input's text, so the edit isn't reported back. */
   muted = false
-  /** The kit's `Animation.style` spec, and the values it last animated to. */
+  /**
+   * The kit's `Animation.style` spec; the values its views show, which `Animation.set` may have
+   * moved; and the targets the last render or transition set.
+   */
   animation: Readonly<Record<string, AnimatedValue>> | undefined
   animated: Record<string, unknown> = {}
+  targets: Record<string, unknown> = {}
+  /** The animation running on its views, stopped where it is when another takes over. */
+  animator: Animator | undefined
+  /** The name `Animation.named` gave it, so `Animation.set` finds it. */
+  name: string | undefined
   /** Counts the node's animations, so only the latest reports its end. */
   animationRun: number | undefined
   /** The views that draw its border beneath its children, by piece (see borders.ts). */

@@ -3,13 +3,22 @@
 // engine, Starlight, which NitroUI installs as the global `nitroLayout`.
 import { NitroModules } from "nitro-core"
 import type { API, NLNodeRef } from "nitro-ui-layout"
-import { Application, Label, ScrollView, ScrollViewContent } from "nitro-ui-renderer/hybrids"
+import { Application, ScrollView, ScrollViewContent } from "nitro-ui-renderer/hybrids"
+import { HostKit, RichText } from "../../Modules/HostKit/src/index.ts"
 
-export { Application, Label, ScrollView, ScrollViewContent }
+export { Application, RichText, ScrollView, ScrollViewContent }
 export type { API, NLNodeRef }
 export type { View, TextInput, ViewController } from "nitro-ui-renderer/hybrids"
 
 import type { View } from "nitro-ui-renderer/hybrids"
+
+/** A UIKit animator NitroUI made, which runs a view's changes and can stop where it is. */
+export type Animator = ReturnType<View["animate"]>
+
+let kit: HostKit | undefined
+
+/** The app's own UIKit helpers (see Modules/HostKit), made once. */
+export const hostKit = (): HostKit => (kit ??= new HostKit())
 
 /** The layout engine NitroUI installs before the app's code runs. */
 export const layoutApi = (): API => nitroLayout

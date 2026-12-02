@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "hostkit"],
+  "apple": {
+    "moduleName": "HostKit"
+  },
+  "android": {
+    "namespace": ["app", "hostkit"],
+    "cxxLibName": "HostKit"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

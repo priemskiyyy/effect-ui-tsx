@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { boxShadow, transform } from "../src/kit/css.ts"
-import { gradientOf, lookOf, typographyOf } from "../src/host/look.ts"
+import { gradientOf, lookOf } from "../src/host/look.ts"
 import { motionOf } from "../src/host/motion.ts"
 
 const hex = (value: number | undefined) => value?.toString(16).padStart(8, "0")
@@ -77,18 +77,6 @@ test("the gradient Css.backgroundImage makes on Fabric reads the same", () => {
   ])!
   assert.deepEqual(gradient.colors.map(hex), ["1957d2ff", "7f4bdcff"])
   assert.deepEqual(gradient.start, { x: 0, y: 0.5 })
-})
-
-test("typography maps React Native's weights onto the four NitroUI draws", () => {
-  assert.equal(typographyOf({ fontWeight: "700" }, undefined).fontWeight, "bold")
-  assert.equal(typographyOf({ fontWeight: "600" }, undefined).fontWeight, "semibold")
-  assert.equal(typographyOf({ fontWeight: "500" }, undefined).fontWeight, "medium")
-  assert.equal(typographyOf({ fontWeight: "normal" }, undefined).fontWeight, "regular")
-  const text = typographyOf({ color: "#16171a", fontSize: 76, textAlign: "right" }, 2)
-  assert.equal(hex(text.color), "16171aff")
-  assert.equal(text.fontSize, 76)
-  assert.equal(text.textAlign, "end")
-  assert.equal(text.numberOfLines, 2)
 })
 
 test("Css.transform parses translations, scales and rotations", () => {

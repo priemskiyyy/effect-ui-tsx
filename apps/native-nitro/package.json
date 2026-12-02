@@ -24,6 +24,7 @@
     "nitro-ui-core": "0.2.1",
     "nitro-ui-dev": "0.2.1",
     "nitro-ui-layout": "0.2.1",
+    "nitro-ui-layout-yoga": "0.2.1",
     "nitro-ui-renderer": "0.2.1",
     "nitro-ui-runtime": "0.2.1"
   },

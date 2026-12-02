@@ -1,21 +1,24 @@
 import * as Native from "@effect/ui-native/Native"
 import type * as Renderer from "@effect/ui/Renderer"
 import type * as Context from "effect/Context"
-import { commitNode, setAnimation } from "./animate.ts"
-import { applyNode, type Insets } from "./apply.ts"
-import { fire, gestureKey, gesturesFor, type GestureHost } from "./gestures.ts"
+import { commitNode, setAnimation, setNamed } from "./animate.ts"
+import { applyNode, isPressable, type Insets } from "./apply.ts"
+import { fire, gestureKey, gesturesFor, optionOf, type GestureHost } from "./gestures.ts"
+import { nameNode, unnameNode, type Show } from "./named.ts"
 import { attach, detach, isElement, link, NitroNode, unlink, type Element } from "./node.ts"
 import {
   Application,
   Curve,
-  Label,
+  hostKit,
   layoutApi,
   layoutNode,
+  RichText,
   ScrollView,
   ScrollViewContent,
   type TextInput,
   type ViewController,
 } from "./nitro.ts"
+import { panAxisOf } from "./traits.ts"
 
 // Effect UI's Renderer.Host on NitroUI: the renderer creates, sets and moves nodes, and at the end
 // of each flush calls `commit`, which sets the changed nodes' views, solves the layout of the
@@ -47,11 +50,39 @@ export function makeNitroHost(controller: ViewController): NitroHost {
 
   const insets = (): Insets => rootView.safeAreaInsets
 
+  // A change to a text redraws its label, and the label of a control around it that reads its
+  // texts as its own.
   const markText = (node: NitroNode) => {
     const textRoot = node.textRoot
-    if (textRoot !== undefined) {
-      dirty.add(textRoot)
+    if (textRoot === undefined) {
+      return
     }
+    dirty.add(textRoot)
+    for (let around = textRoot.parent; around !== undefined; around = around.parent) {
+      if (isPressable(around) || around.props["accessible"] === true) {
+        dirty.add(around)
+      }
+    }
+  }
+
+  // The names `Animation.named` gave, and how `Animation.set` shows a style on each node.
+  const shows = new WeakMap<NitroNode, Show>()
+  const rename = (node: NitroNode, name: unknown) => {
+    const show = shows.get(node)
+    if (node.name !== undefined && show !== undefined) {
+      unnameNode(node.name, show)
+    }
+    node.name = typeof name === "string" ? name : undefined
+    if (node.name === undefined) {
+      return
+    }
+    const next: Show = (style, transition) => {
+      if (!disposed.has(node)) {
+        setNamed(node, insets(), style, transition)
+      }
+    }
+    shows.set(node, next)
+    nameNode(node.name, next)
   }
 
   const gestureHost: GestureHost = {
@@ -131,10 +162,16 @@ export function makeNitroHost(controller: ViewController): NitroHost {
       const gestures = gesturesFor(node, gestureHost)
       // NitroUI's recognizers, which its own bindings made.
       view.setGestureRecognizers((gestures.length === 0 ? undefined : gestures) as never)
+      // A pan with an axis leaves a drag across it to the scroll view around it.
+      if (key.includes("pan")) {
+        hostKit().setPanAxis(view, panAxisOf(optionOf(node, "pan", "axis")))
+      }
       // A label takes no touches unless it handles them.
       if (node.tag === "text") {
         view.isUserInteractionEnabled = gestures.length > 0
       }
+      // Whether it is pressable changes what it is to VoiceOver and UI tests.
+      dirty.add(node)
     }
     for (const node of dirty) {
       if (!disposed.has(node)) {
@@ -166,9 +203,16 @@ export function makeNitroHost(controller: ViewController): NitroHost {
       node.view = input
       const typed = input.addOnTextChangedListener((change) => onInput(node, input, change.text))
       const resized = input.addOnLayoutInvalidatedListener(requestLayout)
+      // Focus, blur and the return key, which NitroUI's input doesn't report, from HostKit.
+      hostKit().setInputListener(input, (event) => {
+        if (!disposed.has(node)) {
+          fire(node, event, event === "submit" ? { value: input.text } : {})
+        }
+      })
       node.cleanups.push(
         () => typed.remove(),
         () => resized.remove(),
+        () => hostKit().setInputListener(input, undefined),
       )
     }
     dirty.add(node)
@@ -202,6 +246,7 @@ export function makeNitroHost(controller: ViewController): NitroHost {
         cleanup()
       }
       each.cleanups = []
+      rename(each, undefined)
       safeAreas.delete(each)
       measured.delete(each)
       dirty.delete(each)
@@ -258,6 +303,9 @@ export function makeNitroHost(controller: ViewController): NitroHost {
       if (name === "animation") {
         setAnimation(node, value)
       }
+      if (name === "animationName") {
+        rename(node, value)
+      }
       if (value === undefined) {
         delete node.props[name]
       }
@@ -278,7 +326,7 @@ export function makeNitroHost(controller: ViewController): NitroHost {
         return
       }
       if (node.tag === "text" && node.view === undefined) {
-        node.view = new Label()
+        node.view = new RichText()
         dirty.add(node)
         rewired.add(node)
       }

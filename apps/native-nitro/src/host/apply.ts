@@ -1,17 +1,22 @@
 import { borderPieces, type BorderPiece } from "./borders.ts"
-import { optionOf } from "./gestures.ts"
+import { optionOf, pressEvents } from "./gestures.ts"
 import { applyLayout, layoutOf, type Layout } from "./layout.ts"
-import { lookOf, typographyOf, type Look, type Typography } from "./look.ts"
+import { lookOf, type Look } from "./look.ts"
 import type { NitroNode } from "./node.ts"
 import {
   Application,
+  hostKit,
   layoutApi,
   layoutNode,
   type ContainerView,
-  type Label,
+  type RichText,
+  type ScrollView,
   type TextInput,
   type View,
 } from "./nitro.ts"
+import { patternOf } from "./pattern.ts"
+import { textContentOf } from "./text.ts"
+import { accessibilityOf, inputLookOf, keyboardTapsOf } from "./traits.ts"
 
 // What a node's props ask of its views. Effect UI's native builders put style keys straight into
 // an element's props, as React Native's Fabric takes them, so a node's props are its style too.
@@ -124,27 +129,6 @@ export function applyLook(view: View, next: Look, previous: Look | undefined): v
   }
 }
 
-function applyTypography(label: Label, next: Typography, previous: Typography | undefined) {
-  if (previous?.color !== next.color) {
-    label.color = next.color
-  }
-  if (previous?.fontSize !== next.fontSize) {
-    label.fontSize = next.fontSize
-  }
-  if (previous?.fontWeight !== next.fontWeight) {
-    label.fontWeight = next.fontWeight
-  }
-  if (previous?.lineHeight !== next.lineHeight) {
-    label.lineHeight = next.lineHeight
-  }
-  if (previous?.textAlign !== next.textAlign) {
-    label.textAlign = next.textAlign
-  }
-  if (previous?.numberOfLines !== next.numberOfLines) {
-    label.numberOfLines = next.numberOfLines
-  }
-}
-
 /** Sets on `node`'s views what its style asks for now. Layout is solved after, for the tree. */
 export function applyNode(node: NitroNode, insets: Insets, animated?: Style): void {
   const view = node.view
@@ -166,23 +150,90 @@ export function applyNode(node: NitroNode, insets: Insets, animated?: Style): vo
   applyLayout(layoutApi(), layoutNode(view), layout, applied.layout)
   applied.layout = layout
   if (node.tag === "text") {
-    const label = view as Label
-    const typography = typographyOf(style, node.props["numberOfLines"])
-    applyTypography(label, typography, applied.typography)
-    applied.typography = typography
-    const text = node.joinedText
-    if (applied.text !== text) {
-      label.text = text
-      applied.text = text
+    const content = textContentOf(node, style, node.props["numberOfLines"])
+    const key = JSON.stringify(content)
+    if (applied.text !== key) {
+      const { runs, lineHeight, align, numberOfLines } = content
+      ;(view as RichText).setContent([...runs], lineHeight, align, numberOfLines)
+      applied.text = key
     }
   }
+  if (node.tag === "view") {
+    applyPattern(node, view, style)
+  }
   if (node.tag === "input") {
-    applyInput(node, view as TextInput)
+    applyInput(node, view as TextInput, style)
+  }
+  if (node.tag === "scroll") {
+    applyScroll(node, view as ScrollView)
   }
   if (node.content !== undefined) {
     applyContent(node, node.content)
   }
+  applyAccessibility(node, view)
   view.afterUpdate()
+}
+
+/** Whether `node` handles presses, as the kit's `Pressable` does. */
+export const isPressable = (node: NitroNode): boolean =>
+  pressEvents.some((event) => node.events?.handlers[event] !== undefined)
+
+// What the texts inside `node` say, each text element once, in order.
+function textIn(node: NitroNode): string | undefined {
+  const texts: Array<string> = []
+  for (const each of node.subtree()) {
+    if (each.tag === "text" && each.parent?.textRoot === undefined && each.joinedText !== "") {
+      texts.push(each.joinedText)
+    }
+  }
+  return texts.length === 0 ? undefined : texts.join(" ")
+}
+
+function applyAccessibility(node: NitroNode, view: View): void {
+  const info = accessibilityOf(node.props, isPressable(node), () => textIn(node))
+  const key = JSON.stringify(info)
+  if (node.applied.accessibility !== key) {
+    hostKit().setAccessibility(view, info)
+    node.applied.accessibility = key
+  }
+}
+
+// A tiled radial gradient, such as a stage's dots, drawn by HostKit as the view's background.
+function applyPattern(node: NitroNode, view: View, style: Style): void {
+  const pattern = patternOf(style)
+  const key = pattern === undefined ? "" : JSON.stringify(pattern)
+  if ((node.applied.pattern ?? "") === key) {
+    return
+  }
+  node.applied.pattern = key
+  if (pattern === undefined) {
+    hostKit().setRadialPattern(view, 0, 0, [], [])
+    return
+  }
+  const { tileWidth, tileHeight, colors, radii } = pattern
+  hostKit().setRadialPattern(view, tileWidth, tileHeight, [...colors], [...radii])
+}
+
+// A scroll closes the keyboard on taps as `keyboardShouldPersistTaps` says, and a vertical one
+// keeps a focused input above the keyboard. Its insets are React Native's: none of its own.
+function applyScroll(node: NitroNode, scroll: ScrollView): void {
+  const taps = keyboardTapsOf(node.props["keyboardShouldPersistTaps"])
+  const avoid = node.props["horizontal"] !== true
+  const behavior = node.props["contentInsetAdjustmentBehavior"]
+  const indicators = node.props["showsVerticalScrollIndicator"] !== false
+  const sideways = node.props["showsHorizontalScrollIndicator"] !== false
+  const key = JSON.stringify([taps, avoid, behavior, indicators, sideways])
+  if (node.applied.scroll === key) {
+    return
+  }
+  node.applied.scroll = key
+  hostKit().setScrollKeyboard(scroll, taps, avoid)
+  scroll.contentInsetAdjustmentBehavior =
+    behavior === "automatic" || behavior === "scrollableAxes" || behavior === "always"
+      ? behavior
+      : "never"
+  scroll.showsVerticalScrollIndicator = indicators
+  scroll.showsHorizontalScrollIndicator = sideways
 }
 
 // The first of a node's children that has a view, which border views go in front of.
@@ -258,15 +309,24 @@ function applyContent(node: NitroNode, content: View): void {
   content.afterUpdate()
 }
 
-function applyInput(node: NitroNode, input: TextInput): void {
+function applyInput(node: NitroNode, input: TextInput, style: Style): void {
   const placeholder = node.props["placeholder"]
   const text = typeof placeholder === "string" ? placeholder : undefined
   if (node.applied.placeholder !== text) {
     input.placeholder = text
     node.applied.placeholder = text
   }
+  // The placeholder's color goes with its text, so a new placeholder sets the look again.
+  const look = inputLookOf(style, node.props)
+  const key = JSON.stringify([look, text])
+  if (node.applied.inputLook !== key) {
+    hostKit().setInputLook(input, look)
+    node.applied.inputLook = key
+  }
   // A controlled input shows its Model's value; setting the same text would move the caret.
   if (node.value !== undefined && input.text !== node.value) {
+    node.muted = true
     input.setText(node.value)
+    node.muted = false
   }
 }
