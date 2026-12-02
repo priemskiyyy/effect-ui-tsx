@@ -2,11 +2,13 @@
 // showcase on each surface native starts, with the scheme the device is in, and shows a scheme
 // through the system's appearance. There is no React in the bundle.
 import { Appearance } from "@effect/ui-native/kit"
+import * as Native from "@effect/ui-native/Native"
 import * as NativeApp from "@effect/ui-native/NativeApp"
 import * as DevToolsHeadless from "@effect/ui-devtools/DevToolsHeadless"
 import { Effect, Layer } from "effect"
 import { App } from "./App.tsx"
 import { ApplyScheme } from "./scheme.ts"
+import { monoFor } from "./ui/index.ts"
 
 const applyScheme = ApplyScheme.toLayer(({ scheme }) => Appearance.setColorScheme(scheme))
 
@@ -16,10 +18,12 @@ const applyScheme = ApplyScheme.toLayer(({ scheme }) => Appearance.setColorSchem
 const devtools =
   process.env.NODE_ENV === "production" ? Layer.empty : DevToolsHeadless.layer({ host: "native" })
 
-const props = Effect.map(Appearance.get, (scheme) => ({
-  engine: "Fabric · no React",
-  initialDark: scheme === "dark",
-}))
+// The scheme the device is in, and the platform's monospace.
+const props = Effect.gen(function* () {
+  const scheme = yield* Appearance.get
+  const device = yield* Native.Device
+  return { engine: "Fabric · no React", initialDark: scheme === "dark", mono: monoFor(device.os) }
+})
 
 NativeApp.register(
   NativeApp.mount(App, props).pipe(Layer.provide(applyScheme), Layer.provide(devtools)),

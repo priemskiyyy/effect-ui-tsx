@@ -1,8 +1,8 @@
 import { Css } from "@effect/ui-native/kit"
-import type { Palette } from "./theme.ts"
+import type { Look } from "./theme.ts"
 
 /** The landing page's live marker: a green dot with a soft ring, and the word. */
-export const Live = (props: { p: Palette }) => (
+export const Live = (props: { p: Look }) => (
   <>
     <view
       style={{
@@ -23,7 +23,7 @@ const tile = Css.backgroundSize("18px 18px")
 const repeat = Css.backgroundRepeat("repeat")
 
 /** The dotted grid a live preview sits on, behind whatever is on the stage. */
-export const Dots = (props: { p: Palette }) => (
+export const Dots = (props: { p: Look }) => (
   <view
     style={{
       position: "absolute",

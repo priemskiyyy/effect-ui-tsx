@@ -5,7 +5,7 @@ import { controller } from "effect-ui-tsx/native"
 import { keyboardModel } from "./model.ts"
 
 export const keyboardController = controller(keyboardModel)
-  .props({ dark: Schema.Boolean })
+  .props({ dark: Schema.Boolean, mono: Schema.String })
   .actions(({ on, set }) => ({
     moved: on({ height: Schema.Number, duration: Schema.Number }, (state, keyboard) => ({
       ...state,

@@ -1,11 +1,11 @@
 import type { View } from "effect-ui-tsx/native"
 import { Pressable } from "effect-ui-tsx/native/kit"
-import { Button, Chrome, font, palettes, radius, Window } from "../../ui/index.ts"
+import { Button, Chrome, lookOf, radius, Window } from "../../ui/index.ts"
 import type { tasksController } from "./controller.ts"
 import { TaskRow } from "./TaskRow.tsx"
 
 export const TasksView: View<typeof tasksController> = ({ state, props, action }) => {
-  const p = palettes[props.dark ? "dark" : "light"]
+  const p = lookOf(props.dark, props.mono)
   const done = state.tasks.filter((task) => task.done).length
   return (
     <Window p={p} testID="tasks">
@@ -76,7 +76,7 @@ export const TasksView: View<typeof tasksController> = ({ state, props, action }
           backgroundColor: p.stage,
         }}
       >
-        <text style={{ fontFamily: font.mono, color: p.fgSubtle, fontSize: 11 }}>
+        <text style={{ fontFamily: p.mono, color: p.fgSubtle, fontSize: 11 }}>
           {`${state.tasks.length - done} left`}
         </text>
         <Pressable testID="tasks-clear" disabled={done === 0} onPress={() => action.clear()}>

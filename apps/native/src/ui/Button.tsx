@@ -1,13 +1,13 @@
 import { Pressable } from "effect-ui-tsx/native/kit"
 import { elevation } from "./elevation.ts"
-import { radius, type Palette } from "./theme.ts"
+import { radius, type Look } from "./theme.ts"
 
 /** What a press sends: a message, or a function of the press that returns one. */
 export type PressHandler = Parameters<typeof Pressable>[0]["onPress"]
 
 /** A solid primary button, or a quiet outlined one, that darkens while it is held. */
 export const Button = (props: {
-  p: Palette
+  p: Look
   label: string
   onPress: PressHandler
   kind?: "primary" | "secondary"

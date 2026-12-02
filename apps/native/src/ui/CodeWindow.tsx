@@ -2,12 +2,17 @@
 // and its syntax colors. Long lines scroll sideways.
 import { elevation } from "./elevation.ts"
 import { highlight } from "./highlight.ts"
-import { code, font, radius } from "./theme.ts"
+import { code, radius } from "./theme.ts"
 
-const line = { fontFamily: font.mono, fontSize: 12, lineHeight: 21 } as const
+const line = { fontSize: 12, lineHeight: 21 } as const
 
 /** A source file, highlighted, in the page's dark window. */
-export const CodeWindow = (props: { file: string; source: string; testID?: string }) => (
+export const CodeWindow = (props: {
+  file: string
+  source: string
+  mono: string
+  testID?: string
+}) => (
   <view
     testID={props.testID}
     style={{
@@ -39,7 +44,7 @@ export const CodeWindow = (props: { file: string; source: string; testID?: strin
           />
         ))}
       </view>
-      <text style={{ fontFamily: font.mono, fontSize: 12, color: code.chrome }}>{props.file}</text>
+      <text style={{ fontFamily: props.mono, fontSize: 12, color: code.chrome }}>{props.file}</text>
     </view>
     <scroll horizontal contentContainerStyle={{ paddingVertical: 14, paddingRight: 20 }}>
       <view>
@@ -56,7 +61,7 @@ export const CodeWindow = (props: { file: string; source: string; testID?: strin
             >
               {index + 1}
             </text>
-            <text style={{ ...line, color: code.fg }}>
+            <text style={{ ...line, fontFamily: props.mono, color: code.fg }}>
               {highlight(source).map((token) =>
                 token.kind === undefined ? (
                   token.text

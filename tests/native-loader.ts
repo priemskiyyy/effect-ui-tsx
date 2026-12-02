@@ -21,3 +21,23 @@ registerHooks({
       ? { url: registry, shortCircuit: true }
       : next(specifier, context),
 })
+
+// The kit's style processors re-export React Native's: `export { default } from "react-native/…"`.
+// Those compile to CommonJS whose default is under `exports.default`, which Metro and Vite unwrap
+// and Node does not, so the kit's `Css` helpers would get the module instead of the function. Each
+// such re-export is read with the unwrapping a bundler does.
+const reexport = /^export \{ default \} from "(react-native\/[^"]+)";/
+registerHooks({
+  load: (url, context, next) => {
+    const loaded = next(url, context)
+    if (!url.includes("/@effect/ui-native/dist/") || loaded.source === undefined) {
+      return loaded
+    }
+    const from = reexport.exec(String(loaded.source))?.[1]
+    if (from === undefined) {
+      return loaded
+    }
+    const source = `import module from "${from}"\nexport default module?.__esModule ? module.default : module\n`
+    return { format: "module", source, shortCircuit: true }
+  },
+})

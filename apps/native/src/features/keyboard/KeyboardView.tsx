@@ -1,12 +1,12 @@
 import { Animation } from "@effect/ui-native/kit"
 import type { View } from "effect-ui-tsx/native"
-import { Button, Chrome, font, palettes, radius, Window, type Palette } from "../../ui/index.ts"
+import { Button, Chrome, lookOf, radius, Window, type Look } from "../../ui/index.ts"
 import type { keyboardController } from "./controller.ts"
 
 // A phone in miniature, whose keyboard slides up when the real one does, as fast as it did.
 const keys = [10, 9, 7]
 
-const Phone = (props: { p: Palette; shown: boolean; duration: number }) => (
+const Phone = (props: { p: Look; shown: boolean; duration: number }) => (
   <view
     style={{
       width: 98,
@@ -65,7 +65,7 @@ const Phone = (props: { p: Palette; shown: boolean; duration: number }) => (
 )
 
 export const KeyboardView: View<typeof keyboardController> = ({ state, props, action }) => {
-  const p = palettes[props.dark ? "dark" : "light"]
+  const p = lookOf(props.dark, props.mono)
   const shown = state.height > 0
   return (
     <Window p={p} testID="keyboard">
@@ -84,7 +84,7 @@ export const KeyboardView: View<typeof keyboardController> = ({ state, props, ac
       >
         <Phone p={p} shown={shown} duration={state.duration} />
         <view style={{ flex: 1, gap: 4 }}>
-          <text style={{ fontFamily: font.mono, color: p.fgSubtle, fontSize: 11 }}>
+          <text style={{ fontFamily: p.mono, color: p.fgSubtle, fontSize: 11 }}>
             {shown ? "SHOWN" : "HIDDEN"}
           </text>
           <view style={{ flexDirection: "row", alignItems: "flex-end", gap: 4 }}>

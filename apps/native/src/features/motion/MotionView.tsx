@@ -1,6 +1,6 @@
 import { Animation } from "@effect/ui-native/kit"
 import type { View } from "effect-ui-tsx/native"
-import { Button, Chrome, font, palettes, radius, Window, type Palette } from "../../ui/index.ts"
+import { Button, Chrome, lookOf, radius, Window, type Look } from "../../ui/index.ts"
 import type { motionController } from "./controller.ts"
 
 // A lane is a fixed track, so the distance is the same on every phone.
@@ -14,14 +14,14 @@ const lanes = [
 ] as const
 
 const Lane = (props: {
-  p: Palette
+  p: Look
   label: string
   out: boolean
   transition: Animation.Transition
   color: string
 }) => (
   <view style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-    <text style={{ fontFamily: font.mono, color: props.p.fgMuted, fontSize: 12, width: 72 }}>
+    <text style={{ fontFamily: props.p.mono, color: props.p.fgMuted, fontSize: 12, width: 72 }}>
       {props.label}
     </text>
     <view
@@ -52,9 +52,9 @@ const Lane = (props: {
 )
 
 // Dots that grow one after another: the same timing, each a little later.
-const Stagger = (props: { p: Palette; out: boolean }) => (
+const Stagger = (props: { p: Look; out: boolean }) => (
   <view style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-    <text style={{ fontFamily: font.mono, color: props.p.fgMuted, fontSize: 12, width: 72 }}>
+    <text style={{ fontFamily: props.p.mono, color: props.p.fgMuted, fontSize: 12, width: 72 }}>
       delay
     </text>
     <view
@@ -83,7 +83,7 @@ const Stagger = (props: { p: Palette; out: boolean }) => (
 )
 
 export const MotionView: View<typeof motionController> = ({ state, props, action }) => {
-  const p = palettes[props.dark ? "dark" : "light"]
+  const p = lookOf(props.dark, props.mono)
   return (
     <Window p={p} testID="motion">
       <Chrome p={p} label="native driver">
