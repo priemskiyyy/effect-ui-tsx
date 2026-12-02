@@ -7,7 +7,8 @@ export default {
   targets: [
     {
       name: "ios",
-      engine: mobile({ platform: "ios" }),
+      // Named, so a second booted simulator, such as the NitroUI example's, is left alone.
+      engine: mobile({ platform: "ios", device: "iPhone 17 Pro" }),
       app: {
         bundleId: "dev.effectuitsx.native",
         launchArguments: [

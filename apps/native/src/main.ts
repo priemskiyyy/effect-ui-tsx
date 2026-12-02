@@ -3,14 +3,24 @@
 // through the system's appearance. There is no React in the bundle.
 import { Appearance } from "@effect/ui-native/kit"
 import * as NativeApp from "@effect/ui-native/NativeApp"
+import * as DevToolsHeadless from "@effect/ui-devtools/DevToolsHeadless"
 import { Effect, Layer } from "effect"
-import { App, ApplyScheme } from "effect-ui-tsx-showcase"
+import { App } from "./App.tsx"
+import { ApplyScheme } from "./scheme.ts"
 
 const applyScheme = ApplyScheme.toLayer(({ scheme }) => Appearance.setColorScheme(scheme))
+
+// In development, the message log goes to Effect UI's devtools: run `pnpm devtools` and open the
+// page it prints to watch each message, Model and Command, or point an agent at its MCP server.
+// The simulator reaches the Mac at 127.0.0.1.
+const devtools =
+  process.env.NODE_ENV === "production" ? Layer.empty : DevToolsHeadless.layer({ host: "native" })
 
 const props = Effect.map(Appearance.get, (scheme) => ({
   engine: "Fabric · no React",
   initialDark: scheme === "dark",
 }))
 
-NativeApp.register(NativeApp.mount(App, props).pipe(Layer.provide(applyScheme)))
+NativeApp.register(
+  NativeApp.mount(App, props).pipe(Layer.provide(applyScheme), Layer.provide(devtools)),
+)

@@ -4,6 +4,7 @@ import { SafeArea } from "effect-ui-tsx/native/kit"
 import { Counter, counterSource } from "./features/counter/index.ts"
 import { Tasks } from "./features/tasks/index.ts"
 import { ApplyScheme } from "./scheme.ts"
+import { Craft } from "./sections/Craft.tsx"
 import { Features } from "./sections/Features.tsx"
 import { Footer } from "./sections/Footer.tsx"
 import { Header } from "./sections/Header.tsx"
@@ -40,6 +41,7 @@ const AppView: View<typeof appController> = ({ state, props, action }) => {
             <Counter dark={state.dark} engine={props.engine} />
             <CodeWindow file="counter.tsx" source={counterSource} testID="code" />
           </view>
+          <Craft p={p} dark={state.dark} />
           <Features p={p} />
           <view style={{ gap: 16 }}>
             <Section

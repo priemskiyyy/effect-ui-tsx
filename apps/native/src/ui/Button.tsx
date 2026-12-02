@@ -5,7 +5,7 @@ import { radius, type Palette } from "./theme.ts"
 /** What a press sends: a message, or a function of the press that returns one. */
 export type PressHandler = Parameters<typeof Pressable>[0]["onPress"]
 
-/** A solid primary button, or a quiet outlined one, that sinks a little while it is held. */
+/** A solid primary button, or a quiet outlined one, that darkens while it is held. */
 export const Button = (props: {
   p: Palette
   label: string
@@ -37,10 +37,7 @@ export const Button = (props: {
         boxShadow: primary ? elevation.raised(p) : elevation.rest(p),
         opacity: disabled ? 0.45 : 1,
       }}
-      pressedStyle={{
-        backgroundColor: primary ? p.primaryHover : p.muted,
-        transform: [{ scale: 0.97 }],
-      }}
+      pressedStyle={{ backgroundColor: primary ? p.primaryHover : p.muted }}
     >
       <text
         style={{

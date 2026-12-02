@@ -17,8 +17,10 @@ export const Live = (props: { p: Palette }) => (
   </>
 )
 
-// One cell of a stage's grid, and enough of them to cover the widest phone in portrait.
-const cells = Array.from({ length: 24 * 16 }, (_, index) => index)
+// A dot in the middle of each 18-point tile, tiled over the stage: one view, drawn by the
+// platform, however big the stage is.
+const tile = Css.backgroundSize("18px 18px")
+const repeat = Css.backgroundRepeat("repeat")
 
 /** The dotted grid a live preview sits on, behind whatever is on the stage. */
 export const Dots = (props: { p: Palette }) => (
@@ -29,19 +31,12 @@ export const Dots = (props: { p: Palette }) => (
       left: 0,
       right: 0,
       bottom: 0,
-      flexDirection: "row",
-      flexWrap: "wrap",
-      padding: 7,
       pointerEvents: "none",
+      backgroundImage: Css.backgroundImage(
+        `radial-gradient(circle at center, ${props.p.dot} 0px, ${props.p.dot} 1px, transparent 1.6px)`,
+      ),
+      backgroundSize: tile,
+      backgroundRepeat: repeat,
     }}
-  >
-    {cells.map((cell) => (
-      <view
-        key={cell}
-        style={{ width: 18, height: 18, alignItems: "center", justifyContent: "center" }}
-      >
-        <view style={{ width: 2, height: 2, borderRadius: 1, backgroundColor: props.p.dot }} />
-      </view>
-    ))}
-  </view>
+  />
 )

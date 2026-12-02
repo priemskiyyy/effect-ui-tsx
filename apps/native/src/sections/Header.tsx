@@ -33,7 +33,7 @@ export const Header = (props: { p: Palette; dark: boolean; toggle: PressHandler 
         backgroundColor: props.p.surface,
         boxShadow: elevation.rest(props.p),
       }}
-      pressedStyle={{ backgroundColor: props.p.muted, transform: [{ scale: 0.94 }] }}
+      pressedStyle={{ backgroundColor: props.p.muted }}
     >
       <text style={{ color: props.p.fg, fontSize: 16 }}>{props.dark ? "☀︎" : "☾"}</text>
     </Pressable>
