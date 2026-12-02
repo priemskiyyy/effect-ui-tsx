@@ -31,8 +31,8 @@ Print a link while a view renders, as `href={SiteRoute.print(SiteRoute.Home())}`
 Effect UI's devtools work with features unchanged: every action shows with its name, its payload and the state after it. Install them from the same snapshot as Effect UI, and provide them in development:
 
 ```sh
-pnpm add -D "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560" \
-  "@effect/ui-devtools@https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@df04560"
+pnpm add -D "@effect/ui-kit@https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82" \
+  "@effect/ui-devtools@https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@9a74c82"
 ```
 
 ```ts

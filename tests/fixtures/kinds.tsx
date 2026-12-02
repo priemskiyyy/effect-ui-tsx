@@ -16,7 +16,9 @@ export const Disclosure = Html.component({
   parts: (p, model) => ({
     open: model.open,
     trigger: p.part("button", (button) =>
-      button.attr("aria-expanded", String(model.open)).on("click", DisclosureMessage.Toggled()),
+      button
+        .attr("aria-expanded", model.open ? "true" : "false")
+        .on("click", DisclosureMessage.Toggled()),
     ),
   }),
 })

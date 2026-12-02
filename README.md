@@ -101,7 +101,7 @@ Install the package together with Effect and the Effect UI snapshot it is built 
 
 ```sh
 pnpm add effect-ui-tsx effect \
-  "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560"
+  "@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82"
 ```
 
 Then point TypeScript's JSX at the package:

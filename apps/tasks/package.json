@@ -12,14 +12,14 @@
     "typecheck": "pnpm generate && node ../../node_modules/typescript-check/bin/tsc --noEmit && effect-ui-tsx-check -p tsconfig.check.json && effect-ui-tsx-check -p tsconfig.json --typescript typescript-check"
   },
   "dependencies": {
-    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@df04560",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
     "effect": "4.1.7",
     "effect-ui-tsx": "workspace:*"
   },
   "devDependencies": {
     "@effect/platform-node": "4.1.7",
-    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@df04560",
-    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@df04560",
+    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@9a74c82",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
     "@priemskiyyy/effect-ui-tsx-check": "workspace:*",
     "@priemskiyyy/effect-ui-tsx-compiler": "workspace:*",
     "@tailwindcss/vite": "^4.0.0",
