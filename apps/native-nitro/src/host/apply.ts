@@ -214,11 +214,12 @@ function applyPattern(node: NitroNode, view: View, style: Style): void {
   hostKit().setRadialPattern(view, tileWidth, tileHeight, [...colors], [...radii])
 }
 
-// A scroll closes the keyboard on taps as `keyboardShouldPersistTaps` says, and a vertical one
-// keeps a focused input above the keyboard. Its insets are React Native's: none of its own.
+// A scroll closes the keyboard on taps as `keyboardShouldPersistTaps` says, and with
+// `automaticallyAdjustKeyboardInsets` keeps a focused input above the keyboard. Its insets are
+// React Native's: none of its own.
 function applyScroll(node: NitroNode, scroll: ScrollView): void {
   const taps = keyboardTapsOf(node.props["keyboardShouldPersistTaps"])
-  const avoid = node.props["horizontal"] !== true
+  const avoid = node.props["automaticallyAdjustKeyboardInsets"] === true
   const behavior = node.props["contentInsetAdjustmentBehavior"]
   const indicators = node.props["showsVerticalScrollIndicator"] !== false
   const sideways = node.props["showsHorizontalScrollIndicator"] !== false
