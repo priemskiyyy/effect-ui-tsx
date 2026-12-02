@@ -1,6 +1,16 @@
-// The app's entry, in place of Expo's registerRootComponent: it mounts App on each surface native
-// starts. There is no React in the bundle.
+// The showcase on React Native's Fabric, in place of Expo's registerRootComponent. It mounts the
+// showcase on each surface native starts, with the scheme the device is in, and shows a scheme
+// through the system's appearance. There is no React in the bundle.
+import { Appearance } from "@effect/ui-native/kit"
 import * as NativeApp from "@effect/ui-native/NativeApp"
-import { App } from "./App.tsx"
+import { Effect, Layer } from "effect"
+import { App, ApplyScheme } from "effect-ui-tsx-showcase"
 
-NativeApp.register(NativeApp.mount(App, {}))
+const applyScheme = ApplyScheme.toLayer(({ scheme }) => Appearance.setColorScheme(scheme))
+
+const props = Effect.map(Appearance.get, (scheme) => ({
+  engine: "Fabric · no React",
+  initialDark: scheme === "dark",
+}))
+
+NativeApp.register(NativeApp.mount(App, props).pipe(Layer.provide(applyScheme)))

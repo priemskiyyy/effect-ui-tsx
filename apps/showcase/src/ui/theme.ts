@@ -114,6 +114,7 @@ export const code = {
   number: "#ff9e64",
   call: "#f5d073",
   type: "#76bafe",
+  tag: "#76bafe",
   attr: "#83d4dd",
   comment: "#7d8086",
 } as const

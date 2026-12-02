@@ -1,0 +1,19 @@
+{
+  "name": "effect-ui-tsx-showcase",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The effect-ui-tsx showcase, in the landing page's design: one app of TSX views that each native engine's example mounts.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "node ../../node_modules/typescript-check/bin/tsc --noEmit"
+  },
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
+    "@effect/ui-native": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-native@9a74c82",
+    "effect": "4.1.7",
+    "effect-ui-tsx": "workspace:*"
+  }
+}

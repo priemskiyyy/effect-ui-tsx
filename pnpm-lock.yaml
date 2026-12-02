@@ -104,6 +104,9 @@ importers:
       effect-ui-tsx:
         specifier: workspace:*
         version: link:../../packages/effect-ui-tsx
+      effect-ui-tsx-showcase:
+        specifier: workspace:*
+        version: link:../showcase
       expo:
         specifier: ~58.1.0
         version: 58.1.0(@babel/core@7.29.16)(@expo/dom-webview@58.0.2)(react-dom@19.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@7.0.2)
@@ -175,6 +178,21 @@ importers:
       vite:
         specifier: 8.4.0
         version: 8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
+
+  apps/showcase:
+    dependencies:
+      '@effect/ui':
+        specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82
+        version: https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82(effect@4.1.7)
+      '@effect/ui-native':
+        specifier: https://pkg.pr.new/Effect-TS/ui/@effect/ui-native@9a74c82
+        version: https://pkg.pr.new/Effect-TS/ui/@effect/ui-native@9a74c82(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82(effect@4.1.7))(effect@4.1.7)(flow-remove-types@2.343.0)(react-native@0.88.1(@babel/core@7.29.16)(@types/react@19.3.3)(react@19.3.1))(sucrase@3.35.1)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+      effect:
+        specifier: 4.1.7
+        version: 4.1.7
+      effect-ui-tsx:
+        specifier: workspace:*
+        version: link:../../packages/effect-ui-tsx
 
   apps/tasks:
     dependencies:
