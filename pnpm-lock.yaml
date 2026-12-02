@@ -144,6 +144,9 @@ importers:
       effect-ui-tsx:
         specifier: workspace:*
         version: link:../../packages/effect-ui-tsx
+      native-example:
+        specifier: workspace:*
+        version: link:../native
       nitro-core:
         specifier: 1.0.0-alpha.nightly.137.gd4793c40b8b8
         version: 1.0.0-alpha.nightly.137.gd4793c40b8b8
