@@ -1,0 +1,9 @@
+node_modules/
+# NitroUI's generated native output.
+.nitro/
+# The e2e runner's device state and results.
+.agent-device/
+.e2e/
+.DS_Store
+*.tsbuildinfo
+**/xcuserdata/
