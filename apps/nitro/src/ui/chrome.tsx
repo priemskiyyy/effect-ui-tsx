@@ -80,7 +80,8 @@ const surfaces = (p: Palette): Record<Tone, Native.ViewStyle> => ({
 })
 
 const inks = (p: Palette): Record<Tone, string> => ({
-  primary: "#ffffff",
+  // White on the light scheme's deep gradient, the page's ink on the dark scheme's pale one.
+  primary: p.primary === "#16171a" ? "#ffffff" : p.primaryFg,
   secondary: p.fg,
   ghost: p.fgMuted,
 })

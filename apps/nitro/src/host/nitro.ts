@@ -100,5 +100,14 @@ export interface Appearance {
 
 export const makeAppearance = (): Appearance => new (hybrid<Appearance>("Appearance"))()
 
+/** Hides the keyboard, whichever input it serves. */
+export const dismissKeyboard = (): void => {
+  const Keyboard = NitroModules.getHybridClass("renderer.Keyboard") as unknown as {
+    dismiss(options?: { animated?: boolean }): Promise<void>
+  }
+  // The keyboard slides away on its own; nothing waits for it.
+  Keyboard.dismiss({ animated: true }).catch(() => undefined)
+}
+
 /** UIKit's animation curves, as NitroUI's `animate` takes them. */
 export const Curve = { Linear: 0, EaseIn: 1, EaseOut: 2, EaseInOut: 3 } as const

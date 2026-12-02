@@ -1,5 +1,5 @@
 import type { Device } from "@effect/ui-native/Native"
-import type { ViewController } from "./nitro.ts"
+import { dismissKeyboard, type ViewController } from "./nitro.ts"
 
 // The device the app runs on, as the kit's device APIs read it: its keyboard events, from
 // NitroUI's keyboard inset, and its dimensions, from the root view. With these the kit's
@@ -50,7 +50,7 @@ export function device(
       }
       return undefined
     },
-    blur() {},
+    blur: dismissKeyboard,
     color: (color) => color,
   }
 }
