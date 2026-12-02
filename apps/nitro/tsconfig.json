@@ -1,0 +1,9 @@
+{
+  "extends": "nitro-ui-cli/tsconfig.json",
+  "compilerOptions": {
+    "jsxImportSource": "effect-ui-tsx/native",
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["src", "bundler", "tests", "e2e.config.ts"]
+}

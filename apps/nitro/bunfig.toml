@@ -1,0 +1,2 @@
+# Adds the app's module aliases to NitroUI's bundler (bundler/preload.ts).
+preload = ["./bundler/preload.ts"]
