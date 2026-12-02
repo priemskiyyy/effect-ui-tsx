@@ -18,7 +18,7 @@ const button = { padding: 12, borderWidth: 1, borderRadius: 8 } as const
 function Button(props: {
   id: string
   label: string
-  press: ViewProps<typeof counterController>["action"]["plus"]
+  press: ViewProps<typeof counterController>["action"]["minus" | "plus"]
 }) {
   return (
     <view testID={props.id} style={button} accessibilityLabel={props.label} onPress={props.press()}>

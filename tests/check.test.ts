@@ -36,6 +36,7 @@ import { isIdentifierName } from "../packages/check/dist/predicates/identifiers.
 import {
   isProjectSource,
   isWatched,
+  jsxSourceOf,
   usesEffectUiJsx,
 } from "../packages/check/dist/predicates/sources.js"
 import { toDiagnostic } from "../packages/check/dist/engine/typescript7.js"
@@ -390,6 +391,45 @@ test("every import of effect-ui-tsx names the entry point its checked types are 
   )
 })
 
+test("a native view's JSX is translated into calls of the native element functions", () => {
+  const native = { jsxImportSource: "effect-ui-tsx/native" }
+  assert.equal(jsxSourceOf("a.tsx", "<view />", native), "effect-ui-tsx/native")
+  assert.equal(jsxSourceOf("a.tsx", "<p />", jsx), "effect-ui-tsx")
+  assert.equal(jsxSourceOf("a.ts", "", native), undefined)
+  // A file's pragma chooses its element set, whatever the project's is.
+  const pragma = "/** @jsxImportSource effect-ui-tsx/native */\n"
+  assert.equal(jsxSourceOf("a.tsx", pragma, jsx), "effect-ui-tsx/native")
+  assert.ok(usesEffectUiJsx("a.tsx", pragma, {}))
+  const view = [
+    'import { type View } from "effect-ui-tsx/native"',
+    'import { Pressable } from "effect-ui-tsx/native/kit"',
+    "const V: View<typeof c> = ({ action }) => (",
+    "  <Pressable onPress={action.save}>",
+    "    <text>Save</text>",
+    "  </Pressable>",
+    ")",
+  ].join("\n")
+  assert.equal(
+    translate("view.tsx", view, native).code,
+    [
+      'import { type View } from "effect-ui-tsx/native/checked"',
+      'import { Pressable } from "effect-ui-tsx/native/checked/kit"',
+      "const V = __jsx.view<View<typeof c>>()( ({ action }, __context) => (",
+      "  __jsx.tag(__context, Pressable)({ onPress: action.save,",
+      ' children: __jsx.el(__context, "text", {}, "Save")',
+      "})",
+      "))",
+      'import * as __jsx from "effect-ui-tsx/native/checked/jsx-runtime"',
+      "",
+    ].join("\n"),
+  )
+  // The runtime's own entry points are read as checked too.
+  assert.equal(
+    translate("jsx.ts", 'import type { JSX } from "effect-ui-tsx/native/jsx-dev-runtime"').code,
+    'import type { JSX } from "effect-ui-tsx/native/checked/jsx-runtime"',
+  )
+})
+
 for (const engine of engines) {
   const options = { typescript: engine.typescript }
 
@@ -439,6 +479,39 @@ for (const engine of engines) {
     ])
     assert.match(reported[1]!.ends, /Did you mean to write 'onClick'\?$/)
     assert.equal(diagnostics[0]!.file!.text, readFileSync(diagnostics[0]!.file!.fileName, "utf8"))
+  })
+
+  test(`each mistake in a native view is reported where it was written (${engine.name})`, async () => {
+    const { diagnostics } = await checkProject(fixture("native"), options)
+    const reported = diagnostics.map((diagnostic) => {
+      const { line, character } = diagnostic.file!.getLineAndCharacterOfPosition(diagnostic.start!)
+      return {
+        at: `${line + 1}:${character + 1}`,
+        code: diagnostic.code,
+        text: ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
+      }
+    })
+    assert.deepEqual(
+      reported.map(({ at, code }) => ({ at, code })),
+      [
+        // Another feature's action, on a kit tag.
+        { at: "16:16", code: 2322 },
+        // A misspelled event.
+        { at: "19:11", code: 2561 },
+        // A field the payload does not have.
+        { at: "20:24", code: 2339 },
+        // Bare text in a view.
+        { at: "21:11", code: 2345 },
+        // A page whose child needs Save, mounted without it.
+        { at: "54:20", code: 2379 },
+      ],
+    )
+    const [action, event, payload, text, mount] = reported.map(({ text }) => text)
+    assert.match(action!, /Type '"increment"' is not assignable to type '"setText"'\.$/)
+    assert.match(event!, /'onLayot' does not exist/)
+    assert.match(payload!, /Property 'valeu' does not exist on type 'ValuePayload'\.$/)
+    assert.match(text!, /Type '"Bare text in a view"' is not assignable to type 'ViewContent'\.$/)
+    assert.match(mount!, /Type 'Save \| Surface' is not assignable to type 'Surface'\./)
   })
 
   test(`a project that cannot be read fails with a ConfigException (${engine.name})`, async (t) => {

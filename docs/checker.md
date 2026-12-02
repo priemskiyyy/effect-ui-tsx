@@ -46,6 +46,10 @@ The functions exist only as types, in `effect-ui-tsx/checked/jsx-runtime`. Nothi
 
 A translation keeps every line of the file on its line, so `// @ts-expect-error` and `{/* @ts-expect-error */}` apply as they do in the `.tsx`. A test translates every view in this repository and checks each copied piece of it. The translation records where each piece came from: a range copied from the view maps back position for position, and code the checker wrote, such as the call that replaces an element, maps to the tag it came from. Diagnostics, the CLI's and the editor's alike, are moved with that one mapping.
 
+## Native views
+
+A file whose JSX is `effect-ui-tsx/native`, by its project or its pragma, is translated the same way, into calls of `effect-ui-tsx/native/checked/jsx-runtime`. Its tags are the native element set's: a `view` or a `scroll` takes no bare text, and an `input` no children. The kit's tags, such as `<Pressable>`, carry a slot for the message of the feature they are used in, so their handlers are checked against it as an element's are, and their children's requirements count as a view's do. A function view keeps its own types, so this is what the kit adds over one.
+
 ## Inferring requirements
 
 By default, a tag still takes only a provided component, and the checker adds the message checks alone. A project that declares it infers requirements:

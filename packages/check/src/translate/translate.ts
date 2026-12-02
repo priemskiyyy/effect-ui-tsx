@@ -1,6 +1,6 @@
 import ts from "typescript"
 import type { Mapping } from "src/mapping/mapping"
-import { usesEffectUiJsx } from "src/predicates/sources"
+import { jsxSourceOf } from "src/predicates/sources"
 import { namesFor } from "src/translate/names"
 import { Translator } from "src/translate/translator"
 import { Writer } from "src/translate/writer"
@@ -43,7 +43,7 @@ export function translate(
   }
   // A file that does not parse keeps its JSX, so TypeScript reports its syntax errors where they
   // are. Its imports are still read as checked, so the files that import it keep their types.
-  const jsx = parseDiagnostics.length === 0 && usesEffectUiJsx(fileName, text, options)
+  const jsx = parseDiagnostics.length === 0 ? jsxSourceOf(fileName, text, options) : undefined
   const translator = new Translator(source, new Writer(text), namesFor(text), jsx)
   translator.emit(source)
   if (!translator.changed) {

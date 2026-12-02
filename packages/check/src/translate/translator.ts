@@ -1,7 +1,8 @@
 import ts from "typescript"
 import { element, isJsxNode } from "src/translate/elements"
 import type { Names } from "src/translate/names"
-import { checkedSpecifier, isModuleSpecifier } from "src/translate/specifiers"
+import type { JsxSource } from "src/predicates/sources"
+import { checkedRuntime, checkedSpecifier, isModuleSpecifier } from "src/translate/specifiers"
 import {
   featureNames,
   isAnnotatedView,
@@ -28,8 +29,8 @@ export class Translator {
     readonly source: ts.SourceFile,
     readonly writer: Writer,
     readonly names: Names,
-    // Whether the file's JSX is effect-ui-tsx's, and so translated.
-    private readonly jsx: boolean,
+    // Which of effect-ui-tsx's JSX the file is written in, and so translated, if any.
+    private readonly jsx: JsxSource | undefined,
   ) {
     this.features = featureNames(source)
   }
@@ -61,16 +62,16 @@ export class Translator {
         return
       }
     }
-    if (this.jsx && isJsxNode(node)) {
+    if (this.jsx !== undefined && isJsxNode(node)) {
       this.writer.copy(node.pos, node.getStart(this.source))
       element(this, node)
       return
     }
-    if (this.jsx && isAnnotatedView(node, this.features)) {
+    if (this.jsx !== undefined && isAnnotatedView(node, this.features)) {
       this.annotatedView(node)
       return
     }
-    if (this.jsx && isInlineView(node, this.features)) {
+    if (this.jsx !== undefined && isInlineView(node, this.features)) {
       this.between(node, node.pos, node.initializer.pos)
       this.view(node.initializer)
       return
@@ -151,13 +152,16 @@ export class Translator {
     this.between(node, parameter.end, node.end)
   }
 
-  /** Adds what the translated elements refer to: the element functions, and the loose context. */
+  /**
+   * Adds what the translated elements refer to: the element functions of the file's element set,
+   * and the loose context.
+   */
   finish() {
     const { names } = this
-    if (this.elements === 0) {
+    if (this.elements === 0 || this.jsx === undefined) {
       return
     }
-    this.writer.write(`\nimport * as ${names.jsx} from "effect-ui-tsx/checked/jsx-runtime"\n`)
+    this.writer.write(`\nimport * as ${names.jsx} from "${checkedRuntime[this.jsx]}"\n`)
     if (this.loose) {
       this.writer.write(`declare const ${names.context}: ${names.jsx}.Loose\n`)
     }

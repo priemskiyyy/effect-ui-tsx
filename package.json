@@ -10,7 +10,7 @@
     "generate": "pnpm build && node packages/compiler/dist/cli/cli.js examples/clock examples/dashboard examples/facts examples/filter-field examples/filtered-list examples/log examples/panel examples/preferences examples/todos examples/search examples/site",
     "dev": "pnpm build && node examples/build.ts --serve",
     "build:examples": "pnpm build && node examples/build.ts",
-    "typecheck": "pnpm generate && node node_modules/typescript-check/bin/tsc --noEmit && tsc --noEmit --skipLibCheck && node packages/check/dist/cli/cli.js -p tsconfig.check.json && node packages/check/dist/cli/cli.js -p tsconfig.json --typescript typescript-check && pnpm --filter tasks-example typecheck && pnpm --filter react-host-example typecheck && pnpm --filter native-example typecheck",
+    "typecheck": "pnpm generate && node node_modules/typescript-check/bin/tsc --noEmit && tsc --noEmit --skipLibCheck && node packages/check/dist/cli/cli.js -p tsconfig.check.json && node packages/check/dist/cli/cli.js -p tsconfig.json --typescript typescript-check && pnpm --filter tasks-example typecheck && pnpm --filter react-host-example typecheck && pnpm --filter native-example typecheck && node packages/check/dist/cli/cli.js -p apps/native/tsconfig.json",
     "lint": "pnpm build && oxlint --deny-warnings . && eslint .",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
@@ -62,6 +62,7 @@
       "packages/effect-ui-tsx/dist/native/runtime/vocabulary.js",
       "packages/effect-ui-tsx/dist/native/runtime/jsx.js",
       "packages/effect-ui-tsx/dist/checked/**",
+      "packages/effect-ui-tsx/dist/native/checked/**",
       "packages/effect-ui-tsx/dist/controller/queries.js"
     ],
     "functions": 100,
