@@ -46,6 +46,20 @@ every window NitroUI opens.
 Not yet: `Drawer`, `InputAccessory` and `StatusBar`, and Android. An element NitroUI has
 no view for is drawn as a plain view, with a warning.
 
+## Status
+
+Experimental, and not on npm yet: NitroUI and Nitro are in alpha, and the bundler patch reads lines
+of NitroUI's bundler that a release may change (it fails loudly if they do). It lives in this
+repository with the showcase it draws, which passes the same e2e tests here as on Fabric.
+
+## Tests
+
+The host runs in Node on a fake NitroUI (`tests/fake/`): a hook makes the host's `nitro.ts` objects
+that record each call, and a test plays UIKit's part through the listeners the host gives HostKit.
+`pnpm test:nitro`, part of the root's `pnpm test`, runs them with a coverage floor. The files that
+only reach NitroUI's natives (`nitro.ts`, `app.ts`, HostKit's spec, and the kit's re-exports) are
+left out of it: the showcase's e2e tests run them on the simulator.
+
 ## Layout
 
 ```
@@ -56,8 +70,7 @@ src/
                 Native's iOS modules, on HostKit
   nitro.ts      NitroUI and HostKit: the one module that names their natives
   style/        React Native's style, read into what NitroUI's views take: colors, layout, looks,
-                borders, text runs, patterns, traits and the kit's controls. Pure, and tested in
-                Node
+                borders, text runs, patterns, traits and the kit's controls
   host/         Effect UI's Renderer.Host on NitroUI
     host.ts       the renderer's tree, mirrored into NitroUI's views
     commit.ts     between renders: which views to set, then one layout of the tree
@@ -75,5 +88,6 @@ src/
 ios/            HostKit in Swift: rich text, inputs, accessibility, gestures, scroll views,
                 controls, and the device
 bundler/        the plugin NitroUI's bundler runs for an Effect UI app, and the preload that adds it
-tests/          style/ and device/requests.ts in Node
+tests/          the style readers, the device and the host in Node, the host on a fake NitroUI
+  fake/         NitroUI's natives as objects that record their calls, and the hook that installs them
 ```
